@@ -18,6 +18,11 @@ Browser
       |
       +-- QoreSeal demo (temporary browser memory)
 
+Optional indexer service
+  Node.js / viem HTTP API + indexer
+      +-- Diana EVM RPC (read-only)
+      +-- Neon PostgreSQL (public vault events)
+
 Optional operator process
   Node.js / viem OwoSave keeper
       +-- Diana EVM RPC (read + executeCycle)

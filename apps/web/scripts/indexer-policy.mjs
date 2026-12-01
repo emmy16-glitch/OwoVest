@@ -1,5 +1,10 @@
 export const INDEXER_CHAIN_ID = 9800;
-export const INDEXER_PRODUCTS = Object.freeze(["OwoFlex", "OwoLock", "OwoGoal", "OwoSave"]);
+export const INDEXER_PRODUCTS = Object.freeze(["OwoFlex", "OwoLock", "OwoGoal", "OwoGoals", "OwoSave"]);
+
+export function normalizeIndexerProduct(product) {
+  return product === "OwoGoals" ? "OwoGoal" : product;
+}
+
 export const DEFAULT_PAGE_BLOCKS = 1_000n;
 export const DEFAULT_REORG_WINDOW = 12n;
 

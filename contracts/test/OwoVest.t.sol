@@ -17,6 +17,31 @@ contract FakeOwnerOnlyDestination {
     receive() external payable {}
 }
 
+
+contract ReentrantVaultOwner {
+    OwoFlex public immutable vault;
+    bool public reentryBlocked;
+
+    constructor() {
+        vault = new OwoFlex(address(this));
+    }
+
+    function fund() external payable {
+        vault.deposit{value: msg.value}();
+    }
+
+    function withdraw(uint256 amount) external {
+        vault.withdraw(amount);
+    }
+
+    receive() external payable {
+        (bool ok, ) = address(vault).call(
+            abi.encodeWithSelector(OwoFlex.withdraw.selector, 1 ether)
+        );
+        reentryBlocked = !ok;
+    }
+}
+
 contract OwoVestTest is Test {
     address owner = address(0xA11CE);
     address stranger = address(0xBEEF);
@@ -24,6 +49,18 @@ contract OwoVestTest is Test {
     function setUp() public {
         vm.deal(owner, 100 ether);
         vm.deal(stranger, 100 ether);
+    }
+
+    function testFlexWithdrawalBlocksReentrantWithdrawal() public {
+        ReentrantVaultOwner vaultOwner = new ReentrantVaultOwner();
+        vm.deal(address(this), 2 ether);
+        vaultOwner.fund{value: 2 ether}();
+
+        vaultOwner.withdraw(1 ether);
+
+        assertTrue(vaultOwner.reentryBlocked());
+        assertEq(vaultOwner.vault().principal(), 1 ether);
+        assertEq(address(vaultOwner).balance, 1 ether);
     }
 
     // ---- OwoFlex ----

@@ -1,82 +1,94 @@
-# OwoVest — Save with purpose. Stay in control.
+# OwoVest
 
-**OwoVest** is a wallet-first savings prototype on QoreChain. No OwoVest
-account, password or signup is required: users connect their QoreX wallet
-only when they want to use personal vaults.
+**Save with purpose. Stay in control.**
 
-> **Testnet only.** This build runs on QoreChain Diana (EVM chain ID 9800)
-> with test QOR, which has no monetary value. Test QOR is never Naira or USD.
-> OwoVest promises **no interest and no returns** — there is no yield source
-> in this build. It is not a bank, deposit product or investment product.
-> OwoVest is not affiliated with PiggyVest or QoreChain.
+OwoVest is a wallet-first savings dApp prototype built for QoreChain Diana testnet. Users can explore the products without an account. Connecting QoreX gives access to vaults owned by that wallet; there is no OwoVest password or custodial account.
 
-## MVP functionality
+> **Testnet only.** The app and contracts are experimental. They use test QOR, which has no monetary value. There are no NGN/USD deposits, withdrawals, interest, yield or investment returns. Do not use real funds.
 
-| Product | Current behaviour |
+## What works
+
+| Area | Implementation |
 |---|---|
-| **OwoFlex** | Deposit test QOR and withdraw any time. Owner-only withdrawals; pause blocks both the normal deposit function and direct transfers. |
-| **OwoLock** | Fixed-term vault. Early withdrawal is rejected by the contract; owner withdrawals become available at maturity. |
-| **OwoGoals** | Target and deadline vault. Once the target is reached, it stays unlocked after partial withdrawals. If the target is missed, withdrawal unlocks at the deadline. Progress is capped at 100%. |
-| **OwoSave** | Prefunded recurring schedule to an owner-controlled OwoVest vault. The constructor checks destination contract code, owner and shared vault accounting interface. Anyone may execute a due cycle; the contract fixes destination and amount. Underfunded cycles are recorded as missed. Owner can cancel and recover remaining prefunding. |
-| **QoreSeal demo** | Browser-only ML-KEM-1024 seal/open demonstration using temporary in-memory keys. It is not persistent storage or production encryption. |
-| **Security view** | Wallet/network status, EVM authorization-window status, hybrid-signing explanation and explorer links. |
+| Public overview | Browse the four savings products without connecting a wallet. |
+| QoreX connection | Connect a wallet and restrict financial actions to Diana testnet (EVM chain ID 9800). |
+| OwoFlex | Deposit and withdraw at any time. |
+| OwoLock | Lock funds until a chosen maturity date. Early withdrawals revert. |
+| OwoGoals | Save toward a target and deadline. Reaching the target unlocks the vault; otherwise it unlocks at the deadline. |
+| OwoSave | Prefund a fixed recurring schedule to an owner-controlled OwoVest vault. Anyone can execute a due cycle; the destination and amount cannot be changed. |
+| Vault management | Deploy vaults, save multiple addresses per product per wallet, switch between them, and verify ownership before enabling actions. |
+| Activity | Read recent events from the currently selected, verified vaults (last 5,000 blocks). Use the explorer for older or complete history. |
+| Security view | Show wallet/network details, EVM authorization-window status and a temporary QoreSeal demonstration. |
 
-The web app has a responsive dashboard, quick actions, privacy-mode balance
-masking, savings management view, activity placeholder, security view and
-QoreX wallet connection. Vault addresses are stored locally per connected
-wallet, so switching wallets does not mix their vault lists. Every deploy and
-write request explicitly targets Diana testnet, and transaction controls are
-disabled unless the connected wallet is on Diana testnet.
+No backend, database, transaction indexer, keeper service or private-key custody is included.
 
-## Architecture
+## Technology
 
-- **Network:** QoreChain Diana testnet — `qorechain-diana`, EVM chain ID **9800**
-  - EVM JSON-RPC: `https://evm-testnet.qore.host`
-  - REST: `https://api-testnet.qore.host`
-  - Explorer: `https://explore.qore.network` (select Testnet)
-  - Faucet: `https://dashboard.qorechain.io/faucet`
-- **Web app:** `apps/web` — Vite, React, TypeScript, wagmi, RainbowKit and QoreX.
-- **Contracts:** `contracts/` — Solidity and Foundry. Shared `OwoVault`
-  primitive plus `OwoFlex`, `OwoLock`, `OwoGoal` and `OwoSave`.
-- **Artifact sync:** `scripts/sync-contract-artifacts.mjs` copies the latest
-  Foundry ABI and deployment bytecode into the frontend. Do not hand-edit
-  bytecode JSON files; rebuild them from the Solidity sources.
+| Layer | Technologies |
+|---|---|
+| Frontend | React 18, TypeScript 5, Vite 5 |
+| Wallet and chain | wagmi 2, viem 2, RainbowKit 2, QoreChain EVM SDK, QoreX RainbowKit connector |
+| Private-note demo | QoreSeal 0.1.0 (ML-KEM-1024; experimental) |
+| Smart contracts | Solidity 0.8.24, Foundry |
+| CI | GitHub Actions: Foundry build/tests, ABI sync check, TypeScript check and Vite production build |
+| Hosting config | Vercel rewrites for QoreChain REST endpoints |
 
-## Security notes
+## Network configuration
 
-- **Native lane:** QoreChain native QOR transactions use classical
-  secp256k1 and post-quantum ML-DSA-87 signatures, both checked by validators.
-  Verify the `pqc_hybrid_verify` event and its `verified` status in the
-  explorer rather than relying only on the UI explanation.
-- **EVM lane:** EVM contract calls remain classically signed. QoreChain admits
-  them only while a bounded EVM authorization window is open. The application
-  does not claim an EVM call itself carries an ML-DSA-87 signature.
-- **QoreSeal:** version 0.1.0 is a draft pending external review. The demo
-  creates a temporary browser keypair; it does not use a registered recipient
-  key or persistent encrypted storage. Do not use it for sensitive records.
-- **Wallet safety:** never enter a seed phrase or private key into OwoVest.
-  If you lose your QoreX recovery phrase, OwoVest cannot recover your wallet.
-- **Contracts:** these are unaudited testnet prototypes. Do not use real funds.
+- Network: `qorechain-diana`
+- EVM chain ID: `9800`
+- RPC: `https://evm-testnet.qore.host`
+- REST: `https://api-testnet.qore.host`
+- Explorer: [QoreChain explorer](https://explore.qore.network) (select Testnet)
+- Faucet: [QoreChain faucet](https://dashboard.qorechain.io/faucet)
 
-## Quickstart
+The frontend targets Diana for deployments, reads and writes. Do not change the chain configuration to mainnet for this prototype.
 
-### Contracts (Foundry)
+## Repository layout
 
-Install Foundry first, then:
+```
+apps/web/                  React dApp
+  src/App.tsx              Screens, wallet state and contract interactions
+  src/abi/                 Generated ABIs and deployment bytecode
+  src/config.ts            Diana chain and explorer configuration
+  src/wagmi.ts             Wallet connectors and chain transports
+  src/styles.css           Responsive UI styles
+contracts/
+  src/                     OwoVault and four product contracts
+  test/                    Foundry contract tests
+  script/Deploy.s.sol      Optional Diana-only deployment script
+scripts/
+  sync-contract-artifacts.mjs
+docs/
+  ARCHITECTURE.md
+  SECURITY.md
+  DEPLOYMENT.md
+  DEMO-SCRIPT.md
+.github/workflows/
+  verify.yml
+vercel.json
+```
+
+## Run locally
+
+Requirements: Node.js 22, pnpm 10 and Foundry.
+
+### 1. Contracts
+
+From the repository root:
 
 ```bash
 cd contracts
 forge install foundry-rs/forge-std --no-git
-forge test -vv
 forge build
+forge test -vv
 cd ..
 node scripts/sync-contract-artifacts.mjs
 ```
 
-The test suite covers vault access, maturity, goal unlocking, pause behaviour,
-schedule execution, destination ownership and cancellation refunds.
+The sync script writes the ABI and deployable bytecode used by the frontend. Commit generated changes under `apps/web/src/abi/` whenever contract sources change.
 
-### Web app
+### 2. Web app
 
 ```bash
 cd apps/web
@@ -86,46 +98,50 @@ pnpm run build
 pnpm run dev
 ```
 
-The `pnpm-workspace.yaml` file explicitly allows the required native build
-scripts. When Solidity changes, run the Foundry build and artifact-sync script
-before building the frontend.
+Open the local Vite URL printed in the terminal. In QoreX, enable testnet support and select Diana. Claim test QOR from the faucet if you need gas.
 
-### Production hosting
+The app does not need environment variables for QoreX or injected wallets. `VITE_WALLETCONNECT_PROJECT_ID` is only relevant if a WalletConnect-based connector is added later.
 
-A Vercel rewrite configuration is included for the QoreChain REST proxy used
-by the EVM authorization-window status component. For other hosts, configure
-equivalent same-origin proxy routes for `/lcd-testnet/*` and
-`/lcd-mainnet/*`. The frontend is still testnet-only for transactions.
+## Deployment
 
-## CI
+The app can be hosted as a static Vite site. The root `vercel.json` contains the Vercel build settings and same-origin REST rewrites used by the EVM authorization status reader. Other hosts need equivalent proxy routes:
 
-GitHub Actions runs Foundry build/tests and the TypeScript/Vite production
-build on pushes to `main` and `feat/**`, and on pull requests targeting
-`main`. On feature-branch pushes, CI refreshes the checked-in frontend ABI
-and bytecode artifacts and creates a lockfile on the first successful install.
+- `/lcd-testnet/*` → `https://api-testnet.qore.host/*`
+- `/lcd-mainnet/*` → `https://api.qore.host/*`
 
-## Repo layout
+Contract deployment is a separate, explicit wallet action. The app lets the connected owner deploy vaults. An optional Foundry script is provided for Diana testnet only; see [Deployment](docs/DEPLOYMENT.md).
 
-```
-apps/web/        Vite + React + TypeScript dApp
-  src/           dashboard, chain config, ABI and bytecode artifacts
-contracts/       Solidity vaults, Foundry tests and deploy script
-scripts/         Foundry artifact sync
-docs/            deployment and demo instructions
-.github/         CI workflow
-```
+## Contract behaviour
 
-## Roadmap and limitations
+- **OwoVault** is the shared accounting primitive. The owner is immutable; deposits increase recorded principal; withdrawals reduce principal before sending QOR to the owner. Reentrancy protection is applied to withdrawals. Pausing blocks deposits, not withdrawals.
+- **OwoFlex** allows owner withdrawals at any time.
+- **OwoLock** allows withdrawals only at or after maturity.
+- **OwoGoals** records when the target is first reached. Once reached, it stays unlocked even after partial withdrawals. If the target is not reached, withdrawal becomes available at the deadline.
+- **OwoSave** holds prefunding and sends a fixed amount to a fixed destination when due. Underfunded cycles are recorded as missed. The owner can pause, resume or cancel and recover remaining prefunding.
 
-The current MVP does not include fiat/NGN rails, OwoDollar, OwoInvest,
-rewards, family/group vaults, statements, a transaction indexer, a production
-keeper service or persistent private-note storage. These require separate
-product, infrastructure, security and (where relevant) regulatory work.
+The contracts have not been independently audited. See [Security](docs/SECURITY.md) before testing or deploying.
 
-Vault owners are immutable and vaults are deployed individually; a shared
-factory and on-chain registry are not included yet. Contracts have not been
-independently audited and must not be used with real funds.
+## Known limits
+
+- Activity is read directly from the selected vault contracts and limited to the most recent 5,000 blocks. It is not a complete wallet-wide transaction history.
+- Vault addresses are stored in browser local storage, scoped by wallet address. Clearing browser data removes the local list; the on-chain contracts remain.
+- OwoSave has no automated keeper. A user or third party must call `executeCycle()` when a cycle is due.
+- QoreSeal is a temporary browser-only demonstration. Keys and notes are not backed up or stored persistently.
+- There is no fiat/NGN rail, OwoDollar, OwoInvest, rewards, family vault, yield source, notification service or production account recovery.
+- No contracts are deployed automatically by CI or hosting.
+
+## QoreChain signing notes
+
+QoreChain native QOR transactions use the chain's hybrid-signing process, including secp256k1 and ML-DSA-87 verification. EVM contract calls remain classically signed and are admitted only while the chain's bounded EVM authorization window is open. The Security screen reads the current window status; verify native hybrid-verification events in the explorer when demonstrating this behaviour.
+
+## Documentation
+
+- [Architecture](docs/ARCHITECTURE.md)
+- [Security and limitations](docs/SECURITY.md)
+- [Deployment and acceptance checks](docs/DEPLOYMENT.md)
+- [Demo script](docs/DEMO-SCRIPT.md)
+- [Web app notes](apps/web/README.md)
 
 ## Licence
 
-MIT — see `LICENSE`.
+MIT. See [LICENSE](LICENSE).

@@ -6,9 +6,16 @@ import {
   evmWindowStatus,
   type EvmWindowRejection,
 } from "@qorechain/evm";
-import { envelopeToText, envelopeFromText, generateSealKeys, open, recipientOf, seal } from "@qorechain/qoreseal";
+import {
+  envelopeToText,
+  envelopeFromText,
+  generateSealKeys,
+  open,
+  recipientOf,
+  seal,
+} from "@qorechain/qoreseal";
 import { useQuery } from "@tanstack/react-query";
-import { formatEther, parseEther } from "viem";
+import { formatEther, isAddress, parseEther } from "viem";
 import {
   useAccount,
   useBalance,
@@ -18,19 +25,49 @@ import {
   useWaitForTransactionReceipt,
   useDeployContract,
   useWriteContract,
+  useSwitchChain,
 } from "wagmi";
-import { useState } from "react";
-import { DEPLOYED, DIANA_CHAIN_ID, DIANA_CHAIN_NAME, EXPLORER, FAUCET, REGISTERED_QOR1, explorerAddress, explorerTx } from "./config";
+import { useEffect, useState } from "react";
+import {
+  DEPLOYED,
+  DIANA_CHAIN_ID,
+  DIANA_CHAIN_NAME,
+  EXPLORER,
+  FAUCET,
+  explorerAddress,
+  explorerTx,
+} from "./config";
 import flexAbi from "./abi/OwoFlex.json";
 import lockAbi from "./abi/OwoLock.json";
 import goalAbi from "./abi/OwoGoal.json";
 import saveAbi from "./abi/OwoSave.json";
+import "./styles.css";
+
+type VaultKind = "OwoFlex" | "OwoLock" | "OwoGoal" | "OwoSave";
+type Tab = "overview" | "savings" | "security" | "activity";
+
+const SAVE_ADMIN_ABI = [
+  {
+    type: "function",
+    name: "cancelAndRefund",
+    stateMutability: "nonpayable",
+    inputs: [],
+    outputs: [],
+  },
+  {
+    type: "function",
+    name: "cancelled",
+    stateMutability: "view",
+    inputs: [],
+    outputs: [{ name: "", type: "bool" }],
+  },
+] as const;
 
 const REMEDY: Record<EvmWindowRejection, string> = {
-  "no-pqc-key": "This account has no registered ML-DSA-87 key. Register one on the native lane first (QoreX does this on your first native transaction).",
-  "no-window": "No EVM authorisation window is open. Open one on the native lane in QoreX, then retry.",
-  exhausted: "The window has run out of blocks, transactions or value. Open a new one.",
-  invalid: "The chain refused the window parameters.",
+  "no-pqc-key": "This wallet has no registered ML-DSA-87 key. Make a native QoreX transaction first, then check the authorization window again.",
+  "no-window": "No EVM authorization window is open. Open one on the native lane in QoreX, then retry.",
+  exhausted: "The authorization window has reached its block, transaction or value limit. Open a new one.",
+  invalid: "QoreChain rejected the authorization-window parameters.",
 };
 
 const REST_PROXY: Record<number, string | undefined> = Object.fromEntries(
@@ -40,246 +77,628 @@ const REST_PROXY: Record<number, string | undefined> = Object.fromEntries(
   ]),
 );
 
+function readSavedAddress(key: string, fallback: string) {
+  try {
+    return window.localStorage.getItem(key) || fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function validAmount(value: string) {
+  if (!/^\d+(\.\d{1,18})?$/.test(value.trim())) return false;
+  try {
+    return parseEther(value.trim()) > 0n;
+  } catch {
+    return false;
+  }
+}
+
+function amountWei(value: string) {
+  return validAmount(value) ? parseEther(value.trim()) : 0n;
+}
+
+function formatQor(value: unknown) {
+  if (typeof value !== "bigint") return "—";
+  return Number(formatEther(value)).toLocaleString(undefined, {
+    maximumFractionDigits: 4,
+  });
+}
+
+function formatDate(value: unknown) {
+  if (typeof value !== "bigint" || value === 0n) return "Not set";
+  return new Date(Number(value) * 1000).toLocaleString();
+}
+
 function WindowStatus({ address, chainId }: { address: `0x${string}`; chainId: number }) {
   const rest = REST_PROXY[chainId];
   const { data, error, isLoading } = useQuery({
     queryKey: ["evm-window", chainId, address],
     queryFn: () => evmWindowStatus({ rest: rest!, address }),
-    enabled: rest !== undefined,
+    enabled: rest !== undefined && chainId === DIANA_CHAIN_ID,
     refetchInterval: 10_000,
   });
-  if (!rest) return <p>Unknown network.</p>;
-  if (isLoading) return <p>Reading the EVM window…</p>;
-  if (error) return <p>Could not read the window: {error.message}</p>;
-  if (!data?.found) return <p><b>EVM window:</b> none. EVM transactions from this account are refused until a window is opened on the native lane.</p>;
-  return (
-    <p>
-      <b>EVM window:</b> {data.live ? "live" : "not usable"} ({data.remainingBlocks.toString()} blocks,{" "}
-      {data.remainingTxs.toString()} transactions, {data.remainingValue.toString()} uqor left)
-    </p>
-  );
-}
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  if (chainId !== DIANA_CHAIN_ID) {
+    return <p className="muted">Connect to Diana testnet to inspect EVM authorization.</p>;
+  }
+  if (!rest) return <p className="muted">Authorization status is unavailable on this network.</p>;
+  if (isLoading) return <p className="muted">Checking EVM authorization window…</p>;
+  if (error) return <p className="status-error">Could not read authorization status: {error.message}</p>;
+  if (!data?.found) {
+    return <p className="status-warning">No EVM authorization window is open. Open one through QoreX native activity before sending EVM transactions.</p>;
+  }
+
   return (
-    <section style={{ border: "1px solid #ddd", borderRadius: 12, padding: "1rem", margin: "1rem 0" }}>
-      <h2 style={{ marginTop: 0 }}>{title}</h2>
-      {children}
-    </section>
+    <div className={data.live ? "window-live" : "window-closed"}>
+      <span className="status-dot" />
+      <span>
+        <strong>{data.live ? "Authorization window live" : "Authorization window not usable"}</strong>
+        <small>
+          {data.remainingBlocks.toString()} blocks · {data.remainingTxs.toString()} transactions ·{" "}
+          {data.remainingValue.toString()} uqor remaining
+        </small>
+      </span>
+    </div>
   );
 }
 
 function TxStatus({ hash, error }: { hash?: `0x${string}`; error?: Error | null }) {
-  const { isSuccess } = useWaitForTransactionReceipt({ hash });
-  if (error) return <p style={{ color: "#a00" }}>Refused / failed: {error.message.slice(0, 300)}</p>;
+  const { isSuccess, isLoading, isError, error: receiptError } = useWaitForTransactionReceipt({ hash });
+  if (error) return <p className="status-error">Transaction failed: {error.message.slice(0, 220)}</p>;
   if (!hash) return null;
+  if (isError) return <p className="status-error">Receipt error: {receiptError?.message ?? "Unable to confirm transaction."}</p>;
   return (
-    <p>
-      Tx: <a href={explorerTx(hash)} target="_blank" rel="noreferrer">{hash.slice(0, 18)}…</a>{" "}
-      {isSuccess ? "— confirmed on Diana testnet." : "— submitted, waiting for confirmation…"}
+    <p className="tx-status">
+      <a href={explorerTx(hash)} target="_blank" rel="noreferrer">View transaction {hash.slice(0, 10)}…</a>
+      <span>{isSuccess ? "Confirmed on Diana" : isLoading ? "Waiting for confirmation…" : "Submitted"}</span>
     </p>
   );
 }
 
-function DeployPanel({ owner }: { owner: `0x${string}` }) {
-  const [lockDays2, setLockDays2] = useState("30");
+function SectionHeading({ eyebrow, title, description }: { eyebrow: string; title: string; description?: string }) {
+  return (
+    <div className="section-heading">
+      <div>
+        <span className="eyebrow">{eyebrow}</span>
+        <h2>{title}</h2>
+      </div>
+      {description && <p>{description}</p>}
+    </div>
+  );
+}
+
+function DeployPanel({
+  owner,
+  flexAddress,
+  canTransact,
+  onDeployed,
+}: {
+  owner: `0x${string}`;
+  flexAddress: string;
+  canTransact: boolean;
+  onDeployed: (kind: VaultKind, address: `0x${string}`) => void;
+}) {
+  const [lockDays, setLockDays] = useState("30");
+  const [lockName, setLockName] = useState("Rent");
   const [goalDays, setGoalDays] = useState("60");
-  const [saveDest, setSaveDest] = useState("");
+  const [goalTarget, setGoalTarget] = useState("10");
+  const [goalTitle, setGoalTitle] = useState("New laptop");
+  const [saveDestination, setSaveDestination] = useState("");
+  const [saveAmount, setSaveAmount] = useState("1");
+  const [saveInterval, setSaveInterval] = useState("7");
+  const [kind, setKind] = useState<VaultKind | null>(null);
   const deploy = useDeployContract();
   const receipt = useWaitForTransactionReceipt({ hash: deploy.data });
-  const now = Math.floor(Date.now() / 1000);
+
+  useEffect(() => {
+    if (receipt.data?.contractAddress && kind) {
+      onDeployed(kind, receipt.data.contractAddress);
+      setKind(null);
+    }
+  }, [receipt.data?.contractAddress, kind, onDeployed]);
+
+  const lockDaysNumber = Number(lockDays);
+  const goalDaysNumber = Number(goalDays);
+  const intervalNumber = Number(saveInterval);
+  const destination = saveDestination.trim() || flexAddress;
+  const lockValid = Number.isInteger(lockDaysNumber) && lockDaysNumber > 0 && lockDaysNumber <= 3650;
+  const goalValid = Number.isInteger(goalDaysNumber) && goalDaysNumber > 0 && goalDaysNumber <= 3650;
+  const saveIntervalValid = Number.isInteger(intervalNumber) && intervalNumber > 0 && intervalNumber <= 3650;
+  const goalAmountValid = validAmount(goalTarget);
+  const saveAmountValid = validAmount(saveAmount);
+  const destinationValid = isAddress(destination);
+
+  const startDeploy = (vaultKind: VaultKind, action: () => void) => {
+    if (!canTransact || deploy.isPending) return;
+    setKind(vaultKind);
+    action();
+  };
+
   return (
-    <Section title="Deploy your own vaults (from QoreX)">
-      <p>Each deploy is an EVM transaction from your connected wallet, admitted through your bounded EVM window. You are the owner of every vault you deploy. Gas is paid in test QOR.</p>
-      <button type="button" disabled={deploy.isPending} onClick={() => deploy.deployContract({ abi: flexAbi.abi, bytecode: flexAbi.bytecode as `0x${string}`, args: [owner] })}>Deploy OwoFlex</button>{" "}
-      <button type="button" disabled={deploy.isPending} onClick={() => deploy.deployContract({ abi: lockAbi.abi, bytecode: lockAbi.bytecode as `0x${string}`, args: [owner, BigInt(now + Number(lockDays2) * 86400), "Rent"] })}>Deploy OwoLock</button>{" "}
-      <label>lock days: <input value={lockDays2} onChange={(e) => setLockDays2(e.target.value)} style={{ width: 50 }} /></label><br /><br />
-      <button type="button" disabled={deploy.isPending} onClick={() => deploy.deployContract({ abi: goalAbi.abi, bytecode: goalAbi.bytecode as `0x${string}`, args: [owner, parseEther("10"), BigInt(now + Number(goalDays) * 86400), "New laptop"] })}>Deploy OwoGoal (10 QOR target)</button>{" "}
-      <label>goal days: <input value={goalDays} onChange={(e) => setGoalDays(e.target.value)} style={{ width: 50 }} /></label><br /><br />
-      <label>Save destination (Flex address): <input value={saveDest} onChange={(e) => setSaveDest(e.target.value)} placeholder="0x…" style={{ width: "60%" }} /></label>{" "}
-      <button type="button" disabled={!saveDest || deploy.isPending} onClick={() => deploy.deployContract({ abi: saveAbi.abi, bytecode: saveAbi.bytecode as `0x${string}`, args: [owner, saveDest as `0x${string}`, parseEther("1"), BigInt(7 * 86400), BigInt(now + 7 * 86400), 0n] })}>Deploy OwoSave (1 QOR / week)</button>
+    <div className="panel deploy-panel">
+      <div className="panel-title-row">
+        <div>
+          <span className="eyebrow">Personalize your savings</span>
+          <h3>Create a vault</h3>
+        </div>
+        <span className="pill pill-soft">Diana testnet</span>
+      </div>
+      <p className="muted">Each vault is deployed from your connected QoreX wallet. You become its owner. Deployment requires test QOR for gas.</p>
+      <div className="deploy-grid">
+        <div className="deploy-option">
+          <span className="product-icon icon-flex">↗</span>
+          <h4>OwoFlex</h4>
+          <p>Liquid savings you can withdraw at any time.</p>
+          <button className="button button-secondary" disabled={!canTransact || deploy.isPending} onClick={() => startDeploy("OwoFlex", () => deploy.deployContract({ abi: flexAbi.abi, bytecode: flexAbi.bytecode as `0x${string}`, args: [owner] }))}>
+            {kind === "OwoFlex" && deploy.isPending ? "Deploying…" : "Create OwoFlex"}
+          </button>
+        </div>
+        <div className="deploy-option">
+          <span className="product-icon icon-lock">⌑</span>
+          <h4>OwoLock</h4>
+          <p>Choose a name and lock duration.</p>
+          <label className="field-label">Vault name
+            <input value={lockName} maxLength={40} onChange={(e) => setLockName(e.target.value)} />
+          </label>
+          <label className="field-label">Lock duration (days)
+            <input inputMode="numeric" value={lockDays} onChange={(e) => setLockDays(e.target.value)} />
+          </label>
+          <button className="button button-secondary" disabled={!canTransact || deploy.isPending || !lockValid || !lockName.trim()} onClick={() => startDeploy("OwoLock", () => deploy.deployContract({ abi: lockAbi.abi, bytecode: lockAbi.bytecode as `0x${string}`, args: [owner, BigInt(Math.floor(Date.now() / 1000) + lockDaysNumber * 86400), lockName.trim()] }))}>
+            Create OwoLock
+          </button>
+        </div>
+        <div className="deploy-option">
+          <span className="product-icon icon-goal">◎</span>
+          <h4>OwoGoals</h4>
+          <p>Set a target amount and deadline.</p>
+          <label className="field-label">Goal name
+            <input value={goalTitle} maxLength={60} onChange={(e) => setGoalTitle(e.target.value)} />
+          </label>
+          <div className="field-pair">
+            <label className="field-label">Target (QOR)
+              <input inputMode="decimal" value={goalTarget} onChange={(e) => setGoalTarget(e.target.value)} />
+            </label>
+            <label className="field-label">Days
+              <input inputMode="numeric" value={goalDays} onChange={(e) => setGoalDays(e.target.value)} />
+            </label>
+          </div>
+          <button className="button button-secondary" disabled={!canTransact || deploy.isPending || !goalValid || !goalAmountValid || !goalTitle.trim()} onClick={() => startDeploy("OwoGoal", () => deploy.deployContract({ abi: goalAbi.abi, bytecode: goalAbi.bytecode as `0x${string}`, args: [owner, amountWei(goalTarget), BigInt(Math.floor(Date.now() / 1000) + goalDaysNumber * 86400), goalTitle.trim()] }))}>
+            Create OwoGoals
+          </button>
+        </div>
+        <div className="deploy-option">
+          <span className="product-icon icon-save">↻</span>
+          <h4>OwoSave</h4>
+          <p>Schedule recurring transfers into your own vault.</p>
+          <label className="field-label">Destination OwoVest vault
+            <input value={saveDestination} onChange={(e) => setSaveDestination(e.target.value)} placeholder={flexAddress || "Deploy or paste a vault address"} />
+          </label>
+          <div className="field-pair">
+            <label className="field-label">Amount / cycle
+              <input inputMode="decimal" value={saveAmount} onChange={(e) => setSaveAmount(e.target.value)} />
+            </label>
+            <label className="field-label">Every (days)
+              <input inputMode="numeric" value={saveInterval} onChange={(e) => setSaveInterval(e.target.value)} />
+            </label>
+          </div>
+          <button className="button button-secondary" disabled={!canTransact || deploy.isPending || !destinationValid || !saveAmountValid || !saveIntervalValid} onClick={() => startDeploy("OwoSave", () => deploy.deployContract({ abi: saveAbi.abi, bytecode: saveAbi.bytecode as `0x${string}`, args: [owner, destination as `0x${string}`, amountWei(saveAmount), BigInt(intervalNumber * 86400), BigInt(Math.floor(Date.now() / 1000) + intervalNumber * 86400), 0n] }))}>
+            Create OwoSave
+          </button>
+          <small className="muted">The destination must be a deployed OwoVest vault owned by this wallet.</small>
+        </div>
+      </div>
+      {!canTransact && <p className="status-warning">Connect QoreX on Diana testnet to deploy a vault.</p>}
       <TxStatus hash={deploy.data} error={deploy.error} />
-      {receipt.data?.contractAddress && <p>Deployed at: <a href={explorerAddress(receipt.data.contractAddress)} target="_blank" rel="noreferrer">{receipt.data.contractAddress}</a> — paste it into the matching section above.</p>}
-    </Section>
+      {receipt.data?.contractAddress && (
+        <div className="success-note">
+          <strong>Vault deployed successfully</strong>
+          <a href={explorerAddress(receipt.data.contractAddress)} target="_blank" rel="noreferrer">{receipt.data.contractAddress}</a>
+          <span>The address has been added to your local OwoVest dashboard.</span>
+        </div>
+      )}
+    </div>
   );
 }
 
 export function App() {
   const { address, chainId, isConnected } = useAccount();
-  const { data: balance } = useBalance({ address });
-  const { data: block } = useBlockNumber({ watch: true });
-  const send = useSendTransaction();
-  const rejection = send.error ? classifyEvmWindowRejection(send.error) : undefined;
+  const switchChain = useSwitchChain();
+  const isDiana = chainId === DIANA_CHAIN_ID;
+  const canTransact = isConnected && !!address && isDiana;
+  const wrongChain = isConnected && !isDiana;
+  const { data: balance } = useBalance({
+    address,
+    chainId: DIANA_CHAIN_ID,
+    query: { enabled: canTransact },
+  });
+  const { data: block } = useBlockNumber({ chainId: DIANA_CHAIN_ID, watch: true });
 
-  const [flexAddr, setFlexAddr] = useState<string>(DEPLOYED.OwoFlex);
-  const [lockAddr, setLockAddr] = useState<string>(DEPLOYED.OwoLock);
-  const [goalAddr, setGoalAddr] = useState<string>(DEPLOYED.OwoGoal);
-  const [saveAddr, setSaveAddr] = useState<string>(DEPLOYED.OwoSave);
+  const [activeTab, setActiveTab] = useState<Tab>("overview");
+  const [flexAddr, setFlexAddr] = useState(() => readSavedAddress("owovest.flex", DEPLOYED.OwoFlex));
+  const [lockAddr, setLockAddr] = useState(() => readSavedAddress("owovest.lock", DEPLOYED.OwoLock));
+  const [goalAddr, setGoalAddr] = useState(() => readSavedAddress("owovest.goal", DEPLOYED.OwoGoal));
+  const [saveAddr, setSaveAddr] = useState(() => readSavedAddress("owovest.save", DEPLOYED.OwoSave));
   const [amount, setAmount] = useState("1");
-  const [lockName, setLockName] = useState("Rent");
-  const [lockDays, setLockDays] = useState("30");
-  const [goalTitle, setGoalTitle] = useState("New laptop");
-  const [goalTarget, setGoalTarget] = useState("10");
-  const [note, setNote] = useState("My goal: save 10 test QOR for a new laptop by January.");
+  const [note, setNote] = useState("My goal: save 10 test QOR for a new laptop.");
   const [envelope, setEnvelope] = useState("");
   const [decrypted, setDecrypted] = useState("");
   const [sealError, setSealError] = useState("");
   const [demoKeys] = useState(() => generateSealKeys());
 
-  const write = useWriteContract();
+  useEffect(() => { try { window.localStorage.setItem("owovest.flex", flexAddr); } catch { /* storage is optional */ } }, [flexAddr]);
+  useEffect(() => { try { window.localStorage.setItem("owovest.lock", lockAddr); } catch { /* storage is optional */ } }, [lockAddr]);
+  useEffect(() => { try { window.localStorage.setItem("owovest.goal", goalAddr); } catch { /* storage is optional */ } }, [goalAddr]);
+  useEffect(() => { try { window.localStorage.setItem("owovest.save", saveAddr); } catch { /* storage is optional */ } }, [saveAddr]);
+
+  const flexAddress = isAddress(flexAddr) ? flexAddr as `0x${string}` : undefined;
+  const lockAddress = isAddress(lockAddr) ? lockAddr as `0x${string}` : undefined;
+  const goalAddress = isAddress(goalAddr) ? goalAddr as `0x${string}` : undefined;
+  const saveAddress = isAddress(saveAddr) ? saveAddr as `0x${string}` : undefined;
+
   const flexBal = useReadContract({
-    address: flexAddr as `0x${string}` | undefined,
+    address: flexAddress,
     abi: flexAbi.abi,
     functionName: "principal",
-    query: { enabled: !!flexAddr && isConnected },
+    query: { enabled: canTransact && !!flexAddress },
+  });
+  const lockBal = useReadContract({
+    address: lockAddress,
+    abi: lockAbi.abi,
+    functionName: "principal",
+    query: { enabled: canTransact && !!lockAddress },
+  });
+  const lockMaturity = useReadContract({
+    address: lockAddress,
+    abi: lockAbi.abi,
+    functionName: "maturity",
+    query: { enabled: canTransact && !!lockAddress },
+  });
+  const goalBal = useReadContract({
+    address: goalAddress,
+    abi: goalAbi.abi,
+    functionName: "principal",
+    query: { enabled: canTransact && !!goalAddress },
   });
   const goalProg = useReadContract({
-    address: goalAddr as `0x${string}` | undefined,
+    address: goalAddress,
     abi: goalAbi.abi,
     functionName: "progressBps",
-    query: { enabled: !!goalAddr && isConnected },
+    query: { enabled: canTransact && !!goalAddress },
   });
+  const goalReached = useReadContract({
+    address: goalAddress,
+    abi: goalAbi.abi,
+    functionName: "goalReached",
+    query: { enabled: canTransact && !!goalAddress },
+  });
+  const saveBal = useReadContract({
+    address: saveAddress,
+    abi: saveAbi.abi,
+    functionName: "prefundedBalance",
+    query: { enabled: canTransact && !!saveAddress },
+  });
+  const saveNextRun = useReadContract({
+    address: saveAddress,
+    abi: saveAbi.abi,
+    functionName: "nextRun",
+    query: { enabled: canTransact && !!saveAddress },
+  });
+  const saveExecuted = useReadContract({
+    address: saveAddress,
+    abi: saveAbi.abi,
+    functionName: "executedCycles",
+    query: { enabled: canTransact && !!saveAddress },
+  });
+  const saveMissed = useReadContract({
+    address: saveAddress,
+    abi: saveAbi.abi,
+    functionName: "missedCycles",
+    query: { enabled: canTransact && !!saveAddress },
+  });
+  const savePaused = useReadContract({
+    address: saveAddress,
+    abi: saveAbi.abi,
+    functionName: "paused",
+    query: { enabled: canTransact && !!saveAddress },
+  });
+  const saveCancelled = useReadContract({
+    address: saveAddress,
+    abi: SAVE_ADMIN_ABI,
+    functionName: "cancelled",
+    query: { enabled: canTransact && !!saveAddress },
+  });
+
+  const flexWrite = useWriteContract();
+  const lockWrite = useWriteContract();
+  const goalWrite = useWriteContract();
+  const saveWrite = useWriteContract();
+  const send = useSendTransaction();
+  const sendRejection = send.error ? classifyEvmWindowRejection(send.error) : undefined;
+  const amountValid = validAmount(amount);
+  const amountValue = amountWei(amount);
 
   const doSeal = () => {
     try {
       setSealError("");
-      const env = seal({
+      const result = seal({
         chainId: DIANA_CHAIN_NAME,
         purpose: "owovest-goal-note",
         recipients: [recipientOf(demoKeys)],
         plaintext: new TextEncoder().encode(note),
       });
-      setEnvelope(envelopeToText(env));
+      setEnvelope(envelopeToText(result));
       setDecrypted("");
-    } catch (e) {
-      setSealError(e instanceof Error ? e.message : String(e));
+    } catch (error) {
+      setSealError(error instanceof Error ? error.message : String(error));
     }
   };
+
   const doOpen = () => {
     try {
       setSealError("");
-      const plain = open({
+      const plaintext = open({
         chainId: DIANA_CHAIN_NAME,
         purpose: "owovest-goal-note",
         envelope: envelopeFromText(envelope),
         keys: demoKeys,
       });
-      setDecrypted(new TextDecoder().decode(plain));
-    } catch (e) {
-      setSealError(e instanceof Error ? e.message : String(e));
+      setDecrypted(new TextDecoder().decode(plaintext));
+    } catch (error) {
+      setSealError(error instanceof Error ? error.message : String(error));
     }
   };
 
-  const wrongChain = isConnected && chainId !== DIANA_CHAIN_ID;
+  const onDeployed = (kind: VaultKind, deployedAddress: `0x${string}`) => {
+    if (kind === "OwoFlex") setFlexAddr(deployedAddress);
+    if (kind === "OwoLock") setLockAddr(deployedAddress);
+    if (kind === "OwoGoal") setGoalAddr(deployedAddress);
+    if (kind === "OwoSave") setSaveAddr(deployedAddress);
+  };
+
+  const totalVaultFunds =
+    (typeof flexBal.data === "bigint" ? flexBal.data : 0n) +
+    (typeof lockBal.data === "bigint" ? lockBal.data : 0n) +
+    (typeof goalBal.data === "bigint" ? goalBal.data : 0n) +
+    (typeof saveBal.data === "bigint" ? saveBal.data : 0n);
 
   return (
-    <main style={{ fontFamily: "system-ui, sans-serif", maxWidth: 780, margin: "2rem auto", padding: "0 1rem", lineHeight: 1.5 }}>
-      <header>
-        <h1 style={{ marginBottom: 0 }}>OwoVest</h1>
-        <p style={{ marginTop: 4 }}><b>Save with purpose. Stay in control.</b> — Built on QoreChain.</p>
-        <p>No signup. No password. Your QoreX wallet is your identity. Testnet only: test QOR has no monetary value and is never Naira or USD.</p>
-        <ConnectButton />
-        {wrongChain && <p style={{ color: "#a00" }}><b>Wrong network:</b> please switch to QoreChain Diana testnet (EVM chain ID 9800).</p>}
-        <p>Latest Diana block: {block?.toString() ?? "…"} · Explorer: <a href={EXPLORER} target="_blank" rel="noreferrer">{EXPLORER}</a> · Faucet: <a href={FAUCET} target="_blank" rel="noreferrer">100 test QOR / 24h</a></p>
+    <div className="app-shell">
+      <header className="topbar">
+        <a className="brand" href="#" onClick={(e) => { e.preventDefault(); setActiveTab("overview"); }}>
+          <span className="brand-mark">O</span>
+          <span>owo<span>vest</span><small>Save with purpose</small></span>
+        </a>
+        <nav className="desktop-nav" aria-label="Main navigation">
+          <button className={activeTab === "overview" ? "nav-link active" : "nav-link"} onClick={() => setActiveTab("overview")}>Overview</button>
+          <button className={activeTab === "savings" ? "nav-link active" : "nav-link"} onClick={() => setActiveTab("savings")}>My savings</button>
+          <button className={activeTab === "activity" ? "nav-link active" : "nav-link"} onClick={() => setActiveTab("activity")}>Activity</button>
+          <button className={activeTab === "security" ? "nav-link active" : "nav-link"} onClick={() => setActiveTab("security")}>Security</button>
+        </nav>
+        <div className="topbar-actions">
+          <span className="network-indicator"><i /> Diana testnet</span>
+          <ConnectButton />
+        </div>
       </header>
 
-      <Section title="Explore OwoVest — no wallet needed">
-        <ul>
-          <li><b>OwoFlex</b> — liquid balance. Deposit test QOR, withdraw any time.</li>
-          <li><b>OwoLock</b> — fixed-term vault. Early withdrawal is rejected by the contract; after maturity you can withdraw.</li>
-          <li><b>OwoGoals</b> — target vault. Set a target and deadline, watch progress, withdraw when the target is reached or the deadline passes.</li>
-          <li><b>OwoSave</b> — recurring savings. Prefund once, a keeper moves a fixed amount each cycle when due — once per cycle, never twice, and a pause blocks the next cycle.</li>
-          <li><b>QoreSeal demo</b> — encrypt a private goal note with ML-KEM-1024 so only the intended recipient can read it.</li>
-        </ul>
-        <p>Connect QoreX above to use your own balances. Amounts are in test QOR. OwoVest promises no interest or returns — there is no yield source in this build.</p>
-      </Section>
-
-      {isConnected && address && chainId ? (
-        <>
-          <DeployPanel owner={address} />
-          <Section title="Your wallet">
-            <p>Account <code>{address}</code> on chain {chainId}</p>
-            <p>Balance: {balance ? `${formatEther(balance.value)} QOR` : "…"}</p>
-            <p>Registered QoreX testnet address for this project: <code>{REGISTERED_QOR1}</code></p>
-            <WindowStatus address={address} chainId={chainId} />
-            <p><b>Hybrid proof (native lane):</b> native QOR transactions on QoreChain are signed twice — classical secp256k1 <i>and</i> post-quantum ML-DSA-87 — and validators check both. A thief with only the classical key cannot move native QOR. Send a native transfer from QoreX and look for the <code>pqc_hybrid_verify</code> event with status <code>verified</code> in the explorer.</p>
-            <p><b>EVM lane, honestly:</b> EVM contract calls below are classically signed, like other EVM wallets. The chain admits them only while a bounded EVM authorisation window is open — a window opened by a hybrid-signed Native message, limited by contract, value, count and expiry. That is the window status above.</p>
-            <button type="button" disabled={send.isPending} onClick={() => send.sendTransaction({ to: address, value: 0n })}>
-              Send 0 QOR to yourself (EVM, window-gated)
+      <main className="page-container">
+        {wrongChain && (
+          <div className="network-alert">
+            <div><strong>Wrong network selected</strong><span>OwoVest is currently restricted to QoreChain Diana testnet (chain ID 9800).</span></div>
+            <button className="button button-primary" onClick={() => switchChain.switchChain({ chainId: DIANA_CHAIN_ID })} disabled={switchChain.isPending}>
+              {switchChain.isPending ? "Switching…" : "Switch to Diana"}
             </button>
-            {send.data && <p>Sent: <a href={explorerTx(send.data)} target="_blank" rel="noreferrer">{send.data.slice(0, 18)}…</a></p>}
-            {send.error && <p style={{ color: "#a00" }}>Refused: {rejection ? REMEDY[rejection] : send.error.message}</p>}
-          </Section>
+          </div>
+        )}
 
-          <Section title="OwoFlex — liquid balance">
-            <label>Flex vault contract: <input value={flexAddr} onChange={(e) => setFlexAddr(e.target.value)} placeholder="0x… deployed OwoFlex address" style={{ width: "100%" }} /></label>
-            <p>Vault principal: {flexBal.data !== undefined ? `${formatEther(flexBal.data as bigint)} QOR` : "— (deploy or paste an address)"}</p>
-            <label>Amount (QOR): <input value={amount} onChange={(e) => setAmount(e.target.value)} style={{ width: 80 }} /></label>{" "}
-            <button type="button" disabled={!flexAddr || write.isPending} onClick={() => write.writeContract({ address: flexAddr as `0x${string}`, abi: flexAbi.abi, functionName: "deposit", value: parseEther(amount || "0") })}>Deposit</button>{" "}
-            <button type="button" disabled={!flexAddr || write.isPending} onClick={() => write.writeContract({ address: flexAddr as `0x${string}`, abi: flexAbi.abi, functionName: "withdraw", args: [parseEther(amount || "0")] })}>Withdraw</button>
-            <TxStatus hash={write.data} error={write.error} />
-          </Section>
+        {activeTab === "overview" && (
+          <>
+            <section className="welcome-row">
+              <div>
+                <span className="eyebrow">YOUR FINANCIAL SPACE</span>
+                <h1>Save with purpose.</h1>
+                <p>Build a better saving habit, one goal at a time.</p>
+              </div>
+              <span className="testnet-label"><i /> Testnet prototype · No real funds</span>
+            </section>
 
-          <Section title="OwoLock — fixed-term vault">
-            <label>Lock vault contract: <input value={lockAddr} onChange={(e) => setLockAddr(e.target.value)} placeholder="0x… deployed OwoLock address" style={{ width: "100%" }} /></label>
-            <p>To create a new lock, deploy OwoLock from the contracts (owner = your address, maturity = now + days, name below) — see README / docs/DEPLOYMENT.md. Then paste its address here.</p>
-            <label>Name: <input value={lockName} onChange={(e) => setLockName(e.target.value)} /></label>{" "}
-            <label>Days: <input value={lockDays} onChange={(e) => setLockDays(e.target.value)} style={{ width: 60 }} /></label>
-            <p>Try withdrawing before maturity: the contract reverts with <code>TooEarly</code>. After maturity the same call succeeds.</p>
-            <button type="button" disabled={!lockAddr || write.isPending} onClick={() => write.writeContract({ address: lockAddr as `0x${string}`, abi: lockAbi.abi, functionName: "deposit", value: parseEther(amount || "0") })}>Deposit to lock</button>{" "}
-            <button type="button" disabled={!lockAddr || write.isPending} onClick={() => write.writeContract({ address: lockAddr as `0x${string}`, abi: lockAbi.abi, functionName: "withdraw", args: [parseEther(amount || "0")] })}>Withdraw from lock</button>
-            <TxStatus hash={write.data} error={write.error} />
-          </Section>
+            <section className="hero-grid">
+              <div className="balance-card">
+                <div className="balance-card-top">
+                  <span>Total in your OwoVest vaults</span>
+                  <span className="balance-chip">TEST QOR</span>
+                </div>
+                <div className="balance-number">{canTransact ? formatQor(totalVaultFunds) : "—"} <small>QOR</small></div>
+                <p>{canTransact ? "Combined balance across the vault addresses saved in this browser." : "Connect QoreX on Diana testnet to see your vault balances."}</p>
+                <div className="balance-card-bottom">
+                  <span>Wallet balance</span>
+                  <strong>{canTransact && balance ? `${formatQor(balance.value)} QOR` : "Connect wallet"}</strong>
+                </div>
+              </div>
+              <div className="welcome-card">
+                <span className="welcome-icon">✦</span>
+                <span className="eyebrow">A LITTLE PROGRESS ADDS UP</span>
+                <h3>Your goals deserve a plan.</h3>
+                <p>Choose a savings style that matches what you are working towards. Your wallet stays in your control.</p>
+                <button className="text-button" onClick={() => setActiveTab("savings")}>Explore savings <span>→</span></button>
+              </div>
+            </section>
 
-          <Section title="OwoGoals — target vault">
-            <label>Goal vault contract: <input value={goalAddr} onChange={(e) => setGoalAddr(e.target.value)} placeholder="0x… deployed OwoGoal address" style={{ width: "100%" }} /></label>
-            <p>Progress: {goalProg.data !== undefined ? `${Number(goalProg.data as bigint) / 100}% of target` : "— (deploy or paste an address)"}</p>
-            <label>Title: <input value={goalTitle} onChange={(e) => setGoalTitle(e.target.value)} /></label>{" "}
-            <label>Target (QOR): <input value={goalTarget} onChange={(e) => setGoalTarget(e.target.value)} style={{ width: 80 }} /></label>
-            <p>Withdraw is allowed only when the target is reached or the deadline has passed — otherwise the contract reverts.</p>
-            <button type="button" disabled={!goalAddr || write.isPending} onClick={() => write.writeContract({ address: goalAddr as `0x${string}`, abi: goalAbi.abi, functionName: "deposit", value: parseEther(amount || "0") })}>Contribute</button>{" "}
-            <button type="button" disabled={!goalAddr || write.isPending} onClick={() => write.writeContract({ address: goalAddr as `0x${string}`, abi: goalAbi.abi, functionName: "withdraw", args: [parseEther(amount || "0")] })}>Withdraw from goal</button>
-            <TxStatus hash={write.data} error={write.error} />
-          </Section>
+            <section className="stats-grid">
+              <div className="stat-card"><span>OwoFlex balance</span><strong>{canTransact ? `${formatQor(flexBal.data)} QOR` : "—"}</strong><small>Available savings</small></div>
+              <div className="stat-card"><span>OwoLock balance</span><strong>{canTransact ? `${formatQor(lockBal.data)} QOR` : "—"}</strong><small>Time-locked savings</small></div>
+              <div className="stat-card"><span>OwoGoals progress</span><strong>{canTransact && typeof goalProg.data === "bigint" ? `${(Number(goalProg.data) / 100).toFixed(1)}%` : "—"}</strong><small>{goalReached.data ? "Target reached" : "Towards your target"}</small></div>
+              <div className="stat-card"><span>Latest Diana block</span><strong>{block?.toString() ?? "—"}</strong><small>Live network status</small></div>
+            </section>
 
-          <Section title="OwoSave — recurring savings (keeper)">
-            <label>Save schedule contract: <input value={saveAddr} onChange={(e) => setSaveAddr(e.target.value)} placeholder="0x… deployed OwoSave address" style={{ width: "100%" }} /></label>
-            <p>Prefund the schedule, then anyone (the keeper) can call <code>executeCycle</code> when a cycle is due. The keeper cannot change the amount, destination or frequency, cannot withdraw to itself, and cannot run a cycle twice. Pausing blocks the next cycle. A cycle with too little prefund is recorded as missed — no debt, no catch-up charge.</p>
-            <button type="button" disabled={!saveAddr || write.isPending} onClick={() => write.writeContract({ address: saveAddr as `0x${string}`, abi: saveAbi.abi, functionName: "prefund", value: parseEther(amount || "0") })}>Prefund schedule</button>{" "}
-            <button type="button" disabled={!saveAddr || write.isPending} onClick={() => write.writeContract({ address: saveAddr as `0x${string}`, abi: saveAbi.abi, functionName: "executeCycle" })}>Run due cycle (keeper)</button>{" "}
-            <button type="button" disabled={!saveAddr || write.isPending} onClick={() => write.writeContract({ address: saveAddr as `0x${string}`, abi: saveAbi.abi, functionName: "pause" })}>Pause</button>{" "}
-            <button type="button" disabled={!saveAddr || write.isPending} onClick={() => write.writeContract({ address: saveAddr as `0x${string}`, abi: saveAbi.abi, functionName: "resume" })}>Resume</button>
-            <TxStatus hash={write.data} error={write.error} />
-          </Section>
+            <SectionHeading eyebrow="SIMPLE WAYS TO SAVE" title="Your savings, your way" description="Choose a product to view its balance and manage your vault." />
+            <section className="product-grid">
+              <button className="product-card" onClick={() => setActiveTab("savings")}>
+                <span className="product-icon icon-flex">↗</span><span className="product-tag">Flexible</span>
+                <h3>OwoFlex</h3><p>Keep money accessible and withdraw whenever you need it.</p><strong>{canTransact ? `${formatQor(flexBal.data)} QOR` : "Connect wallet"}</strong><span className="card-arrow">→</span>
+              </button>
+              <button className="product-card" onClick={() => setActiveTab("savings")}>
+                <span className="product-icon icon-lock">⌑</span><span className="product-tag">Fixed term</span>
+                <h3>OwoLock</h3><p>Set a period and leave your savings untouched until maturity.</p><strong>{canTransact ? `${formatQor(lockBal.data)} QOR` : "Connect wallet"}</strong><span className="card-arrow">→</span>
+              </button>
+              <button className="product-card" onClick={() => setActiveTab("savings")}>
+                <span className="product-icon icon-goal">◎</span><span className="product-tag">Target based</span>
+                <h3>OwoGoals</h3><p>Give a personal target an amount, a deadline and a clear progress bar.</p><strong>{canTransact && typeof goalProg.data === "bigint" ? `${(Number(goalProg.data) / 100).toFixed(1)}% complete` : "Start a goal"}</strong><span className="card-arrow">→</span>
+              </button>
+              <button className="product-card" onClick={() => setActiveTab("savings")}>
+                <span className="product-icon icon-save">↻</span><span className="product-tag">Recurring</span>
+                <h3>OwoSave</h3><p>Prefund a schedule that moves a set amount into your own vault.</p><strong>{canTransact ? `${formatQor(saveBal.data)} QOR prefunded` : "Create a schedule"}</strong><span className="card-arrow">→</span>
+              </button>
+            </section>
 
-          <Section title="QoreSeal demo — encrypt a private goal note">
-            <p><b>Honest warning:</b> QoreSeal is version 0.1.0, a draft pending external review before 1.0 — not production-audited. This demo uses a fresh keypair generated in your browser memory only (never sent anywhere, never stored) to show the real ML-KEM-1024 seal/open round-trip. It does not use a key registered on chain.</p>
-            <label>Private goal note:<br /><textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} style={{ width: "100%" }} /></label><br />
-            <button type="button" onClick={doSeal}>Encrypt note (ML-KEM-1024, hybrid mode)</button>{" "}
-            <button type="button" disabled={!envelope} onClick={doOpen}>Decrypt as recipient</button>
-            {sealError && <p style={{ color: "#a00" }}>{sealError}</p>}
-            {envelope && <p>Ciphertext (envelope, truncated): <code>{envelope.slice(0, 80)}…</code> — {envelope.length} chars. The plaintext never leaves your device in this demo.</p>}
-            {decrypted && <p>Decrypted by the intended recipient: <b>{decrypted}</b></p>}
-          </Section>
+            <div className="info-strip"><span>ⓘ</span><p>OwoVest is currently a Diana testnet prototype. Test QOR has no monetary value. No interest, returns or fiat withdrawals are offered.</p></div>
+          </>
+        )}
 
-          <Section title="Security dashboard">
-            <ul>
-              <li>Network: QoreChain Diana testnet — <code>qorechain-diana</code>, EVM chain ID 9800</li>
-              <li>Registered QoreX testnet address: <code>{REGISTERED_QOR1}</code> — <a href={explorerAddress(REGISTERED_QOR1)} target="_blank" rel="noreferrer">view on explorer</a></li>
-              <li>Wallet: {address} — keys stay in QoreX on your device. OwoVest never asks for a seed phrase or private key.</li>
-              <li>Hybrid signing (native lane): secp256k1 + ML-DSA-87, both checked by validators. EVM calls: classically signed, admitted only inside a bounded EVM authorisation window (see window status above).</li>
-              <li>Contracts: Flex <code>{flexAddr || "not deployed yet"}</code> · Lock <code>{lockAddr || "not deployed yet"}</code> · Goal <code>{goalAddr || "not deployed yet"}</code> · Save <code>{saveAddr || "not deployed yet"}</code></li>
-              <li>Known limits: test QOR only, no yield, no fiat rails, no investment products, QoreSeal is a draft (0.1.0). If you lose your QoreX recovery phrase, OwoVest cannot recover your wallet.</li>
-            </ul>
-          </Section>
-        </>
-      ) : (
-        <p>Connect QoreX above to see your dashboard, vaults and the QoreSeal demo. You can explore everything above without connecting.</p>
-      )}
+        {activeTab === "savings" && (
+          <>
+            <section className="welcome-row">
+              <div><span className="eyebrow">YOUR SAVINGS</span><h1>Manage your vaults.</h1><p>Balances and actions are read from the connected wallet on Diana testnet.</p></div>
+              <span className="testnet-label"><i /> Testnet only</span>
+            </section>
+            {!canTransact && <div className="connect-banner"><div><strong>Connect your QoreX wallet</strong><span>Personal balances and transaction controls appear after connecting on Diana testnet.</span></div><ConnectButton /></div>}
+            {canTransact && (
+              <>
+                <DeployPanel owner={address!} flexAddress={flexAddr} canTransact={canTransact} onDeployed={onDeployed} />
+                <div className="vault-list">
+                  <section className="panel vault-panel">
+                    <div className="vault-heading"><span className="product-icon icon-flex">↗</span><div><span className="eyebrow">FLEXIBLE SAVINGS</span><h3>OwoFlex</h3></div><span className="pill pill-green">Withdraw anytime</span></div>
+                    <div className="vault-balance"><span>Vault principal</span><strong>{formatQor(flexBal.data)} <small>QOR</small></strong></div>
+                    <label className="field-label">Vault contract address<input value={flexAddr} onChange={(e) => setFlexAddr(e.target.value)} placeholder="Paste your OwoFlex address" /></label>
+                    <label className="field-label">Amount (QOR)<input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
+                    {!amountValid && <small className="status-error">Enter an amount greater than zero, with up to 18 decimal places.</small>}
+                    <div className="button-row">
+                      <button className="button button-primary" disabled={!canTransact || !flexAddress || !amountValid || flexWrite.isPending} onClick={() => flexWrite.writeContract({ address: flexAddress!, abi: flexAbi.abi, functionName: "deposit", value: amountValue })}>{flexWrite.isPending ? "Confirm in wallet…" : "Deposit"}</button>
+                      <button className="button button-secondary" disabled={!canTransact || !flexAddress || !amountValid || flexWrite.isPending} onClick={() => flexWrite.writeContract({ address: flexAddress!, abi: flexAbi.abi, functionName: "withdraw", args: [amountValue] })}>Withdraw</button>
+                    </div>
+                    <TxStatus hash={flexWrite.data} error={flexWrite.error} />
+                  </section>
 
-      <footer style={{ marginTop: "2rem", fontSize: "0.9rem", color: "#555" }}>
-        <p>OwoVest — Make money work for you. Built on QoreChain. Not affiliated with PiggyVest or QoreChain. Testnet prototype for the Build Before Q-Day hackathon; not a bank, not an investment product.</p>
+                  <section className="panel vault-panel">
+                    <div className="vault-heading"><span className="product-icon icon-lock">⌑</span><div><span className="eyebrow">FIXED TERM</span><h3>OwoLock</h3></div><span className="pill pill-soft">Maturity based</span></div>
+                    <div className="vault-balance"><span>Vault principal</span><strong>{formatQor(lockBal.data)} <small>QOR</small></strong></div>
+                    <div className="detail-row"><span>Maturity date</span><strong>{formatDate(lockMaturity.data)}</strong></div>
+                    <label className="field-label">Vault contract address<input value={lockAddr} onChange={(e) => setLockAddr(e.target.value)} placeholder="Paste your OwoLock address" /></label>
+                    <label className="field-label">Amount (QOR)<input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
+                    <p className="muted">Early withdrawal is rejected by the contract. Once mature, the owner can withdraw.</p>
+                    <div className="button-row">
+                      <button className="button button-primary" disabled={!canTransact || !lockAddress || !amountValid || lockWrite.isPending} onClick={() => lockWrite.writeContract({ address: lockAddress!, abi: lockAbi.abi, functionName: "deposit", value: amountValue })}>Deposit</button>
+                      <button className="button button-secondary" disabled={!canTransact || !lockAddress || !amountValid || lockWrite.isPending} onClick={() => lockWrite.writeContract({ address: lockAddress!, abi: lockAbi.abi, functionName: "withdraw", args: [amountValue] })}>Withdraw</button>
+                    </div>
+                    <TxStatus hash={lockWrite.data} error={lockWrite.error} />
+                  </section>
+
+                  <section className="panel vault-panel">
+                    <div className="vault-heading"><span className="product-icon icon-goal">◎</span><div><span className="eyebrow">TARGET SAVINGS</span><h3>OwoGoals</h3></div><span className={goalReached.data ? "pill pill-green" : "pill pill-soft"}>{goalReached.data ? "Target reached" : "In progress"}</span></div>
+                    <div className="vault-balance"><span>Goal principal</span><strong>{formatQor(goalBal.data)} <small>QOR</small></strong></div>
+                    <div className="progress-track"><span style={{ width: `${Math.min(100, typeof goalProg.data === "bigint" ? Number(goalProg.data) / 100 : 0)}%` }} /></div>
+                    <div className="detail-row"><span>Goal progress</span><strong>{typeof goalProg.data === "bigint" ? `${(Number(goalProg.data) / 100).toFixed(1)}%` : "—"}</strong></div>
+                    <label className="field-label">Goal contract address<input value={goalAddr} onChange={(e) => setGoalAddr(e.target.value)} placeholder="Paste your OwoGoal address" /></label>
+                    <label className="field-label">Amount (QOR)<input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
+                    <p className="muted">After the target is reached, the goal remains unlocked even if you withdraw part of the balance. Otherwise, withdrawals unlock at the deadline.</p>
+                    <div className="button-row">
+                      <button className="button button-primary" disabled={!canTransact || !goalAddress || !amountValid || goalWrite.isPending} onClick={() => goalWrite.writeContract({ address: goalAddress!, abi: goalAbi.abi, functionName: "deposit", value: amountValue })}>Contribute</button>
+                      <button className="button button-secondary" disabled={!canTransact || !goalAddress || !amountValid || goalWrite.isPending} onClick={() => goalWrite.writeContract({ address: goalAddress!, abi: goalAbi.abi, functionName: "withdraw", args: [amountValue] })}>Withdraw</button>
+                    </div>
+                    <TxStatus hash={goalWrite.data} error={goalWrite.error} />
+                  </section>
+
+                  <section className="panel vault-panel">
+                    <div className="vault-heading"><span className="product-icon icon-save">↻</span><div><span className="eyebrow">RECURRING SAVINGS</span><h3>OwoSave</h3></div><span className={saveCancelled.data ? "pill pill-red" : savePaused.data ? "pill pill-soft" : "pill pill-green"}>{saveCancelled.data ? "Cancelled" : savePaused.data ? "Paused" : "Active"}</span></div>
+                    <div className="vault-balance"><span>Prefunded balance</span><strong>{formatQor(saveBal.data)} <small>QOR</small></strong></div>
+                    <div className="detail-grid">
+                      <div><span>Next scheduled cycle</span><strong>{formatDate(saveNextRun.data)}</strong></div>
+                      <div><span>Cycles completed</span><strong>{saveExecuted.data?.toString() ?? "—"}</strong></div>
+                      <div><span>Missed cycles</span><strong>{saveMissed.data?.toString() ?? "—"}</strong></div>
+                    </div>
+                    <label className="field-label">Schedule contract address<input value={saveAddr} onChange={(e) => setSaveAddr(e.target.value)} placeholder="Paste your OwoSave address" /></label>
+                    <label className="field-label">Prefund amount (QOR)<input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
+                    <p className="muted">Anyone can execute a due cycle, but the contract fixes the amount and destination. A missed underfunded cycle is recorded and is not charged later.</p>
+                    <div className="button-row button-row-wrap">
+                      <button className="button button-primary" disabled={!canTransact || !saveAddress || !amountValid || saveWrite.isPending || !!saveCancelled.data} onClick={() => saveWrite.writeContract({ address: saveAddress!, abi: saveAbi.abi, functionName: "prefund", value: amountValue })}>Add prefunding</button>
+                      <button className="button button-secondary" disabled={!canTransact || !saveAddress || saveWrite.isPending || !!saveCancelled.data} onClick={() => saveWrite.writeContract({ address: saveAddress!, abi: saveAbi.abi, functionName: "executeCycle" })}>Execute due cycle</button>
+                      <button className="button button-quiet" disabled={!canTransact || !saveAddress || saveWrite.isPending || !!saveCancelled.data || !!savePaused.data} onClick={() => saveWrite.writeContract({ address: saveAddress!, abi: saveAbi.abi, functionName: "pause" })}>Pause</button>
+                      <button className="button button-quiet" disabled={!canTransact || !saveAddress || saveWrite.isPending || !!saveCancelled.data || !savePaused.data} onClick={() => saveWrite.writeContract({ address: saveAddress!, abi: saveAbi.abi, functionName: "resume" })}>Resume</button>
+                      <button className="button button-danger" disabled={!canTransact || !saveAddress || saveWrite.isPending || !!saveCancelled.data} onClick={() => { if (window.confirm("Cancel this savings schedule and refund all remaining prefunding to your wallet?")) saveWrite.writeContract({ address: saveAddress!, abi: SAVE_ADMIN_ABI, functionName: "cancelAndRefund" }); }}>Cancel & refund</button>
+                    </div>
+                    <TxStatus hash={saveWrite.data} error={saveWrite.error} />
+                  </section>
+                </div>
+              </>
+            )}
+          </>
+        )}
+
+        {activeTab === "security" && (
+          <>
+            <section className="welcome-row"><div><span className="eyebrow">WALLET & PROTOCOL</span><h1>Your security, explained.</h1><p>See how wallet authorization and the QoreChain testnet fit together.</p></div><span className="testnet-label"><i /> Testnet only</span></section>
+            <div className="security-grid">
+              <section className="panel">
+                <span className="product-icon icon-lock">⌑</span><h3>Wallet connection</h3>
+                <p className="muted">OwoVest does not ask you to create a password or share a recovery phrase. QoreX controls your wallet keys.</p>
+                <div className="detail-row"><span>Connected wallet</span><strong className="break-word">{address ?? "Not connected"}</strong></div>
+                <div className="detail-row"><span>Network</span><strong>{chainId === DIANA_CHAIN_ID ? "QoreChain Diana" : chainId ? `Chain ${chainId}` : "Not connected"}</strong></div>
+                {canTransact && <WindowStatus address={address!} chainId={chainId!} />}
+              </section>
+              <section className="panel">
+                <span className="product-icon icon-goal">⌁</span><h3>Hybrid signing</h3>
+                <p>QoreChain native transactions use classical secp256k1 and post-quantum ML-DSA-87 signatures, both checked by validators.</p>
+                <p className="muted">EVM contract calls remain classically signed. The chain admits them only while a bounded EVM authorization window is open after a hybrid-signed native message.</p>
+                <a className="text-link" href={EXPLORER} target="_blank" rel="noreferrer">Open QoreChain explorer ↗</a>
+              </section>
+              <section className="panel">
+                <span className="product-icon icon-save">✧</span><h3>QoreSeal private note demo</h3>
+                <p className="muted">This browser-only demonstration uses ML-KEM-1024 to seal a note to a temporary key generated in this tab.</p>
+                <div className="notice notice-warning">QoreSeal 0.1.0 is a draft and has not been independently audited. Demo keys are temporary and are not registered on-chain. Do not use this demo for sensitive or permanent records.</div>
+                <label className="field-label">Private demo note<textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} /></label>
+                <div className="button-row">
+                  <button className="button button-primary" onClick={doSeal}>Encrypt note</button>
+                  <button className="button button-secondary" disabled={!envelope} onClick={doOpen}>Decrypt note</button>
+                </div>
+                {sealError && <p className="status-error">{sealError}</p>}
+                {envelope && <div className="ciphertext-box"><strong>Encrypted envelope</strong><code>{envelope.slice(0, 150)}…</code><small>{envelope.length} characters · stays in this browser tab</small></div>}
+                {decrypted && <div className="success-note"><strong>Decrypted note</strong><span>{decrypted}</span></div>}
+              </section>
+            </div>
+            <div className="info-strip"><span>ⓘ</span><p>OwoVest is a testnet prototype, not a bank, deposit-taking institution or investment product. Test QOR has no monetary value. Never enter your seed phrase or private key into this application.</p></div>
+          </>
+        )}
+
+        {activeTab === "activity" && (
+          <>
+            <section className="welcome-row"><div><span className="eyebrow">TRANSACTION HISTORY</span><h1>Your activity.</h1><p>On-chain activity is verifiable from QoreChain explorer.</p></div></section>
+            <section className="panel empty-state">
+              <span className="empty-icon">↗</span><h3>Explorer-backed activity</h3>
+              <p>OwoVest does not yet run a transaction indexer, so it cannot show a complete persistent activity feed here. Use the explorer to verify your wallet and contract transactions.</p>
+              {address ? <a className="button button-primary" href={explorerAddress(address)} target="_blank" rel="noreferrer">View wallet activity ↗</a> : <ConnectButton />}
+            </section>
+          </>
+        )}
+
+        {activeTab !== "security" && canTransact && activeTab !== "activity" && (
+          <div className="bottom-security-note">
+            <span>Network status: Diana testnet · Block {block?.toString() ?? "—"}</span>
+            <span>Amounts shown are test QOR, not real currency.</span>
+          </div>
+        )}
+      </main>
+
+      <nav className="mobile-nav" aria-label="Mobile navigation">
+        <button className={activeTab === "overview" ? "active" : ""} onClick={() => setActiveTab("overview")}><span>⌂</span>Home</button>
+        <button className={activeTab === "savings" ? "active" : ""} onClick={() => setActiveTab("savings")}><span>◫</span>Savings</button>
+        <button className={activeTab === "activity" ? "active" : ""} onClick={() => setActiveTab("activity")}><span>↗</span>Activity</button>
+        <button className={activeTab === "security" ? "active" : ""} onClick={() => setActiveTab("security")}><span>⌑</span>Security</button>
+      </nav>
+
+      <footer className="site-footer">
+        <span>OwoVest · Save with purpose. Stay in control.</span>
+        <span>QoreChain Diana testnet prototype · No real funds · No yield or returns</span>
       </footer>
-    </main>
+    </div>
   );
 }

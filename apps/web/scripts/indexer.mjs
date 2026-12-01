@@ -305,7 +305,6 @@ async function registerVault(body) {
     owner: normalizedOwner,
     product,
     startBlock: startBlock.toString(),
-    indexedThroughBlock: existing.length ? "queued for any requested backfill" : null,
     status: "registered",
   };
 }
@@ -318,7 +317,14 @@ async function getVaultEvents(address, searchParams) {
   }
   const normalizedAddress = getAddress(address);
   const limit = clampPageSize(searchParams.get("limit"));
-  const cursor = decodeActivityCursor(searchParams.get("cursor"));
+  let cursor;
+  try {
+    cursor = decodeActivityCursor(searchParams.get("cursor"));
+  } catch {
+    const error = new Error("Invalid activity cursor");
+    error.statusCode = 400;
+    throw error;
+  }
   const vaults = await sql`
     SELECT chain_id, address, product, owner_address, start_block, indexed_through_block
     FROM indexed_vaults
@@ -509,13 +515,17 @@ async function loadBlockMetadata(logs) {
     .filter((value) => value !== null && value !== undefined)
     .map((value) => value.toString()))];
   const metadata = new Map();
-  for (const value of blockNumbers) {
-    const blockNumber = BigInt(value);
-    const block = await client.getBlock({ blockNumber });
-    metadata.set(value, {
-      blockHash: block.hash,
-      timestamp: new Date(Number(block.timestamp) * 1000),
-    });
+  for (let index = 0; index < blockNumbers.length; index += 8) {
+    const batch = blockNumbers.slice(index, index + 8);
+    const blocks = await Promise.all(batch.map(async (value) => {
+      const blockNumber = BigInt(value);
+      const block = await client.getBlock({ blockNumber });
+      return [value, {
+        blockHash: block.hash,
+        timestamp: new Date(Number(block.timestamp) * 1000),
+      }];
+    }));
+    for (const [value, details] of blocks) metadata.set(value, details);
   }
   return metadata;
 }
@@ -632,7 +642,7 @@ async function runIndexerCycle() {
       throw new Error(`Wrong RPC network: expected ${INDEXER_CHAIN_ID}, received ${chainId}`);
     }
     const latestBlock = await client.getBlockNumber();
-    if (latestBlock <= CONFIRMATIONS) {
+    if (latestBlock < CONFIRMATIONS) {
       log("info", "waiting_for_confirmations", { latestBlock: latestBlock.toString() });
       return;
     }

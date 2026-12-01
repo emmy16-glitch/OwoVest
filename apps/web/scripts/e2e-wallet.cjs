@@ -146,18 +146,9 @@ async function checkConnectedWallet(browser, createQorexMock) {
   assert.ok(secondAddress && secondAddress.toLowerCase() !== firstAddress.toLowerCase());
   await page.getByText(secondAddress, { exact: true }).waitFor({ timeout: 10_000 });
 
-  // QoreX does not emit accountsChanged on wallet-side disconnect. Verify the
-  // mock has cleared eth_accounts, then simulate leaving and returning to the tab.
-  await page.evaluate(() => window.__qorexMock.disconnect());
-  const disconnectedAccounts = await page.evaluate(async () =>
-    await window.qorex.evm.request({ method: "eth_accounts" })
-  );
-  assert.deepEqual(disconnectedAccounts, []);
-  const backgroundPage = await context.newPage();
-  await backgroundPage.goto("about:blank");
-  await page.bringToFront();
-  await page.waitForTimeout(250);
-  await backgroundPage.close();
+  // Exercise the actual RainbowKit disconnect action rather than mutating the mock provider.
+  await page.locator(".topbar-actions").getByRole("button").click();
+  await page.getByText("Disconnect", { exact: true }).last().click();
   await page.getByText("Not connected", { exact: true }).waitFor({ timeout: 10_000 });
   await context.close();
 }

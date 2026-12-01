@@ -12,7 +12,8 @@
     "keeper": "node scripts/keeper.mjs",
     "keeper:test": "node --test scripts/keeper-policy.test.mjs",
     "indexer": "node scripts/indexer.mjs",
-    "indexer:test": "node --test scripts/indexer-policy.test.mjs"
+    "indexer:test": "node --test scripts/indexer-policy.test.mjs",
+    "e2e:smoke": "node scripts/e2e-smoke.cjs"
   },
   "dependencies": {
     "@qorechain/evm": "^0.14.0",

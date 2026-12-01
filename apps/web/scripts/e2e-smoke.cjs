@@ -45,7 +45,7 @@ async function checkDesktop(browser) {
   await stubDianaRpc(page);
 
   await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
-  await page.getByRole("heading", { name: "Save with purpose." }).waitFor();
+  await page.getByRole("heading", { name: "A clearer way to save." }).waitFor();
   assert.match(await page.title(), /OwoVest/);
   assert.match(await page.locator(".network-indicator").innerText(), /Testnet preview/);
   assert.equal(await page.locator("input, textarea").count(), 0, "public overview should not ask for account details");
@@ -80,7 +80,7 @@ async function checkMobile(browser) {
   await stubDianaRpc(page);
 
   await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
-  await page.getByRole("heading", { name: "Save with purpose." }).waitFor();
+  await page.getByRole("heading", { name: "A clearer way to save." }).waitFor();
 
   assert.equal(await page.locator(".mobile-nav").isVisible(), true, "mobile navigation should be visible");
   assert.equal(await page.locator(".desktop-nav").isVisible(), false, "desktop navigation should be hidden");

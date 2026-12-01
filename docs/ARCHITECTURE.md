@@ -67,9 +67,13 @@ The Activity screen reads logs directly from selected vault addresses after the 
 
 This remains a client-side RPC reader, not a persistent indexer. It covers only selected vaults, and very old logs may be unavailable if the configured RPC provider does not retain or serve the requested history. The QoreChain explorer remains available for independent transaction inspection.
 
+## Persistent transaction indexer
+
+The optional Node.js indexer exposes a small HTTP API and polls registered Diana vaults into PostgreSQL. Vault registration requires an owner-signed message bound to chain ID 9800, vault address, product, start block, timestamp and nonce. The service independently verifies the signature and on-chain owner before accepting the address. The indexer stores decoded public events and block timestamps, uses bounded block batches, waits for confirmations, and rechecks a rolling reorganization window. See [Indexer operations](INDEXER.md).
+
 ## OwoSave keeper
 
-The optional Node.js worker uses viem to read schedule state from Diana and call `executeCycle()` when due. Dry-run is the default. Live execution requires an explicit mode switch and an operator-held testnet key. The worker has no database, public API or user-key access; see [Keeper operations](KEEPER.md).
+The optional Node.js worker uses viem to read schedule state from Diana and call `executeCycle()` when due. Dry-run is the default. Live execution requires an explicit mode switch and an operator-held testnet key. The keeper has no database, public API or user-key access; see [Keeper operations](KEEPER.md). The transaction indexer is a separate optional service and does not share the keeper's operator key.
 
 ## QoreSeal demonstration
 

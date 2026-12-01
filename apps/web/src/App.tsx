@@ -211,7 +211,7 @@ function activityTitle(eventName: string) {
 function activityAmount(args: Record<string, unknown>) {
   const value = args.amount ?? args.refundedAmount ?? args.targetAmount;
   if (typeof value === "bigint") return `${formatQor(value)} QOR`;
-  if (typeof value === "string" && /^\\d+$/.test(value)) return `${formatQor(BigInt(value))} QOR`;
+  if (typeof value === "string" && /^\d+$/.test(value)) return `${formatQor(BigInt(value))} QOR`;
   return null;
 }
 
@@ -221,7 +221,7 @@ function ActivityFeed({ vaults }: { vaults: ActivityVault[] }) {
   const { signMessageAsync } = useSignMessage();
   const [registering, setRegistering] = useState(false);
   const [registrationNotice, setRegistrationNotice] = useState("");
-  const indexerUrl = (import.meta.env.VITE_INDEXER_API_URL || "").replace(/\\/$/, "");
+  const indexerUrl = (import.meta.env.VITE_INDEXER_API_URL || "").replace(/\/$/, "");
   const addresses = vaults.map((vault) => vault.address.toLowerCase());
 
   const registrations = useQuery({

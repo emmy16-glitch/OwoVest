@@ -61,7 +61,7 @@ GitHub Actions installs Playwright 1.64.0, Chromium and the QoreX wallet mock in
 - `scripts/e2e-smoke.cjs`: desktop and mobile navigation, disconnected-wallet screens, the security view, mobile overflow, and a complete simulated OwoFlex/OwoLock/OwoGoals/OwoSave journey.
 - `scripts/e2e-wallet.cjs`: QoreX connection, Diana/mainnet network switching, account changes, disconnect and rejected connection.
 
-The wallet suite uses the published `@qorechain/qorex-wallet-mock` package with a test-only EIP-6963 bridge. It does not use a real extension, a funded account or real OwoVest contracts. The mock's EVM send path does not open QoreChain's EVM authorization window, so it cannot prove a real contract transaction will be accepted. Use the separate real-wallet acceptance steps in [Deployment](../../docs/DEPLOYMENT.md).
+The wallet suite uses the published `@qorechain/qorex-wallet-mock` package with a test-only EIP-6963 bridge. Network changes are triggered through the mock's test control; the mock does not reproduce QoreX's in-wallet network selector. It does not use a real extension, a funded account or real OwoVest contracts. The mock's EVM send path does not open QoreChain's EVM authorization window, so it cannot prove a real contract transaction will be accepted. Use the separate real-wallet acceptance steps in [Deployment](../../docs/DEPLOYMENT.md).
 
 For a local run, install the temporary test dependencies:
 

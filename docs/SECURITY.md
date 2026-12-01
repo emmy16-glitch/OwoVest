@@ -13,7 +13,7 @@ OwoVest is an unaudited Diana testnet prototype. Use test QOR only. Do not depos
 | Vault contracts | Enforce ownership, accounting, pause and unlock rules on-chain. | Guarantee safety against undiscovered bugs or chain-level failures. |
 | Browser local storage | Remember vault addresses for each wallet in this browser. | Provide encrypted backup or cross-device sync. |
 | Activity reader | Read selected verified vaults from the optional PostgreSQL indexer or directly from RPC. | Index every wallet transaction or guarantee the RPC provider retains all historical logs. |
-| Transaction indexer | Store public contract events for vaults registered by their on-chain owner. | Hold wallet keys, sign transactions or prove ownership beyond the registration signature and live contract check. |
+| Transaction indexer | Store public contract events for vaults registered by their on-chain owner. | Hold wallet keys, custody assets or authorize financial transactions. |
 | OwoSave keeper | Submit `executeCycle()` for operator-allowlisted schedules. | Change schedule terms, choose another destination or access user wallet keys. |
 | QoreSeal demo | Demonstrate a temporary seal/open operation. | Provide audited, persistent or production-grade private storage. |
 

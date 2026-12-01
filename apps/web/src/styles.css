@@ -596,3 +596,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .how-step > span { grid-row: 1 / span 2; }
   .how-step small { grid-column: 2; }
 }
+
+.loading-pulse {
+  color: #477b78;
+  font-size: 10px;
+  font-weight: 750;
+  white-space: nowrap;
+}

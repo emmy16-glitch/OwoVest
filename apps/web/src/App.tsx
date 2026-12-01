@@ -24,7 +24,7 @@ import {
   useWriteContract,
   useSwitchChain,
 } from "wagmi";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import {
   DEPLOYED,
   DIANA_CHAIN_ID,
@@ -587,7 +587,7 @@ export function App() {
   };
 
   const onDeployed = (kind: VaultKind, deployedAddress: `0x${string}`) => {
-    const addAddress = (setList: React.Dispatch<React.SetStateAction<string[]>>) => {
+    const addAddress = (setList: Dispatch<SetStateAction<string[]>>) => {
       setList((current) => current.includes(deployedAddress) ? current : [...current, deployedAddress]);
     };
     if (kind === "OwoFlex") { setFlexAddr(deployedAddress); addAddress(setFlexAddresses); }
@@ -598,7 +598,7 @@ export function App() {
 
   const rememberAddress = (
     value: string,
-    setList: React.Dispatch<React.SetStateAction<string[]>>,
+    setList: Dispatch<SetStateAction<string[]>>,
   ) => {
     if (isAddress(value)) {
       setList((current) => current.includes(value) ? current : [...current, value]);

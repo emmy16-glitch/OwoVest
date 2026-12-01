@@ -26,11 +26,12 @@ No backend, database, transaction indexer, keeper service or private-key custody
 
 | Layer | Technologies |
 |---|---|
-| Frontend | React 18, TypeScript 5, Vite 5 |
-| Wallet and chain | wagmi 2, viem 2, RainbowKit 2, QoreChain EVM SDK, QoreX RainbowKit connector |
+| Frontend | React ^18.3.1, TypeScript ^5.6.3, Vite ^5.4.0 |
+| Wallet and chain | wagmi ^2.19.5, viem ~2.53.1, RainbowKit ^2.2.11, QoreChain EVM SDK ^0.14.0, QoreX connector ^0.1.0 |
+| Data fetching | TanStack Query ^5.59.0 |
 | Private-note demo | QoreSeal 0.1.0 (ML-KEM-1024; experimental) |
 | Smart contracts | Solidity 0.8.24, Foundry |
-| CI | GitHub Actions: Foundry build/tests, ABI sync check, TypeScript check and Vite production build |
+| CI | GitHub Actions: 29 Foundry tests, ABI sync check, TypeScript check and Vite production build |
 | Hosting config | Vercel rewrites for QoreChain REST endpoints |
 
 ## Network configuration

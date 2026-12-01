@@ -1044,9 +1044,11 @@ export function App() {
     if (address?.toLowerCase() !== walletKey) return;
 
     const addAddress = (setList: Dispatch<SetStateAction<string[]>>) => {
-      setList(savedAddresses.length
-        ? savedAddresses
-        : (current) => current.includes(deployedAddress) ? current : [...current, deployedAddress]);
+      setList((current) => Array.from(new Set([
+        ...current,
+        ...savedAddresses,
+        deployedAddress,
+      ])));
     };
     if (kind === "OwoFlex") { setFlexAddr(deployedAddress); addAddress(setFlexAddresses); }
     if (kind === "OwoLock") { setLockAddr(deployedAddress); addAddress(setLockAddresses); }

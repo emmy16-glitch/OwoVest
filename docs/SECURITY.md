@@ -25,6 +25,11 @@ OwoVest is an unaudited Diana testnet prototype. Use test QOR only. Do not depos
 - Vault owners are immutable.
 - Withdrawals are owner-only and use checks-effects-interactions with a reentrancy guard.
 - Pausing blocks deposits but does not block owner withdrawals from OwoFlex/OwoVault-derived products.
+
+- The dashboard exposes owner pause/resume controls, disables new deposits or contributions while a vault is paused, and keeps eligible withdrawals available.
+- OwoSave cycle execution is disabled in the dashboard while its destination vault is paused; schedule cancellation and refunds remain available.
+- Lock, goal and recurring-schedule deadlines are calculated from the latest Diana block timestamp rather than the browser clock.
+- Deployment addresses and block metadata are saved under the wallet that initiated deployment, even if the connected account changes before the receipt arrives.
 - OwoSave fixes its destination and amount at construction, checks destination ownership and the shared vault accounting interface, and protects cycle execution and refunds against reentrancy.
 - The deployment script refuses to run unless the chain ID is 9800.
 - CI uses read-only repository permissions and checks that generated ABI/bytecode artifacts are committed.

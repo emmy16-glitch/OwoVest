@@ -321,7 +321,7 @@ function ActivityFeed({ vaults }: { vaults: ActivityVault[] }) {
       )}
       <div className="activity-pagination">
         {activity.isFetchNextPageError && (
-          <p className="status-error">Older activity could not be loaded: {activity.error instanceof Error ? activity.error.message : "RPC request failed"}</p>
+          <p className="status-error">Older activity could not be loaded. Check the RPC connection and try again.</p>
         )}
         {activity.hasNextPage ? (
           <button

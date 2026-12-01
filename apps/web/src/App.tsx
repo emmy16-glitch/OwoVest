@@ -3,14 +3,6 @@ import {
   qorechainTestnet,
   evmWindowStatus,
 } from "@qorechain/evm";
-import {
-  envelopeToText,
-  envelopeFromText,
-  generateSealKeys,
-  open,
-  recipientOf,
-  seal,
-} from "@qorechain/qoreseal";
 import { useQuery } from "@tanstack/react-query";
 import { formatEther, isAddress, parseEther, type Abi } from "viem";
 import {
@@ -28,7 +20,6 @@ import { lazy, Suspense, useEffect, useState, type Dispatch, type SetStateAction
 import {
   DEPLOYED,
   DIANA_CHAIN_ID,
-  DIANA_CHAIN_NAME,
   EXPLORER,
   FAUCET,
   explorerAddress,
@@ -44,6 +35,7 @@ type VaultKind = "OwoFlex" | "OwoLock" | "OwoGoal" | "OwoSave";
 type Tab = "overview" | "savings" | "security" | "activity";
 
 const WalletControls = lazy(() => import("./WalletControls"));
+const QoreSealDemo = lazy(() => import("./QoreSealDemo"));
 
 const REST_PROXY: Record<number, string | undefined> = Object.fromEntries(
   Object.keys(QORECHAIN_REST_ENDPOINTS).map((id) => [
@@ -490,11 +482,6 @@ export function App() {
   const [goalAddresses, setGoalAddresses] = useState<string[]>(() => readSavedAddresses(address ? `owovest.${address.toLowerCase()}.goal.list` : "owovest.goal.list", address ? `owovest.${address.toLowerCase()}.goal` : "owovest.goal", DEPLOYED.OwoGoal));
   const [saveAddresses, setSaveAddresses] = useState<string[]>(() => readSavedAddresses(address ? `owovest.${address.toLowerCase()}.save.list` : "owovest.save.list", address ? `owovest.${address.toLowerCase()}.save` : "owovest.save", DEPLOYED.OwoSave));
   const [amount, setAmount] = useState("1");
-  const [note, setNote] = useState("My goal: save 10 test QOR for a new laptop.");
-  const [envelope, setEnvelope] = useState("");
-  const [decrypted, setDecrypted] = useState("");
-  const [sealError, setSealError] = useState("");
-  const [demoKeys] = useState(() => generateSealKeys());
 
   useEffect(() => {
     const walletKey = address?.toLowerCase() ?? "";
@@ -718,37 +705,6 @@ export function App() {
   const saveWrite = useWriteContract();
   const amountValid = validAmount(amount);
   const amountValue = amountWei(amount);
-
-  const doSeal = () => {
-    try {
-      setSealError("");
-      const result = seal({
-        chainId: DIANA_CHAIN_NAME,
-        purpose: "owovest-goal-note",
-        recipients: [recipientOf(demoKeys)],
-        plaintext: new TextEncoder().encode(note),
-      });
-      setEnvelope(envelopeToText(result));
-      setDecrypted("");
-    } catch (error) {
-      setSealError(error instanceof Error ? error.message : String(error));
-    }
-  };
-
-  const doOpen = () => {
-    try {
-      setSealError("");
-      const plaintext = open({
-        chainId: DIANA_CHAIN_NAME,
-        purpose: "owovest-goal-note",
-        envelope: envelopeFromText(envelope),
-        keys: demoKeys,
-      });
-      setDecrypted(new TextDecoder().decode(plaintext));
-    } catch (error) {
-      setSealError(error instanceof Error ? error.message : String(error));
-    }
-  };
 
   const onDeployed = (kind: VaultKind, deployedAddress: `0x${string}`) => {
     const addAddress = (setList: Dispatch<SetStateAction<string[]>>) => {
@@ -1005,19 +961,9 @@ export function App() {
                 <p className="muted">EVM contract calls remain classically signed. The chain admits them only while a bounded EVM authorization window is open after a hybrid-signed native message.</p>
                 <a className="text-link" href={EXPLORER} target="_blank" rel="noreferrer">Open QoreChain explorer ↗</a>
               </section>
-              <section className="panel">
-                <span className="product-icon icon-save">✧</span><h3>QoreSeal private note demo</h3>
-                <p className="muted">This browser-only demonstration uses ML-KEM-1024 to seal a note to a temporary key generated in this tab.</p>
-                <div className="notice notice-warning">QoreSeal 0.1.0 is a draft and has not been independently audited. Demo keys are temporary and are not registered on-chain. Do not use this demo for sensitive or permanent records.</div>
-                <label className="field-label">Private demo note<textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} /></label>
-                <div className="button-row">
-                  <button className="button button-primary" onClick={doSeal}>Encrypt note</button>
-                  <button className="button button-secondary" disabled={!envelope} onClick={doOpen}>Decrypt note</button>
-                </div>
-                {sealError && <p className="status-error">{sealError}</p>}
-                {envelope && <div className="ciphertext-box"><strong>Encrypted envelope</strong><code>{envelope.slice(0, 150)}…</code><small>{envelope.length} characters · stays in this browser tab</small></div>}
-                {decrypted && <div className="success-note"><strong>Decrypted note</strong><span>{decrypted}</span></div>}
-              </section>
+              <Suspense fallback={<section className="panel"><p className="muted">Loading private-note demo…</p></section>}>
+                <QoreSealDemo />
+              </Suspense>
             </div>
             <div className="info-strip"><span>ⓘ</span><p>OwoVest is a testnet prototype, not a bank, deposit-taking institution or investment product. Test QOR has no monetary value. Never enter your seed phrase or private key into this application.</p></div>
           </>

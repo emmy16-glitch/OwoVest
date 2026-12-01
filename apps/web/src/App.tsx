@@ -1090,10 +1090,16 @@ export function App() {
           <button aria-current={activeTab === "security" ? "page" : undefined} className={activeTab === "security" ? "nav-link active" : "nav-link"} onClick={() => setActiveTab("security")}>Security</button>
         </nav>
         <div className="topbar-actions">
-          <span aria-live="polite" className={wrongChain ? "network-indicator network-indicator-warning" : "network-indicator"}>
-            <i /> {wrongChain ? "Wrong network" : isConnected ? "Diana testnet" : "Testnet preview"}
-          </span>
-          <WalletEntry open={walletControlsOpen} connected={isConnected} onOpen={() => setWalletControlsOpen(true)} />
+          {activeTab === "demo" ? (
+            <span className="network-indicator demo-topbar-indicator"><i /> Simulation only</span>
+          ) : (
+            <>
+              <span aria-live="polite" className={wrongChain ? "network-indicator network-indicator-warning" : "network-indicator"}>
+                <i /> {wrongChain ? "Wrong network" : isConnected ? "Diana testnet" : "Testnet preview"}
+              </span>
+              <WalletEntry open={walletControlsOpen} connected={isConnected} onOpen={() => setWalletControlsOpen(true)} />
+            </>
+          )}
         </div>
       </header>
 
@@ -1107,7 +1113,7 @@ export function App() {
           </div>
         )}
 
-        {activeTab === "demo" && <DemoExperience />}
+        <div hidden={activeTab !== "demo"}><DemoExperience /></div>
 
         {activeTab === "overview" && (
           <>

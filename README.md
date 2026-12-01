@@ -50,6 +50,8 @@ The frontend targets Diana for deployments, reads and writes. Do not change the 
 ```
 apps/web/                  React dApp
   src/App.tsx              Screens, wallet state and contract interactions
+  src/WalletControls.tsx   Lazy-loaded QoreX connection UI
+  src/QoreSealDemo.tsx     Lazy-loaded temporary private-note demo
   src/abi/                 Generated ABIs and deployment bytecode
   src/config.ts            Diana chain and explorer configuration
   src/wagmi.ts             Wallet connectors and chain transports

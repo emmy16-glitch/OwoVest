@@ -833,10 +833,22 @@ export function App() {
     functionName: "principal",
     query: { enabled: canTransact && !!flexAddress, refetchInterval: 10_000 },
   });
+  const flexPaused = useReadContract({
+    address: flexAddress,
+    abi: flexAbi.abi,
+    functionName: "paused",
+    query: { enabled: canTransact && !!flexAddress, refetchInterval: 10_000 },
+  });
   const lockBal = useReadContract({
     address: lockAddress,
     abi: lockAbi.abi,
     functionName: "principal",
+    query: { enabled: canTransact && !!lockAddress, refetchInterval: 10_000 },
+  });
+  const lockPaused = useReadContract({
+    address: lockAddress,
+    abi: lockAbi.abi,
+    functionName: "paused",
     query: { enabled: canTransact && !!lockAddress, refetchInterval: 10_000 },
   });
   const lockMaturity = useReadContract({
@@ -855,6 +867,12 @@ export function App() {
     address: goalAddress,
     abi: goalAbi.abi,
     functionName: "principal",
+    query: { enabled: canTransact && !!goalAddress, refetchInterval: 10_000 },
+  });
+  const goalPaused = useReadContract({
+    address: goalAddress,
+    abi: goalAbi.abi,
+    functionName: "paused",
     query: { enabled: canTransact && !!goalAddress, refetchInterval: 10_000 },
   });
   const goalProg = useReadContract({
@@ -932,6 +950,12 @@ export function App() {
     abi: flexAbi.abi,
     functionName: "principal",
     query: { enabled: canTransact && !!saveDestinationAddress, refetchInterval: 30_000 },
+  });
+  const saveDestinationPaused = useReadContract({
+    address: saveDestinationAddress,
+    abi: flexAbi.abi,
+    functionName: "paused",
+    query: { enabled: canTransact && !!saveDestinationAddress, refetchInterval: 10_000 },
   });
   const saveExecuted = useReadContract({
     address: saveAddress,
@@ -1177,39 +1201,43 @@ export function App() {
                 <DeployPanel owner={address!} flexAddress={flexAddr} canTransact={canTransact} onDeployed={onDeployed} />
                 <div className="vault-list">
                   <section className="panel vault-panel">
-                    <div className="vault-heading"><span className="product-icon icon-flex">↗</span><div><span className="eyebrow">FLEXIBLE SAVINGS</span><h3>OwoFlex</h3></div><span className="pill pill-green">Withdraw anytime</span></div>
+                    <div className="vault-heading"><span className="product-icon icon-flex">↗</span><div><span className="eyebrow">FLEXIBLE SAVINGS</span><h3>OwoFlex</h3></div><span className={flexPaused.data === false ? "pill pill-green" : "pill pill-soft"}>{flexPaused.isLoading ? "Checking…" : flexPaused.data === true ? "Deposits paused" : flexPaused.data === false ? "Withdraw anytime" : "Status unavailable"}</span></div>
                     <div className="vault-balance"><span>Vault principal</span><strong>{canUseFlex ? formatQor(flexBal.data) : "—"} <small>QOR</small></strong></div>
                     {flexAddresses.length > 1 && <label className="field-label">Saved OwoFlex vaults<select value={flexAddr} onChange={(e) => setFlexAddr(e.target.value)}>{flexAddresses.map((saved) => <option key={saved} value={saved}>{saved.slice(0, 10)}…{saved.slice(-6)}</option>)}</select></label>}
                     <label className="field-label">Vault contract address<input value={flexAddr} onChange={(e) => { setFlexAddr(e.target.value); rememberAddress(e.target.value, setFlexAddresses); }} placeholder="Paste your OwoFlex address" /></label>
-                    {flexAddress && canTransact && <small className={flexOwner.isLoading || flexBal.isLoading ? "muted" : canUseFlex ? "status-verified" : "status-error"}>{flexOwner.isLoading || flexBal.isLoading ? "Checking vault ownership and interface…" : canUseFlex ? "Verified OwoFlex vault owned by this wallet" : "This address is not a compatible OwoFlex vault owned by your connected wallet."}</small>}
+                    {flexAddress && canTransact && <small className={flexOwner.isLoading || flexBal.isLoading || flexPaused.isLoading ? "muted" : canUseFlex ? "status-verified" : "status-error"}>{flexOwner.isLoading || flexBal.isLoading || flexPaused.isLoading ? "Checking vault ownership and interface…" : canUseFlex ? "Verified OwoFlex vault owned by this wallet" : "This address is not a compatible OwoFlex vault owned by your connected wallet."}</small>}
+                    {flexPaused.data === true && <p className="status-warning">Deposits are paused. Withdrawals remain available.</p>}
                     <label className="field-label">Amount (QOR)<input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
                     {!amountValid && <small className="status-error">Enter an amount greater than zero, with up to 18 decimal places.</small>}
                     <div className="button-row">
-                      <button className="button button-primary" disabled={!canUseFlex || !flexAddress || !amountValid || flexWrite.isPending} onClick={() => flexWrite.writeContract({ chainId: DIANA_CHAIN_ID, address: flexAddress!, abi: flexAbi.abi, functionName: "deposit", value: amountValue })}>{flexWrite.isPending ? "Confirm in wallet…" : "Deposit"}</button>
+                      <button className="button button-primary" disabled={!canUseFlex || !flexAddress || !amountValid || flexWrite.isPending || flexPaused.data !== false} onClick={() => flexWrite.writeContract({ chainId: DIANA_CHAIN_ID, address: flexAddress!, abi: flexAbi.abi, functionName: "deposit", value: amountValue })}>{flexWrite.isPending ? "Confirm in wallet…" : "Deposit"}</button>
                       <button className="button button-secondary" disabled={!canUseFlex || !flexAddress || !amountValid || flexWrite.isPending} onClick={() => flexWrite.writeContract({ chainId: DIANA_CHAIN_ID, address: flexAddress!, abi: flexAbi.abi, functionName: "withdraw", args: [amountValue] })}>Withdraw</button>
+                      <button className="button button-quiet" disabled={!canUseFlex || !flexAddress || flexWrite.isPending || typeof flexPaused.data !== "boolean"} onClick={() => flexWrite.writeContract({ chainId: DIANA_CHAIN_ID, address: flexAddress!, abi: flexAbi.abi, functionName: flexPaused.data ? "unpause" : "pause" })}>{flexPaused.data ? "Resume deposits" : "Pause deposits"}</button>
                     </div>
                     <TxStatus hash={flexWrite.data} error={flexWrite.error} />
                   </section>
 
                   <section className="panel vault-panel">
-                    <div className="vault-heading"><span className="product-icon icon-lock">⌑</span><div><span className="eyebrow">FIXED TERM</span><h3>OwoLock</h3></div><span className="pill pill-soft">Maturity based</span></div>
+                    <div className="vault-heading"><span className="product-icon icon-lock">⌑</span><div><span className="eyebrow">FIXED TERM</span><h3>OwoLock</h3></div><span className={lockPaused.data === false ? "pill pill-soft" : "pill pill-red"}>{lockPaused.isLoading ? "Checking…" : lockPaused.data === true ? "Deposits paused" : lockPaused.data === false ? "Maturity based" : "Status unavailable"}</span></div>
                     <div className="vault-balance"><span>Vault principal</span><strong>{canUseLock ? formatQor(lockBal.data) : "—"} <small>QOR</small></strong></div>
                     <div className="detail-row"><span>Vault name</span><strong>{canUseLock && typeof lockNameRead.data === "string" ? lockNameRead.data : "Not verified"}</strong></div>
                     <div className="detail-row"><span>Maturity date</span><strong>{canUseLock ? formatDate(lockMaturity.data) : "Not verified"}</strong></div>
                     {lockAddresses.length > 1 && <label className="field-label">Saved OwoLock vaults<select value={lockAddr} onChange={(e) => setLockAddr(e.target.value)}>{lockAddresses.map((saved) => <option key={saved} value={saved}>{saved.slice(0, 10)}…{saved.slice(-6)}</option>)}</select></label>}
                     <label className="field-label">Vault contract address<input value={lockAddr} onChange={(e) => { setLockAddr(e.target.value); rememberAddress(e.target.value, setLockAddresses); }} placeholder="Paste your OwoLock address" /></label>
-                    {lockAddress && canTransact && <small className={lockOwner.isLoading || lockBal.isLoading || lockMaturity.isLoading || lockNameRead.isLoading ? "muted" : canUseLock ? "status-verified" : "status-error"}>{lockOwner.isLoading || lockBal.isLoading || lockMaturity.isLoading || lockNameRead.isLoading ? "Checking vault ownership and interface…" : canUseLock ? "Verified OwoLock vault owned by this wallet" : "This address is not a compatible OwoLock vault owned by your connected wallet."}</small>}
+                    {lockAddress && canTransact && <small className={lockOwner.isLoading || lockBal.isLoading || lockMaturity.isLoading || lockNameRead.isLoading || lockPaused.isLoading ? "muted" : canUseLock ? "status-verified" : "status-error"}>{lockOwner.isLoading || lockBal.isLoading || lockMaturity.isLoading || lockNameRead.isLoading || lockPaused.isLoading ? "Checking vault ownership and interface…" : canUseLock ? "Verified OwoLock vault owned by this wallet" : "This address is not a compatible OwoLock vault owned by your connected wallet."}</small>}
+                    {lockPaused.data === true && <p className="status-warning">Deposits are paused. Withdrawals remain available after maturity.</p>}
                     <label className="field-label">Amount (QOR)<input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
                     <p className="muted">Early withdrawal is rejected by the contract. Once mature, the owner can withdraw.</p>
                     <div className="button-row">
-                      <button className="button button-primary" disabled={!canUseLock || !lockAddress || !amountValid || lockWrite.isPending} onClick={() => lockWrite.writeContract({ chainId: DIANA_CHAIN_ID, address: lockAddress!, abi: lockAbi.abi, functionName: "deposit", value: amountValue })}>Deposit</button>
+                      <button className="button button-primary" disabled={!canUseLock || !lockAddress || !amountValid || lockWrite.isPending || lockPaused.data !== false} onClick={() => lockWrite.writeContract({ chainId: DIANA_CHAIN_ID, address: lockAddress!, abi: lockAbi.abi, functionName: "deposit", value: amountValue })}>Deposit</button>
                       <button className="button button-secondary" disabled={!canUseLock || !lockAddress || !amountValid || lockWrite.isPending} onClick={() => lockWrite.writeContract({ chainId: DIANA_CHAIN_ID, address: lockAddress!, abi: lockAbi.abi, functionName: "withdraw", args: [amountValue] })}>Withdraw</button>
+                      <button className="button button-quiet" disabled={!canUseLock || !lockAddress || lockWrite.isPending || typeof lockPaused.data !== "boolean"} onClick={() => lockWrite.writeContract({ chainId: DIANA_CHAIN_ID, address: lockAddress!, abi: lockAbi.abi, functionName: lockPaused.data ? "unpause" : "pause" })}>{lockPaused.data ? "Resume deposits" : "Pause deposits"}</button>
                     </div>
                     <TxStatus hash={lockWrite.data} error={lockWrite.error} />
                   </section>
 
                   <section className="panel vault-panel">
-                    <div className="vault-heading"><span className="product-icon icon-goal">◎</span><div><span className="eyebrow">TARGET SAVINGS</span><h3>OwoGoals</h3></div><span className={canUseGoal && goalReached.data ? "pill pill-green" : "pill pill-soft"}>{canUseGoal ? goalReached.data ? "Target reached" : "In progress" : "Not verified"}</span></div>
+                    <div className="vault-heading"><span className="product-icon icon-goal">◎</span><div><span className="eyebrow">TARGET SAVINGS</span><h3>OwoGoals</h3></div><span className={goalPaused.data === true ? "pill pill-red" : canUseGoal && goalReached.data ? "pill pill-green" : "pill pill-soft"}>{goalPaused.isLoading ? "Checking…" : goalPaused.data === true ? "Deposits paused" : canUseGoal ? goalReached.data ? "Target reached" : "In progress" : "Not verified"}</span></div>
                     <div className="vault-balance"><span>{canUseGoal && typeof goalTitle.data === "string" ? goalTitle.data : "Goal principal"}</span><strong>{canUseGoal ? formatQor(goalBal.data) : "—"} <small>QOR</small></strong></div>
                     <div className="detail-row"><span>Target</span><strong>{canUseGoal ? formatQor(goalTarget.data) : "—"} QOR</strong></div>
                     <div className="detail-row"><span>Deadline</span><strong>{canUseGoal ? formatDate(goalDeadline.data) : "Not verified"}</strong></div>
@@ -1217,12 +1245,14 @@ export function App() {
                     <div className="detail-row"><span>Goal progress</span><strong>{canUseGoal && typeof goalProg.data === "bigint" ? `${(Number(goalProg.data) / 100).toFixed(1)}%` : "—"}</strong></div>
                     {goalAddresses.length > 1 && <label className="field-label">Saved OwoGoals vaults<select value={goalAddr} onChange={(e) => setGoalAddr(e.target.value)}>{goalAddresses.map((saved) => <option key={saved} value={saved}>{saved.slice(0, 10)}…{saved.slice(-6)}</option>)}</select></label>}
                     <label className="field-label">Goal contract address<input value={goalAddr} onChange={(e) => { setGoalAddr(e.target.value); rememberAddress(e.target.value, setGoalAddresses); }} placeholder="Paste your OwoGoal address" /></label>
-                    {goalAddress && canTransact && <small className={goalOwner.isLoading || goalBal.isLoading || goalTarget.isLoading || goalDeadline.isLoading || goalTitle.isLoading || goalProg.isLoading || goalReached.isLoading ? "muted" : canUseGoal ? "status-verified" : "status-error"}>{goalOwner.isLoading || goalBal.isLoading || goalTarget.isLoading || goalDeadline.isLoading || goalTitle.isLoading || goalProg.isLoading || goalReached.isLoading ? "Checking vault ownership and interface…" : canUseGoal ? "Verified OwoGoals vault owned by this wallet" : "This address is not a compatible OwoGoals vault owned by your connected wallet."}</small>}
+                    {goalAddress && canTransact && <small className={goalOwner.isLoading || goalBal.isLoading || goalTarget.isLoading || goalDeadline.isLoading || goalTitle.isLoading || goalProg.isLoading || goalReached.isLoading || goalPaused.isLoading ? "muted" : canUseGoal ? "status-verified" : "status-error"}>{goalOwner.isLoading || goalBal.isLoading || goalTarget.isLoading || goalDeadline.isLoading || goalTitle.isLoading || goalProg.isLoading || goalReached.isLoading || goalPaused.isLoading ? "Checking vault ownership and interface…" : canUseGoal ? "Verified OwoGoals vault owned by this wallet" : "This address is not a compatible OwoGoals vault owned by your connected wallet."}</small>}
+                    {goalPaused.data === true && <p className="status-warning">Contributions are paused. Withdrawals remain available when the goal unlocks.</p>}
                     <label className="field-label">Amount (QOR)<input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
                     <p className="muted">After the target is reached, the goal remains unlocked even if you withdraw part of the balance. Otherwise, withdrawals unlock at the deadline.</p>
                     <div className="button-row">
-                      <button className="button button-primary" disabled={!canUseGoal || !goalAddress || !amountValid || goalWrite.isPending} onClick={() => goalWrite.writeContract({ chainId: DIANA_CHAIN_ID, address: goalAddress!, abi: goalAbi.abi, functionName: "deposit", value: amountValue })}>Contribute</button>
+                      <button className="button button-primary" disabled={!canUseGoal || !goalAddress || !amountValid || goalWrite.isPending || goalPaused.data !== false} onClick={() => goalWrite.writeContract({ chainId: DIANA_CHAIN_ID, address: goalAddress!, abi: goalAbi.abi, functionName: "deposit", value: amountValue })}>Contribute</button>
                       <button className="button button-secondary" disabled={!canUseGoal || !goalAddress || !amountValid || goalWrite.isPending} onClick={() => goalWrite.writeContract({ chainId: DIANA_CHAIN_ID, address: goalAddress!, abi: goalAbi.abi, functionName: "withdraw", args: [amountValue] })}>Withdraw</button>
+                      <button className="button button-quiet" disabled={!canUseGoal || !goalAddress || goalWrite.isPending || typeof goalPaused.data !== "boolean"} onClick={() => goalWrite.writeContract({ chainId: DIANA_CHAIN_ID, address: goalAddress!, abi: goalAbi.abi, functionName: goalPaused.data ? "unpause" : "pause" })}>{goalPaused.data ? "Resume contributions" : "Pause contributions"}</button>
                     </div>
                     <TxStatus hash={goalWrite.data} error={goalWrite.error} />
                   </section>
@@ -1240,12 +1270,13 @@ export function App() {
                     </div>
                     {saveAddresses.length > 1 && <label className="field-label">Saved OwoSave schedules<select value={saveAddr} onChange={(e) => setSaveAddr(e.target.value)}>{saveAddresses.map((saved) => <option key={saved} value={saved}>{saved.slice(0, 10)}…{saved.slice(-6)}</option>)}</select></label>}
                     <label className="field-label">Schedule contract address<input value={saveAddr} onChange={(e) => { setSaveAddr(e.target.value); rememberAddress(e.target.value, setSaveAddresses); }} placeholder="Paste your OwoSave address" /></label>
-                    {saveAddress && canTransact && <small className={saveOwner.isLoading || saveBal.isLoading || saveNextRun.isLoading || saveDestinationRead.isLoading || saveDestinationOwner.isLoading || saveDestinationPrincipal.isLoading ? "muted" : canUseSave ? "status-verified" : "status-error"}>{saveOwner.isLoading || saveBal.isLoading || saveNextRun.isLoading || saveDestinationRead.isLoading || saveDestinationOwner.isLoading || saveDestinationPrincipal.isLoading ? "Checking schedule and destination…" : canUseSave ? "Verified schedule and owner-controlled destination" : "Schedule or destination verification failed."}</small>}
+                    {saveAddress && canTransact && <small className={saveOwner.isLoading || saveBal.isLoading || saveNextRun.isLoading || saveDestinationRead.isLoading || saveDestinationOwner.isLoading || saveDestinationPrincipal.isLoading || saveDestinationPaused.isLoading ? "muted" : canUseSave ? "status-verified" : "status-error"}>{saveOwner.isLoading || saveBal.isLoading || saveNextRun.isLoading || saveDestinationRead.isLoading || saveDestinationOwner.isLoading || saveDestinationPrincipal.isLoading || saveDestinationPaused.isLoading ? "Checking schedule and destination…" : canUseSave ? "Verified schedule and owner-controlled destination" : "Schedule or destination verification failed."}</small>}
+                    {saveDestinationPaused.data === true && <p className="status-warning">The destination vault is paused. OwoSave cannot complete a cycle until deposits are resumed.</p>}
                     <label className="field-label">Prefund amount (QOR)<input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
                     <p className="muted">Anyone can execute a due cycle, but the contract fixes the amount and destination. A missed underfunded cycle is recorded and is not charged later.</p>
                     <div className="button-row button-row-wrap">
                       <button className="button button-primary" disabled={!canUseSave || !saveAddress || !amountValid || saveWrite.isPending || !!saveCancelled.data} onClick={() => saveWrite.writeContract({ chainId: DIANA_CHAIN_ID, address: saveAddress!, abi: saveAbi.abi, functionName: "prefund", value: amountValue })}>Add prefunding</button>
-                      <button className="button button-secondary" disabled={!canUseSave || !saveAddress || saveWrite.isPending || !!saveCancelled.data} onClick={() => saveWrite.writeContract({ chainId: DIANA_CHAIN_ID, address: saveAddress!, abi: saveAbi.abi, functionName: "executeCycle" })}>Execute due cycle</button>
+                      <button className="button button-secondary" disabled={!canUseSave || !saveAddress || saveWrite.isPending || !!saveCancelled.data || saveDestinationPaused.data !== false} onClick={() => saveWrite.writeContract({ chainId: DIANA_CHAIN_ID, address: saveAddress!, abi: saveAbi.abi, functionName: "executeCycle" })}>Execute due cycle</button>
                       <button className="button button-quiet" disabled={!canUseSave || !saveAddress || saveWrite.isPending || !!saveCancelled.data || !!savePaused.data} onClick={() => saveWrite.writeContract({ chainId: DIANA_CHAIN_ID, address: saveAddress!, abi: saveAbi.abi, functionName: "pause" })}>Pause</button>
                       <button className="button button-quiet" disabled={!canUseSave || !saveAddress || saveWrite.isPending || !!saveCancelled.data || !savePaused.data} onClick={() => saveWrite.writeContract({ chainId: DIANA_CHAIN_ID, address: saveAddress!, abi: saveAbi.abi, functionName: "resume" })}>Resume</button>
                       <button className="button button-danger" disabled={!canUseSave || !saveAddress || saveWrite.isPending || !!saveCancelled.data} onClick={() => { if (window.confirm("Cancel this savings schedule and refund all remaining prefunding to your wallet?")) saveWrite.writeContract({ chainId: DIANA_CHAIN_ID, address: saveAddress!, abi: saveAbi.abi, functionName: "cancelAndRefund" }); }}>Cancel & refund</button>

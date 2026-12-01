@@ -1,17 +1,15 @@
 import { connectorsForWallets } from "@rainbow-me/rainbowkit";
-import { injectedWallet } from "@rainbow-me/rainbowkit/wallets";
 import { qorechain, qorechainTestnet } from "@qorechain/evm";
 import { qorexWallet } from "@qorechain/qorex-rainbowkit";
 import { createConfig, http } from "wagmi";
 
-// QoreX first, then any other injected (EIP-1193) wallet. Neither uses
-// WalletConnect, so the project id is only a placeholder unless you add a
-// WalletConnect-based wallet.
+// QoreX is selected through its EIP-6963 identity, not window.ethereum.
+// Keep the connector list focused on the wallet this app is built for.
 const connectors = connectorsForWallets(
   [
     {
-      groupName: "Recommended",
-      wallets: [() => qorexWallet({ pollAccountsOnFocus: true }), injectedWallet],
+      groupName: "QoreX",
+      wallets: [() => qorexWallet({ pollAccountsOnFocus: true })],
     },
   ],
   {
@@ -20,7 +18,8 @@ const connectors = connectorsForWallets(
   },
 );
 
-// The testnet is listed first, so a fresh connection lands there.
+// The testnet is listed first. Transactions are still guarded in the app
+// and explicitly submitted to chain ID 9800.
 export const config = createConfig({
   chains: [qorechainTestnet, qorechain],
   connectors,

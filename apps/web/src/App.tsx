@@ -773,9 +773,9 @@ export function App() {
           <>
             <section className="welcome-row">
               <div>
-                <span className="eyebrow">YOUR FINANCIAL SPACE</span>
+                <span className="eyebrow">OWOVEST</span>
                 <h1>Save with purpose.</h1>
-                <p>Build a better saving habit, one goal at a time.</p>
+                <p>Explore savings products or connect QoreX to manage your vaults.</p>
               </div>
               <span className="testnet-label"><i /> Testnet prototype · No real funds</span>
             </section>
@@ -830,23 +830,23 @@ export function App() {
               </section>
             )}
 
-            <SectionHeading eyebrow="SIMPLE WAYS TO SAVE" title="Your savings, your way" description="Choose a product to view and manage your vault." />
+            <SectionHeading eyebrow="SAVINGS PRODUCTS" title="Choose a savings product" description="Select a product to manage its vault." />
             <section className="product-grid">
               <button className="product-card" onClick={() => setActiveTab("savings")}>
                 <span className="product-icon icon-flex">↗</span><span className="product-tag">Flexible</span>
-                <h3>OwoFlex</h3><p>Keep money accessible and withdraw whenever you need it.</p><strong>{canUseFlex ? `${formatQor(flexBal.data)} QOR` : canTransact ? "Add verified vault" : "Explore product"}</strong><span className="card-arrow">→</span>
+                <h3>OwoFlex</h3><p>Deposit and withdraw whenever you need.</p><strong>{canUseFlex ? `${formatQor(flexBal.data)} QOR` : canTransact ? "Add verified vault" : "Explore product"}</strong><span className="card-arrow">→</span>
               </button>
               <button className="product-card" onClick={() => setActiveTab("savings")}>
                 <span className="product-icon icon-lock">⌑</span><span className="product-tag">Fixed term</span>
-                <h3>OwoLock</h3><p>Set a period and leave your savings untouched until maturity.</p><strong>{canUseLock ? `${formatQor(lockBal.data)} QOR` : canTransact ? "Add verified vault" : "Explore product"}</strong><span className="card-arrow">→</span>
+                <h3>OwoLock</h3><p>Choose a term and withdraw at maturity.</p><strong>{canUseLock ? `${formatQor(lockBal.data)} QOR` : canTransact ? "Add verified vault" : "Explore product"}</strong><span className="card-arrow">→</span>
               </button>
               <button className="product-card" onClick={() => setActiveTab("savings")}>
                 <span className="product-icon icon-goal">◎</span><span className="product-tag">Target based</span>
-                <h3>OwoGoals</h3><p>Give a personal target an amount, a deadline and a clear progress bar.</p><strong>{canUseGoal && typeof goalProg.data === "bigint" ? `${(Number(goalProg.data) / 100).toFixed(1)}% complete` : "Explore product"}</strong><span className="card-arrow">→</span>
+                <h3>OwoGoals</h3><p>Set a target and deadline, then track your progress.</p><strong>{canUseGoal && typeof goalProg.data === "bigint" ? `${(Number(goalProg.data) / 100).toFixed(1)}% complete` : "Explore product"}</strong><span className="card-arrow">→</span>
               </button>
               <button className="product-card" onClick={() => setActiveTab("savings")}>
                 <span className="product-icon icon-save">↻</span><span className="product-tag">Recurring</span>
-                <h3>OwoSave</h3><p>Prefund a schedule that moves a set amount into your own vault.</p><strong>{canUseSave ? `${formatQor(saveBal.data)} QOR prefunded` : "Explore product"}</strong><span className="card-arrow">→</span>
+                <h3>OwoSave</h3><p>Schedule fixed transfers into your own vault.</p><strong>{canUseSave ? `${formatQor(saveBal.data)} QOR prefunded` : "Explore product"}</strong><span className="card-arrow">→</span>
               </button>
             </section>
 

@@ -7,6 +7,16 @@ import "../src/OwoLock.sol";
 import "../src/OwoGoal.sol";
 import "../src/OwoSave.sol";
 
+contract FakeOwnerOnlyDestination {
+    address public immutable owner;
+
+    constructor(address _owner) {
+        owner = _owner;
+    }
+
+    receive() external payable {}
+}
+
 contract OwoVestTest is Test {
     address owner = address(0xA11CE);
     address stranger = address(0xBEEF);
@@ -287,6 +297,14 @@ contract OwoVestTest is Test {
         vm.prank(owner);
         vm.expectRevert(OwoSave.BadDestination.selector);
         new OwoSave(owner, stranger, 1 ether, 1 days, block.timestamp + 1 days, 0);
+    }
+
+    function testSaveRejectsContractThatOnlyImplementsOwnerGetter() public {
+        FakeOwnerOnlyDestination fake = new FakeOwnerOnlyDestination(owner);
+
+        vm.prank(owner);
+        vm.expectRevert(OwoSave.BadDestination.selector);
+        new OwoSave(owner, address(fake), 1 ether, 1 days, block.timestamp + 1 days, 0);
     }
 
     function testSaveRejectsEndTimeBeforeFirstRun() public {

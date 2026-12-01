@@ -42,6 +42,35 @@ contract ReentrantVaultOwner {
     }
 }
 
+
+contract ReentrantSaveOwner {
+    OwoFlex public immutable destination;
+    OwoSave public immutable schedule;
+    bool public reentryBlocked;
+
+    constructor() {
+        destination = new OwoFlex(address(this));
+        schedule = new OwoSave(
+            address(this), address(destination), 1 ether, 1 days, block.timestamp, 0
+        );
+    }
+
+    function fund() external payable {
+        schedule.prefund{value: msg.value}();
+    }
+
+    function cancel() external {
+        schedule.cancelAndRefund();
+    }
+
+    receive() external payable {
+        (bool ok, ) = address(schedule).call(
+            abi.encodeWithSelector(OwoSave.cancelAndRefund.selector)
+        );
+        reentryBlocked = !ok;
+    }
+}
+
 contract OwoVestTest is Test {
     address owner = address(0xA11CE);
     address stranger = address(0xBEEF);
@@ -247,6 +276,19 @@ contract OwoVestTest is Test {
         vm.prank(owner);
         save.prefund{value: 3 ether}();
         return save;
+    }
+
+    function testSaveRefundBlocksReentrantCancellation() public {
+        ReentrantSaveOwner saveOwner = new ReentrantSaveOwner();
+        vm.deal(address(this), 1 ether);
+        saveOwner.fund{value: 1 ether}();
+
+        saveOwner.cancel();
+
+        assertTrue(saveOwner.reentryBlocked());
+        assertTrue(saveOwner.schedule().cancelled());
+        assertEq(address(saveOwner.schedule()).balance, 0);
+        assertEq(address(saveOwner).balance, 1 ether);
     }
 
     function testSaveExecutesOnceWhenDue() public {

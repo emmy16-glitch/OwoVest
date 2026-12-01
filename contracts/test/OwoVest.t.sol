@@ -78,6 +78,32 @@ contract OwoVestTest is Test {
         assertEq(flex.principal(), 1 ether);
     }
 
+    function testFlexZeroDepositReverts() public {
+        vm.prank(owner);
+        OwoFlex flex = new OwoFlex(owner);
+        vm.prank(owner);
+        vm.expectRevert(OwoVault.ZeroAmount.selector);
+        flex.deposit{value: 0}();
+    }
+
+    function testFlexZeroWithdrawalReverts() public {
+        vm.prank(owner);
+        OwoFlex flex = new OwoFlex(owner);
+        vm.prank(owner);
+        flex.deposit{value: 1 ether}();
+        vm.prank(owner);
+        vm.expectRevert(OwoVault.ZeroAmount.selector);
+        flex.withdraw(0);
+    }
+
+    function testOnlyOwnerCanPauseVault() public {
+        vm.prank(owner);
+        OwoFlex flex = new OwoFlex(owner);
+        vm.prank(stranger);
+        vm.expectRevert(OwoVault.NotOwner.selector);
+        flex.pause();
+    }
+
     // ---- OwoLock ----
     function testLockEarlyWithdrawReverts() public {
         vm.prank(owner);
@@ -315,6 +341,87 @@ contract OwoVestTest is Test {
         vm.prank(owner);
         vm.expectRevert(OwoSave.BadEndTime.selector);
         new OwoSave(owner, address(dest), 1 ether, 1 days, firstRun, firstRun - 1);
+    }
+
+    function testGoalPauseBlocksDepositsButOwnerCanWithdraw() public {
+        vm.prank(owner);
+        OwoGoal goal = new OwoGoal(owner, 1 ether, block.timestamp + 7 days, "Goal");
+        vm.prank(owner);
+        goal.deposit{value: 1 ether}();
+        vm.prank(owner);
+        goal.pause();
+
+        vm.prank(owner);
+        vm.expectRevert(OwoVault.IsPaused.selector);
+        goal.deposit{value: 1 ether}();
+
+        vm.prank(owner);
+        (bool directDepositOk, bytes memory reason) = address(goal).call{value: 1 ether}("");
+        assertFalse(directDepositOk);
+        assertEq(bytes4(reason), OwoVault.IsPaused.selector);
+
+        vm.prank(owner);
+        goal.withdraw(1 ether);
+        assertEq(goal.principal(), 0);
+    }
+
+    function testSaveOnlyOwnerCanPauseOrCancel() public {
+        vm.prank(owner);
+        OwoFlex dest = new OwoFlex(owner);
+        OwoSave save = _makeSave(address(dest));
+
+        vm.prank(stranger);
+        vm.expectRevert(OwoSave.NotOwner.selector);
+        save.pause();
+
+        vm.prank(stranger);
+        vm.expectRevert(OwoSave.NotOwner.selector);
+        save.cancelAndRefund();
+    }
+
+    function testSaveRejectsExecutionAfterEndTime() public {
+        vm.prank(owner);
+        OwoFlex dest = new OwoFlex(owner);
+        uint256 firstRun = block.timestamp + 1 days;
+        vm.prank(owner);
+        OwoSave save = new OwoSave(owner, address(dest), 1 ether, 1 days, firstRun, firstRun);
+        vm.prank(owner);
+        save.prefund{value: 1 ether}();
+
+        vm.warp(firstRun + 1);
+        vm.expectRevert(abi.encodeWithSelector(OwoSave.NotDue.selector, block.timestamp, firstRun));
+        save.executeCycle();
+
+        assertEq(save.executedCycles(), 0);
+        assertEq(dest.principal(), 0);
+    }
+
+    function testSaveCanExecuteAtEndTimeButNotAfter() public {
+        vm.prank(owner);
+        OwoFlex dest = new OwoFlex(owner);
+        uint256 firstRun = block.timestamp + 1 days;
+        vm.prank(owner);
+        OwoSave save = new OwoSave(owner, address(dest), 1 ether, 1 days, firstRun, firstRun);
+        vm.prank(owner);
+        save.prefund{value: 1 ether}();
+
+        vm.warp(firstRun);
+        assertTrue(save.executeCycle());
+        assertEq(dest.principal(), 1 ether);
+
+        vm.warp(firstRun + 1 days);
+        vm.expectRevert(abi.encodeWithSelector(OwoSave.NotDue.selector, block.timestamp, firstRun));
+        save.executeCycle();
+    }
+
+    function testSaveZeroPrefundReverts() public {
+        vm.prank(owner);
+        OwoFlex dest = new OwoFlex(owner);
+        vm.prank(owner);
+        OwoSave save = new OwoSave(owner, address(dest), 1 ether, 1 days, block.timestamp + 1 days, 0);
+        vm.prank(owner);
+        vm.expectRevert(OwoSave.ZeroAmount.selector);
+        save.prefund{value: 0}();
     }
 
     function testSaveFuzzAmounts(uint96 amount) public {

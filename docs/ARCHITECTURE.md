@@ -63,9 +63,9 @@ OwoSave validates that the destination has contract code, exposes the shared own
 
 ## Activity
 
-The Activity screen reads logs directly from the currently selected vault addresses after the app verifies their ownership and product interface. It queries the latest 5,000 blocks and refreshes periodically.
+The Activity screen reads logs directly from selected vault addresses after the app verifies their ownership and product interface. It uses TanStack Query infinite pagination with non-overlapping 1,000-block ranges. The first page starts at the latest block; each request for older activity moves backward until block zero.
 
-This is a lightweight client-side view, not an indexer. It is not a complete wallet-wide history, does not include unselected saved vaults, and does not guarantee access to events older than the queried block range. The QoreChain explorer remains the source for full transaction inspection.
+This remains a client-side RPC reader, not a persistent indexer. It covers only selected vaults, and very old logs may be unavailable if the configured RPC provider does not retain or serve the requested history. The QoreChain explorer remains available for independent transaction inspection.
 
 ## OwoSave keeper
 

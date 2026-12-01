@@ -771,6 +771,10 @@ export function App() {
   const [balanceVisible, setBalanceVisible] = useState(true);
   const [walletControlsOpen, setWalletControlsOpen] = useState(false);
 
+  useEffect(() => {
+    if (isConnected && walletControlsOpen) setWalletControlsOpen(false);
+  }, [isConnected, walletControlsOpen]);
+
   const [flexAddr, setFlexAddr] = useState(() => readSavedAddress(address ? `owovest.${address.toLowerCase()}.flex` : "owovest.flex", DEPLOYED.OwoFlex));
   const [lockAddr, setLockAddr] = useState(() => readSavedAddress(address ? `owovest.${address.toLowerCase()}.lock` : "owovest.lock", DEPLOYED.OwoLock));
   const [goalAddr, setGoalAddr] = useState(() => readSavedAddress(address ? `owovest.${address.toLowerCase()}.goal` : "owovest.goal", DEPLOYED.OwoGoal));

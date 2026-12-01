@@ -73,6 +73,44 @@ test("activity cursors round-trip block and log positions", () => {
   });
 });
 
+test("activity cursors accept the largest values supported by PostgreSQL", () => {
+  const cursor = encodeActivityCursor({
+    blockNumber: 9223372036854775807n,
+    logIndex: 2147483647,
+  });
+  assert.deepEqual(decodeActivityCursor(cursor), {
+    blockNumber: "9223372036854775807",
+    logIndex: 2147483647,
+  });
+});
+
+test("activity cursors reject values that would overflow PostgreSQL columns", () => {
+  assert.throws(() => encodeActivityCursor({
+    blockNumber: 9223372036854775808n,
+    logIndex: 0,
+  }));
+  assert.throws(() => encodeActivityCursor({
+    blockNumber: 1n,
+    logIndex: 2147483648,
+  }));
+
+  const oversizedBlock = Buffer.from(JSON.stringify({
+    blockNumber: "9223372036854775808",
+    logIndex: 0,
+  })).toString("base64url");
+  const oversizedLogIndex = Buffer.from(JSON.stringify({
+    blockNumber: "1",
+    logIndex: 2147483648,
+  })).toString("base64url");
+  assert.throws(() => decodeActivityCursor(oversizedBlock));
+  assert.throws(() => decodeActivityCursor(oversizedLogIndex));
+});
+
+test("activity cursors reject non-canonical base64url input", () => {
+  const cursor = encodeActivityCursor({ blockNumber: 1n, logIndex: 0 });
+  assert.throws(() => decodeActivityCursor(cursor + "!"));
+});
+
 test("invalid cursors are rejected", () => {
   assert.throws(() => decodeActivityCursor("not-base64-json"));
   assert.throws(() => encodeActivityCursor({ blockNumber: -1, logIndex: 0 }));

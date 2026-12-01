@@ -146,9 +146,18 @@ async function checkConnectedWallet(browser, createQorexMock) {
   assert.ok(secondAddress && secondAddress.toLowerCase() !== firstAddress.toLowerCase());
   await page.getByText(secondAddress, { exact: true }).waitFor({ timeout: 10_000 });
 
-  // The mock clears eth_accounts; the QoreX connector detects that on focus.
+  // QoreX does not emit accountsChanged on wallet-side disconnect. Verify the
+  // mock has cleared eth_accounts, then simulate leaving and returning to the tab.
   await page.evaluate(() => window.__qorexMock.disconnect());
-  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  const disconnectedAccounts = await page.evaluate(async () =>
+    await window.qorex.evm.request({ method: "eth_accounts" })
+  );
+  assert.deepEqual(disconnectedAccounts, []);
+  const backgroundPage = await context.newPage();
+  await backgroundPage.goto("about:blank");
+  await page.bringToFront();
+  await page.waitForTimeout(250);
+  await backgroundPage.close();
   await page.getByText("Not connected", { exact: true }).waitFor({ timeout: 10_000 });
   await context.close();
 }

@@ -43,7 +43,7 @@ async function checkDemoFlow(page) {
   await page.locator(".desktop-nav").getByRole("button", { name: "Try demo" }).click();
   await page.getByRole("heading", { name: "Try OwoVest with demo funds." }).waitFor();
   await page.getByRole("button", { name: "Connect demo wallet" }).click();
-  await page.getByText("Demo wallet connected", { exact: true }).waitFor();
+  await page.locator(".demo-wallet-identity").getByText("Demo wallet connected", { exact: true }).waitFor();
 
   // OwoFlex: save, then withdraw part of the balance.
   await page.getByLabel("Amount to save").fill("30");

@@ -71,6 +71,57 @@ contract ReentrantSaveOwner {
     }
 }
 
+contract RejectingVaultOwner {
+    OwoFlex public immutable vault;
+
+    constructor() {
+        vault = new OwoFlex(address(this));
+    }
+
+    function fund() external payable {
+        vault.deposit{value: msg.value}();
+    }
+
+    function withdraw(uint256 amount) external {
+        vault.withdraw(amount);
+    }
+
+    receive() external payable {
+        revert("reject");
+    }
+}
+
+contract FakeVaultDestination {
+    address public immutable owner;
+    uint256 public principal;
+
+    constructor(address _owner) {
+        owner = _owner;
+    }
+
+    receive() external payable {
+        principal += msg.value;
+    }
+}
+
+contract RejectingScheduleOwner {
+    OwoSave public schedule;
+
+    function createSchedule(address destination) external {
+        schedule = new OwoSave(
+            address(this), destination, 1 ether, 1 days, block.timestamp, 0
+        );
+    }
+
+    function cancel() external {
+        schedule.cancelAndRefund();
+    }
+
+    receive() external payable {
+        revert("reject");
+    }
+}
+
 contract OwoVestTest is Test {
     address owner = address(0xA11CE);
     address stranger = address(0xBEEF);
@@ -90,6 +141,35 @@ contract OwoVestTest is Test {
         assertTrue(vaultOwner.reentryBlocked());
         assertEq(vaultOwner.vault().principal(), 1 ether);
         assertEq(address(vaultOwner).balance, 1 ether);
+    }
+
+    function testFlexWithdrawalTransferFailurePreservesPrincipal() public {
+        RejectingVaultOwner vaultOwner = new RejectingVaultOwner();
+        vm.deal(address(this), 2 ether);
+        vaultOwner.fund{value: 2 ether}();
+
+        vm.expectRevert(OwoVault.TransferFailed.selector);
+        vaultOwner.withdraw(1 ether);
+
+        assertEq(vaultOwner.vault().principal(), 2 ether);
+        assertEq(address(vaultOwner.vault()).balance, 2 ether);
+    }
+
+    function testSaveRefundFailureLeavesScheduleActiveAndFundsIntact() public {
+        RejectingScheduleOwner scheduleOwner = new RejectingScheduleOwner();
+        FakeVaultDestination destination = new FakeVaultDestination(address(scheduleOwner));
+        scheduleOwner.createSchedule(address(destination));
+        OwoSave schedule = scheduleOwner.schedule();
+
+        vm.deal(address(this), 1 ether);
+        schedule.prefund{value: 1 ether}();
+
+        vm.expectRevert(OwoSave.TransferFailed.selector);
+        scheduleOwner.cancel();
+
+        assertFalse(schedule.cancelled());
+        assertEq(address(schedule).balance, 1 ether);
+        assertEq(schedule.prefundedBalance(), 1 ether);
     }
 
     // ---- OwoFlex ----

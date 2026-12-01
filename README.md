@@ -20,7 +20,7 @@ OwoVest is a wallet-first savings dApp prototype built for QoreChain Diana testn
 | Activity | Read recent events from the currently selected, verified vaults (last 5,000 blocks). Use the explorer for older or complete history. |
 | Security view | Show wallet/network details, EVM authorization-window status and a temporary QoreSeal demonstration. |
 
-No backend, database, transaction indexer, keeper service or private-key custody is included.
+There is no user-account backend, database, transaction indexer or user-key custody. An optional OwoSave keeper worker is included; operators host and configure it separately.
 
 ## Technology
 
@@ -31,7 +31,7 @@ No backend, database, transaction indexer, keeper service or private-key custody
 | Data fetching | TanStack Query ^5.59.0 |
 | Private-note demo | QoreSeal 0.1.0 (ML-KEM-1024; experimental) |
 | Smart contracts | Solidity 0.8.24, Foundry |
-| CI | GitHub Actions: 29 Foundry tests, ABI sync check, TypeScript check and Vite production build |
+| Keeper | Optional Node.js 22 + viem worker; dry-run by default, explicit schedule allowlist, Diana-only live mode |\n| CI | GitHub Actions: Foundry tests, keeper policy tests, ABI sync check, TypeScript check and Vite production build |
 | Hosting config | Vercel rewrites for QoreChain REST endpoints |
 
 ## Network configuration
@@ -128,7 +128,7 @@ The contracts have not been independently audited. See [Security](docs/SECURITY.
 
 - Activity is read directly from the selected vault contracts and limited to the most recent 5,000 blocks. It is not a complete wallet-wide transaction history.
 - Vault addresses are stored in browser local storage, scoped by wallet address. Clearing browser data removes the local list; the on-chain contracts remain.
-- OwoSave has no automated keeper. A user or third party must call `executeCycle()` when a cycle is due.
+- The optional OwoSave keeper is not hosted or configured by default. It scans only operator-allowlisted schedules; see [Keeper setup](docs/KEEPER.md).
 - QoreSeal is a temporary browser-only demonstration. Keys and notes are not backed up or stored persistently.
 - There is no fiat/NGN rail, OwoDollar, OwoInvest, rewards, family vault, yield source, notification service or production account recovery.
 - No contracts are deployed automatically by CI or hosting.
@@ -141,7 +141,7 @@ QoreChain native QOR transactions use the chain's hybrid-signing process, includ
 
 - [Architecture](docs/ARCHITECTURE.md)
 - [Security and limitations](docs/SECURITY.md)
-- [Deployment and acceptance checks](docs/DEPLOYMENT.md)
+- [Deployment and acceptance checks](docs/DEPLOYMENT.md)\n- [OwoSave keeper](docs/KEEPER.md)
 - [Demo script](docs/DEMO-SCRIPT.md)
 - [Web app notes](apps/web/README.md)
 

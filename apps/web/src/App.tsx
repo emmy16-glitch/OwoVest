@@ -388,10 +388,16 @@ export function App() {
   const ownsLock = typeof lockOwner.data === "string" && lockOwner.data.toLowerCase() === address?.toLowerCase();
   const ownsGoal = typeof goalOwner.data === "string" && goalOwner.data.toLowerCase() === address?.toLowerCase();
   const ownsSave = typeof saveOwner.data === "string" && saveOwner.data.toLowerCase() === address?.toLowerCase();
-  const canUseFlex = canTransact && ownsFlex;
-  const canUseLock = canTransact && ownsLock;
-  const canUseGoal = canTransact && ownsGoal;
-  const canUseSave = canTransact && ownsSave;
+  const canUseFlex = canTransact && ownsFlex && typeof flexBal.data === "bigint";
+  const canUseLock =
+    canTransact && ownsLock && typeof lockBal.data === "bigint" &&
+    typeof lockMaturity.data === "bigint" && typeof lockNameRead.data === "string";
+  const canUseGoal =
+    canTransact && ownsGoal && typeof goalBal.data === "bigint" &&
+    typeof goalTarget.data === "bigint" && typeof goalDeadline.data === "bigint";
+  const canUseSave =
+    canTransact && ownsSave && typeof saveBal.data === "bigint" &&
+    typeof saveNextRun.data === "bigint" && typeof saveDestinationRead.data === "string";
 
   const flexBal = useReadContract({
     address: flexAddress,

@@ -280,11 +280,11 @@ function ActivityFeed({ vaults }: { vaults: ActivityVault[] }) {
       </section>
     );
   }
+  if (activity.isLoadingError) {
+    return <section className="panel"><p className="status-error">Activity could not be loaded: {activity.error.message}</p><button className="button button-secondary" onClick={() => activity.refetch()}>Try again</button></section>;
+  }
   if (activity.isLoading || !activity.data?.pages.length) {
     return <section className="panel"><p className="muted">Loading on-chain activity…</p></section>;
-  }
-  if (activity.error) {
-    return <section className="panel"><p className="status-error">Activity could not be loaded: {activity.error.message}</p><button className="button button-secondary" onClick={() => activity.refetch()}>Try again</button></section>;
   }
 
   const pages = activity.data.pages;

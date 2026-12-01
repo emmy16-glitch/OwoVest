@@ -543,10 +543,15 @@ export function App() {
     typeof lockMaturity.data === "bigint" && typeof lockNameRead.data === "string";
   const canUseGoal =
     canTransact && ownsGoal && typeof goalBal.data === "bigint" &&
-    typeof goalTarget.data === "bigint" && typeof goalDeadline.data === "bigint";
+    typeof goalTarget.data === "bigint" && typeof goalDeadline.data === "bigint" &&
+    typeof goalTitle.data === "string" && typeof goalProg.data === "bigint" &&
+    typeof goalReached.data === "boolean";
   const canUseSave =
     canTransact && ownsSave && typeof saveBal.data === "bigint" &&
-    typeof saveNextRun.data === "bigint" && typeof saveDestinationRead.data === "string";
+    typeof saveNextRun.data === "bigint" && typeof saveDestinationRead.data === "string" &&
+    typeof saveAmountPerCycle.data === "bigint" && typeof saveInterval.data === "bigint" &&
+    typeof saveExecuted.data === "bigint" && typeof saveMissed.data === "bigint" &&
+    typeof savePaused.data === "boolean" && typeof saveCancelled.data === "boolean";
 
   const flexWrite = useWriteContract();
   const lockWrite = useWriteContract();
@@ -766,7 +771,7 @@ export function App() {
                 <div className="vault-list">
                   <section className="panel vault-panel">
                     <div className="vault-heading"><span className="product-icon icon-flex">↗</span><div><span className="eyebrow">FLEXIBLE SAVINGS</span><h3>OwoFlex</h3></div><span className="pill pill-green">Withdraw anytime</span></div>
-                    <div className="vault-balance"><span>Vault principal</span><strong>{formatQor(flexBal.data)} <small>QOR</small></strong></div>
+                    <div className="vault-balance"><span>Vault principal</span><strong>{canUseFlex ? formatQor(flexBal.data) : "—"} <small>QOR</small></strong></div>
                     {flexAddresses.length > 1 && <label className="field-label">Saved OwoFlex vaults<select value={flexAddr} onChange={(e) => setFlexAddr(e.target.value)}>{flexAddresses.map((saved) => <option key={saved} value={saved}>{saved.slice(0, 10)}…{saved.slice(-6)}</option>)}</select></label>}
                     <label className="field-label">Vault contract address<input value={flexAddr} onChange={(e) => { setFlexAddr(e.target.value); rememberAddress(e.target.value, setFlexAddresses); }} placeholder="Paste your OwoFlex address" /></label>
                     {flexAddress && canTransact && !flexOwner.isLoading && !ownsFlex && <small className="status-error">This address is not an OwoFlex vault owned by your connected wallet.</small>}
@@ -781,9 +786,9 @@ export function App() {
 
                   <section className="panel vault-panel">
                     <div className="vault-heading"><span className="product-icon icon-lock">⌑</span><div><span className="eyebrow">FIXED TERM</span><h3>OwoLock</h3></div><span className="pill pill-soft">Maturity based</span></div>
-                    <div className="vault-balance"><span>Vault principal</span><strong>{formatQor(lockBal.data)} <small>QOR</small></strong></div>
-                    <div className="detail-row"><span>Vault name</span><strong>{typeof lockNameRead.data === "string" ? lockNameRead.data : "—"}</strong></div>
-                    <div className="detail-row"><span>Maturity date</span><strong>{formatDate(lockMaturity.data)}</strong></div>
+                    <div className="vault-balance"><span>Vault principal</span><strong>{canUseLock ? formatQor(lockBal.data) : "—"} <small>QOR</small></strong></div>
+                    <div className="detail-row"><span>Vault name</span><strong>{canUseLock && typeof lockNameRead.data === "string" ? lockNameRead.data : "Not verified"}</strong></div>
+                    <div className="detail-row"><span>Maturity date</span><strong>{canUseLock ? formatDate(lockMaturity.data) : "Not verified"}</strong></div>
                     {lockAddresses.length > 1 && <label className="field-label">Saved OwoLock vaults<select value={lockAddr} onChange={(e) => setLockAddr(e.target.value)}>{lockAddresses.map((saved) => <option key={saved} value={saved}>{saved.slice(0, 10)}…{saved.slice(-6)}</option>)}</select></label>}
                     <label className="field-label">Vault contract address<input value={lockAddr} onChange={(e) => { setLockAddr(e.target.value); rememberAddress(e.target.value, setLockAddresses); }} placeholder="Paste your OwoLock address" /></label>
                     {lockAddress && canTransact && !lockOwner.isLoading && !ownsLock && <small className="status-error">This address is not an OwoLock vault owned by your connected wallet.</small>}
@@ -797,12 +802,12 @@ export function App() {
                   </section>
 
                   <section className="panel vault-panel">
-                    <div className="vault-heading"><span className="product-icon icon-goal">◎</span><div><span className="eyebrow">TARGET SAVINGS</span><h3>OwoGoals</h3></div><span className={goalReached.data ? "pill pill-green" : "pill pill-soft"}>{goalReached.data ? "Target reached" : "In progress"}</span></div>
-                    <div className="vault-balance"><span>{typeof goalTitle.data === "string" ? goalTitle.data : "Goal principal"}</span><strong>{formatQor(goalBal.data)} <small>QOR</small></strong></div>
-                    <div className="detail-row"><span>Target</span><strong>{formatQor(goalTarget.data)} QOR</strong></div>
-                    <div className="detail-row"><span>Deadline</span><strong>{formatDate(goalDeadline.data)}</strong></div>
-                    <div className="progress-track"><span style={{ width: `${Math.min(100, typeof goalProg.data === "bigint" ? Number(goalProg.data) / 100 : 0)}%` }} /></div>
-                    <div className="detail-row"><span>Goal progress</span><strong>{typeof goalProg.data === "bigint" ? `${(Number(goalProg.data) / 100).toFixed(1)}%` : "—"}</strong></div>
+                    <div className="vault-heading"><span className="product-icon icon-goal">◎</span><div><span className="eyebrow">TARGET SAVINGS</span><h3>OwoGoals</h3></div><span className={canUseGoal && goalReached.data ? "pill pill-green" : "pill pill-soft"}>{canUseGoal ? goalReached.data ? "Target reached" : "In progress" : "Not verified"}</span></div>
+                    <div className="vault-balance"><span>{canUseGoal && typeof goalTitle.data === "string" ? goalTitle.data : "Goal principal"}</span><strong>{canUseGoal ? formatQor(goalBal.data) : "—"} <small>QOR</small></strong></div>
+                    <div className="detail-row"><span>Target</span><strong>{canUseGoal ? formatQor(goalTarget.data) : "—"} QOR</strong></div>
+                    <div className="detail-row"><span>Deadline</span><strong>{canUseGoal ? formatDate(goalDeadline.data) : "Not verified"}</strong></div>
+                    <div className="progress-track"><span style={{ width: `${Math.min(100, canUseGoal && typeof goalProg.data === "bigint" ? Number(goalProg.data) / 100 : 0)}%` }} /></div>
+                    <div className="detail-row"><span>Goal progress</span><strong>{canUseGoal && typeof goalProg.data === "bigint" ? `${(Number(goalProg.data) / 100).toFixed(1)}%` : "—"}</strong></div>
                     {goalAddresses.length > 1 && <label className="field-label">Saved OwoGoals vaults<select value={goalAddr} onChange={(e) => setGoalAddr(e.target.value)}>{goalAddresses.map((saved) => <option key={saved} value={saved}>{saved.slice(0, 10)}…{saved.slice(-6)}</option>)}</select></label>}
                     <label className="field-label">Goal contract address<input value={goalAddr} onChange={(e) => { setGoalAddr(e.target.value); rememberAddress(e.target.value, setGoalAddresses); }} placeholder="Paste your OwoGoal address" /></label>
                     {goalAddress && canTransact && !goalOwner.isLoading && !ownsGoal && <small className="status-error">This address is not an OwoGoal vault owned by your connected wallet.</small>}
@@ -816,15 +821,15 @@ export function App() {
                   </section>
 
                   <section className="panel vault-panel">
-                    <div className="vault-heading"><span className="product-icon icon-save">↻</span><div><span className="eyebrow">RECURRING SAVINGS</span><h3>OwoSave</h3></div><span className={saveCancelled.data ? "pill pill-red" : savePaused.data ? "pill pill-soft" : "pill pill-green"}>{saveCancelled.data ? "Cancelled" : savePaused.data ? "Paused" : "Active"}</span></div>
-                    <div className="vault-balance"><span>Prefunded balance</span><strong>{formatQor(saveBal.data)} <small>QOR</small></strong></div>
+                    <div className="vault-heading"><span className="product-icon icon-save">↻</span><div><span className="eyebrow">RECURRING SAVINGS</span><h3>OwoSave</h3></div><span className={!canUseSave ? "pill pill-soft" : saveCancelled.data ? "pill pill-red" : savePaused.data ? "pill pill-soft" : "pill pill-green"}>{!canUseSave ? "Not verified" : saveCancelled.data ? "Cancelled" : savePaused.data ? "Paused" : "Active"}</span></div>
+                    <div className="vault-balance"><span>Prefunded balance</span><strong>{canUseSave ? formatQor(saveBal.data) : "—"} <small>QOR</small></strong></div>
                     <div className="detail-grid">
-                      <div><span>Amount per cycle</span><strong>{formatQor(saveAmountPerCycle.data)} QOR</strong></div>
-                      <div><span>Frequency</span><strong>{typeof saveInterval.data === "bigint" ? (Number(saveInterval.data) / 86400).toFixed(0) + " days" : "—"}</strong></div>
-                      <div><span>Destination vault</span><strong>{typeof saveDestinationRead.data === "string" ? saveDestinationRead.data.slice(0, 8) + "…" + saveDestinationRead.data.slice(-6) : "—"}</strong></div>
-                      <div><span>Next scheduled cycle</span><strong>{formatDate(saveNextRun.data)}</strong></div>
-                      <div><span>Cycles completed</span><strong>{saveExecuted.data?.toString() ?? "—"}</strong></div>
-                      <div><span>Missed cycles</span><strong>{saveMissed.data?.toString() ?? "—"}</strong></div>
+                      <div><span>Amount per cycle</span><strong>{canUseSave ? formatQor(saveAmountPerCycle.data) : "—"} QOR</strong></div>
+                      <div><span>Frequency</span><strong>{canUseSave && typeof saveInterval.data === "bigint" ? (Number(saveInterval.data) / 86400).toFixed(0) + " days" : "—"}</strong></div>
+                      <div><span>Destination vault</span><strong>{canUseSave && typeof saveDestinationRead.data === "string" ? saveDestinationRead.data.slice(0, 8) + "…" + saveDestinationRead.data.slice(-6) : "—"}</strong></div>
+                      <div><span>Next scheduled cycle</span><strong>{canUseSave ? formatDate(saveNextRun.data) : "Not verified"}</strong></div>
+                      <div><span>Cycles completed</span><strong>{canUseSave ? saveExecuted.data?.toString() ?? "—" : "—"}</strong></div>
+                      <div><span>Missed cycles</span><strong>{canUseSave ? saveMissed.data?.toString() ?? "—" : "—"}</strong></div>
                     </div>
                     {saveAddresses.length > 1 && <label className="field-label">Saved OwoSave schedules<select value={saveAddr} onChange={(e) => setSaveAddr(e.target.value)}>{saveAddresses.map((saved) => <option key={saved} value={saved}>{saved.slice(0, 10)}…{saved.slice(-6)}</option>)}</select></label>}
                     <label className="field-label">Schedule contract address<input value={saveAddr} onChange={(e) => { setSaveAddr(e.target.value); rememberAddress(e.target.value, setSaveAddresses); }} placeholder="Paste your OwoSave address" /></label>

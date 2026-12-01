@@ -144,6 +144,7 @@ QoreChain native QOR transactions use the chain's hybrid-signing process, includ
 ## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md)
+- [Persistent transaction indexer](docs/INDEXER.md)
 - [Security and limitations](docs/SECURITY.md)
 - [Deployment and acceptance checks](docs/DEPLOYMENT.md)
 - [OwoSave keeper](docs/KEEPER.md)

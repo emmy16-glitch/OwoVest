@@ -58,6 +58,24 @@ function readSavedAddress(key: string, fallback: string) {
   }
 }
 
+function readSavedAddresses(listKey: string, legacyKey: string, fallback: string) {
+  try {
+    const stored = window.localStorage.getItem(listKey);
+    if (stored) {
+      const parsed: unknown = JSON.parse(stored);
+      if (Array.isArray(parsed)) {
+        return Array.from(new Set(parsed.filter(
+          (value): value is string => typeof value === "string" && isAddress(value),
+        )));
+      }
+    }
+    const legacy = window.localStorage.getItem(legacyKey) || fallback;
+    return isAddress(legacy) ? [legacy] : [];
+  } catch {
+    return isAddress(fallback) ? [fallback] : [];
+  }
+}
+
 function validAmount(value: string) {
   if (!/^\d+(\.\d{1,18})?$/.test(value.trim())) return false;
   try {
@@ -327,6 +345,10 @@ export function App() {
   const [lockAddr, setLockAddr] = useState(() => readSavedAddress(address ? `owovest.${address.toLowerCase()}.lock` : "owovest.lock", DEPLOYED.OwoLock));
   const [goalAddr, setGoalAddr] = useState(() => readSavedAddress(address ? `owovest.${address.toLowerCase()}.goal` : "owovest.goal", DEPLOYED.OwoGoal));
   const [saveAddr, setSaveAddr] = useState(() => readSavedAddress(address ? `owovest.${address.toLowerCase()}.save` : "owovest.save", DEPLOYED.OwoSave));
+  const [flexAddresses, setFlexAddresses] = useState<string[]>(() => readSavedAddresses(address ? `owovest.${address.toLowerCase()}.flex.list` : "owovest.flex.list", address ? `owovest.${address.toLowerCase()}.flex` : "owovest.flex", DEPLOYED.OwoFlex));
+  const [lockAddresses, setLockAddresses] = useState<string[]>(() => readSavedAddresses(address ? `owovest.${address.toLowerCase()}.lock.list` : "owovest.lock.list", address ? `owovest.${address.toLowerCase()}.lock` : "owovest.lock", DEPLOYED.OwoLock));
+  const [goalAddresses, setGoalAddresses] = useState<string[]>(() => readSavedAddresses(address ? `owovest.${address.toLowerCase()}.goal.list` : "owovest.goal.list", address ? `owovest.${address.toLowerCase()}.goal` : "owovest.goal", DEPLOYED.OwoGoal));
+  const [saveAddresses, setSaveAddresses] = useState<string[]>(() => readSavedAddresses(address ? `owovest.${address.toLowerCase()}.save.list` : "owovest.save.list", address ? `owovest.${address.toLowerCase()}.save` : "owovest.save", DEPLOYED.OwoSave));
   const [amount, setAmount] = useState("1");
   const [note, setNote] = useState("My goal: save 10 test QOR for a new laptop.");
   const [envelope, setEnvelope] = useState("");
@@ -338,10 +360,18 @@ export function App() {
     const walletKey = address?.toLowerCase() ?? "";
     setHydratedAddress(walletKey);
     if (!walletKey) return;
-    setFlexAddr(readSavedAddress(`owovest.${walletKey}.flex`, DEPLOYED.OwoFlex));
-    setLockAddr(readSavedAddress(`owovest.${walletKey}.lock`, DEPLOYED.OwoLock));
-    setGoalAddr(readSavedAddress(`owovest.${walletKey}.goal`, DEPLOYED.OwoGoal));
-    setSaveAddr(readSavedAddress(`owovest.${walletKey}.save`, DEPLOYED.OwoSave));
+    const flexList = readSavedAddresses(`owovest.${walletKey}.flex.list`, `owovest.${walletKey}.flex`, DEPLOYED.OwoFlex);
+    const lockList = readSavedAddresses(`owovest.${walletKey}.lock.list`, `owovest.${walletKey}.lock`, DEPLOYED.OwoLock);
+    const goalList = readSavedAddresses(`owovest.${walletKey}.goal.list`, `owovest.${walletKey}.goal`, DEPLOYED.OwoGoal);
+    const saveList = readSavedAddresses(`owovest.${walletKey}.save.list`, `owovest.${walletKey}.save`, DEPLOYED.OwoSave);
+    setFlexAddresses(flexList);
+    setLockAddresses(lockList);
+    setGoalAddresses(goalList);
+    setSaveAddresses(saveList);
+    setFlexAddr(readSavedAddress(`owovest.${walletKey}.flex`, flexList[0] || DEPLOYED.OwoFlex));
+    setLockAddr(readSavedAddress(`owovest.${walletKey}.lock`, lockList[0] || DEPLOYED.OwoLock));
+    setGoalAddr(readSavedAddress(`owovest.${walletKey}.goal`, goalList[0] || DEPLOYED.OwoGoal));
+    setSaveAddr(readSavedAddress(`owovest.${walletKey}.save`, saveList[0] || DEPLOYED.OwoSave));
   }, [address]);
 
   useEffect(() => {
@@ -352,8 +382,12 @@ export function App() {
       window.localStorage.setItem(`owovest.${walletKey}.lock`, lockAddr);
       window.localStorage.setItem(`owovest.${walletKey}.goal`, goalAddr);
       window.localStorage.setItem(`owovest.${walletKey}.save`, saveAddr);
+      window.localStorage.setItem(`owovest.${walletKey}.flex.list`, JSON.stringify(flexAddresses));
+      window.localStorage.setItem(`owovest.${walletKey}.lock.list`, JSON.stringify(lockAddresses));
+      window.localStorage.setItem(`owovest.${walletKey}.goal.list`, JSON.stringify(goalAddresses));
+      window.localStorage.setItem(`owovest.${walletKey}.save.list`, JSON.stringify(saveAddresses));
     } catch { /* local persistence is optional */ }
-  }, [address, hydratedAddress, flexAddr, lockAddr, goalAddr, saveAddr]);
+  }, [address, hydratedAddress, flexAddr, lockAddr, goalAddr, saveAddr, flexAddresses, lockAddresses, goalAddresses, saveAddresses]);
 
   const flexAddress = isAddress(flexAddr) ? flexAddr as `0x${string}` : undefined;
   const lockAddress = isAddress(lockAddr) ? lockAddr as `0x${string}` : undefined;
@@ -553,10 +587,22 @@ export function App() {
   };
 
   const onDeployed = (kind: VaultKind, deployedAddress: `0x${string}`) => {
-    if (kind === "OwoFlex") setFlexAddr(deployedAddress);
-    if (kind === "OwoLock") setLockAddr(deployedAddress);
-    if (kind === "OwoGoal") setGoalAddr(deployedAddress);
-    if (kind === "OwoSave") setSaveAddr(deployedAddress);
+    const addAddress = (setList: React.Dispatch<React.SetStateAction<string[]>>) => {
+      setList((current) => current.includes(deployedAddress) ? current : [...current, deployedAddress]);
+    };
+    if (kind === "OwoFlex") { setFlexAddr(deployedAddress); addAddress(setFlexAddresses); }
+    if (kind === "OwoLock") { setLockAddr(deployedAddress); addAddress(setLockAddresses); }
+    if (kind === "OwoGoal") { setGoalAddr(deployedAddress); addAddress(setGoalAddresses); }
+    if (kind === "OwoSave") { setSaveAddr(deployedAddress); addAddress(setSaveAddresses); }
+  };
+
+  const rememberAddress = (
+    value: string,
+    setList: React.Dispatch<React.SetStateAction<string[]>>,
+  ) => {
+    if (isAddress(value)) {
+      setList((current) => current.includes(value) ? current : [...current, value]);
+    }
   };
 
   // Only count balances after the connected wallet's ownership and vault

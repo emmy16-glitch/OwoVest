@@ -284,9 +284,13 @@ function DeployPanel({
 
 export function App() {
   const { address, chainId, isConnected } = useAccount();
+  const [hydratedAddress, setHydratedAddress] = useState(address?.toLowerCase() ?? "");
   const switchChain = useSwitchChain();
   const isDiana = chainId === DIANA_CHAIN_ID;
-  const canTransact = isConnected && !!address && isDiana;
+  // Never expose transaction controls for the previous wallet while the new
+  // wallet's locally stored vault addresses are being loaded.
+  const walletStorageReady = !!address && hydratedAddress === address.toLowerCase();
+  const canTransact = isConnected && !!address && isDiana && walletStorageReady;
   const wrongChain = isConnected && !isDiana;
   const { data: balance } = useBalance({
     address,
@@ -297,7 +301,7 @@ export function App() {
 
   const [activeTab, setActiveTab] = useState<Tab>("overview");
   const [balanceVisible, setBalanceVisible] = useState(true);
-  const [hydratedAddress, setHydratedAddress] = useState(address?.toLowerCase() ?? "");
+
   const [flexAddr, setFlexAddr] = useState(() => readSavedAddress(address ? `owovest.${address.toLowerCase()}.flex` : "owovest.flex", DEPLOYED.OwoFlex));
   const [lockAddr, setLockAddr] = useState(() => readSavedAddress(address ? `owovest.${address.toLowerCase()}.lock` : "owovest.lock", DEPLOYED.OwoLock));
   const [goalAddr, setGoalAddr] = useState(() => readSavedAddress(address ? `owovest.${address.toLowerCase()}.goal` : "owovest.goal", DEPLOYED.OwoGoal));

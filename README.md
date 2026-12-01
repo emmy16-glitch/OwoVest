@@ -17,10 +17,10 @@ OwoVest is a wallet-first savings dApp prototype built for QoreChain Diana testn
 | OwoGoals | Save toward a target and deadline. Reaching the target unlocks the vault; otherwise it unlocks at the deadline. |
 | OwoSave | Prefund a fixed recurring schedule to an owner-controlled OwoVest vault. Anyone can execute a due cycle; the destination and amount cannot be changed. |
 | Vault management | Deploy vaults, save multiple addresses per product per wallet, switch between them, and verify ownership before enabling actions. |
-| Activity | Browse verified-vault events in paginated 1,000-block ranges, loading older history back toward block zero. |
+| Activity | Read persisted public events from the optional indexer, or use direct RPC pagination when the indexer is not configured. |
 | Security view | Show wallet/network details, EVM authorization-window status and a temporary QoreSeal demonstration. |
 
-There is no user-account backend, database, transaction indexer or user-key custody. An optional OwoSave keeper worker is included; operators host and configure it separately.
+There is no user-account system, custodial wallet or user-key storage. An optional PostgreSQL transaction indexer stores public events for vaults registered with an owner signature. The OwoSave keeper remains a separate operator-run worker.
 
 ## Technology
 
@@ -28,7 +28,7 @@ There is no user-account backend, database, transaction indexer or user-key cust
 |---|---|
 | Frontend | React ^18.3.1, TypeScript ^5.6.3, Vite ^5.4.0 |
 | Wallet and chain | wagmi ^2.19.5, viem ~2.53.1, RainbowKit ^2.2.11, QoreChain EVM SDK ^0.14.0, QoreX connector ^0.1.0 |
-| Data fetching | TanStack Query ^5.59.0 |
+| Data fetching | TanStack Query ^5.59.0; optional Neon/PostgreSQL event indexer |
 | Private-note demo | QoreSeal 0.1.0 (ML-KEM-1024; experimental) |
 | Smart contracts | Solidity 0.8.24, Foundry |
 | Keeper | Optional Node.js 22 + viem worker; dry-run by default, explicit schedule allowlist, Diana-only live mode |
@@ -57,7 +57,8 @@ apps/web/                  React dApp
   src/config.ts            Diana chain and explorer configuration
   src/wagmi.ts             Wallet connectors and chain transports
   src/styles.css           Responsive UI styles
-  scripts/                 Optional OwoSave keeper and tests
+  scripts/                 OwoSave keeper, persistent indexer and tests
+  db/                       PostgreSQL indexer migration
 contracts/
   src/                     OwoVault and four product contracts
   test/                    Foundry contract tests
@@ -129,7 +130,7 @@ The contracts have not been independently audited. See [Security](docs/SECURITY.
 
 ## Known limits
 
-- Activity is read directly from selected, verified vault contracts in 1,000-block pages and can be paginated back toward block zero. Results depend on the RPC provider's historical log retention and limits; this is not a wallet-wide index.
+- Persistent history is optional and indexes only selected vaults registered by their on-chain owner. It depends on RPC historical log retention and is not a complete wallet-wide transaction index.
 - Vault addresses are stored in browser local storage, scoped by wallet address. Clearing browser data removes the local list; the on-chain contracts remain.
 - The optional OwoSave keeper is not hosted or configured by default. It scans only operator-allowlisted schedules; see [Keeper setup](docs/KEEPER.md).
 - QoreSeal is a temporary browser-only demonstration. Keys and notes are not backed up or stored persistently.

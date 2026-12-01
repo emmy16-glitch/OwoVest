@@ -159,7 +159,7 @@ contract OwoVestTest is Test {
         RejectingScheduleOwner scheduleOwner = new RejectingScheduleOwner();
         FakeVaultDestination destination = new FakeVaultDestination(address(scheduleOwner));
         scheduleOwner.createSchedule(address(destination));
-        OwoSave schedule = scheduleOwner.schedule();
+        OwoSave schedule = OwoSave(address(scheduleOwner.schedule()));
 
         vm.deal(address(this), 1 ether);
         schedule.prefund{value: 1 ether}();

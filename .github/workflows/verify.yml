@@ -10,7 +10,7 @@ on:
       - main
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: owovest-${{ github.ref }}
@@ -20,12 +20,12 @@ jobs:
   verify:
     name: Contracts and web build
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
         with:
           ref: ${{ github.head_ref || github.ref_name }}
-          token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Install Foundry
         uses: foundry-rs/foundry-toolchain@v1
@@ -53,28 +53,13 @@ jobs:
       - name: Sync compiled contract artifacts into the frontend
         run: node scripts/sync-contract-artifacts.mjs
 
+      - name: Check committed contract artifacts
+        run: git diff --exit-code -- apps/web/src/abi
+
       - name: Install web dependencies
         working-directory: apps/web
-        run: |
-          if [ -f pnpm-lock.yaml ]; then
-            pnpm install --frozen-lockfile
-          else
-            pnpm install --no-frozen-lockfile
-          fi
+        run: pnpm install --frozen-lockfile
 
       - name: Typecheck and build web app
         working-directory: apps/web
         run: pnpm run build
-
-      - name: Commit refreshed deployable contract artifacts
-        if: github.event_name == 'push' && github.ref_name != 'main' && !contains(github.event.head_commit.message, '[skip ci]')
-        run: |
-          if git diff --quiet -- apps/web/src/abi apps/web/pnpm-lock.yaml; then
-            echo "Contract artifacts are already current."
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add apps/web/src/abi/*.json apps/web/pnpm-lock.yaml
-          git commit -m "chore: sync compiled contract artifacts [skip ci]"
-          git push

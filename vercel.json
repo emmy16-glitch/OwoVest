@@ -1,0 +1,20 @@
+{
+  "rewrites": [
+    {
+      "source": "/lcd-testnet",
+      "destination": "https://api-testnet.qore.host"
+    },
+    {
+      "source": "/lcd-testnet/:path*",
+      "destination": "https://api-testnet.qore.host/:path*"
+    },
+    {
+      "source": "/lcd-mainnet",
+      "destination": "https://api.qore.host"
+    },
+    {
+      "source": "/lcd-mainnet/:path*",
+      "destination": "https://api.qore.host/:path*"
+    }
+  ]
+}

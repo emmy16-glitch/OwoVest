@@ -13,6 +13,10 @@ import { decideCycle } from "./keeper-policy.mjs";
 
 const require = createRequire(import.meta.url);
 const { abi } = require("../src/abi/OwoSave.json");
+const destinationAbi = [
+  { type: "function", name: "owner", stateMutability: "view", inputs: [], outputs: [{ type: "address" }] },
+  { type: "function", name: "principal", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
+];
 
 const CHAIN_ID = 9800;
 const RPC_URL = process.env.QORE_RPC_URL || "https://evm-testnet.qore.host";
@@ -87,6 +91,7 @@ async function readSchedule(address) {
 
   const names = [
     "owner",
+    "destination",
     "amountPerCycle",
     "nextRun",
     "endTime",
@@ -100,9 +105,10 @@ async function readSchedule(address) {
     publicClient.readContract({ address, abi, functionName })
   ));
 
-  const [owner, amountPerCycle, nextRun, endTime, paused, cancelled, prefundedBalance, cycleId] = values;
+  const [owner, destination, amountPerCycle, nextRun, endTime, paused, cancelled, prefundedBalance, cycleId] = values;
   return {
     owner,
+    destination,
     amountPerCycle,
     nextRun,
     endTime,
@@ -116,6 +122,26 @@ async function readSchedule(address) {
 async function inspectAndExecute(address, nowSeconds) {
   try {
     const state = await readSchedule(address);
+    const destinationCode = await publicClient.getBytecode({ address: state.destination });
+    if (!destinationCode || destinationCode === "0x") {
+      throw new Error("Schedule destination has no contract bytecode");
+    }
+    const [destinationOwner] = await Promise.all([
+      publicClient.readContract({
+        address: state.destination,
+        abi: destinationAbi,
+        functionName: "owner",
+      }),
+      publicClient.readContract({
+        address: state.destination,
+        abi: destinationAbi,
+        functionName: "principal",
+      }),
+    ]);
+    if (getAddress(destinationOwner) !== getAddress(state.owner)) {
+      throw new Error("Schedule destination is not owned by the schedule owner");
+    }
+
     const decision = decideCycle({ ...state, nowSeconds });
 
     if (decision.action !== "execute") {
@@ -133,6 +159,7 @@ async function inspectAndExecute(address, nowSeconds) {
     const details = {
       address,
       owner: state.owner,
+      destination: state.destination,
       cycleId: state.cycleId.toString(),
       amountPerCycle: state.amountPerCycle.toString(),
       prefundedBalance: state.prefundedBalance.toString(),

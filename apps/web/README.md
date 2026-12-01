@@ -19,13 +19,15 @@ Run from this directory:
 pnpm install
 pnpm run typecheck
 pnpm run build
+pnpm run keeper:test
+pnpm run keeper
 pnpm run dev
 pnpm run preview
 ```
 
 ## Configuration
 
-Chain and explorer settings are in `src/config.ts`; wallet connectors are in `src/wagmi.ts`. The app targets Diana testnet. The optional `VITE_WALLETCONNECT_PROJECT_ID` is only needed if a WalletConnect connector is added.
+Chain and explorer settings are in `src/config.ts`; wallet connectors are in `src/wagmi.ts`. The app targets Diana testnet and uses the QoreX EIP-6963 connector. No environment variables are required for the web app. The optional keeper uses separate `KEEPER_*`, `OWOSAVE_ADDRESSES` and `QORE_RPC_URL` variables; see [Keeper operations](../../docs/KEEPER.md).
 
 The Vite dev/preview server proxies QoreChain REST requests. Production hosting must provide the equivalent rewrites; the repository root includes a Vercel configuration.
 

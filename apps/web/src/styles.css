@@ -596,3 +596,37 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   text-decoration: none;
 }
 .text-link:hover { text-decoration: underline; }
+
+
+/* Persistent transaction indexer */
+.activity-indexer-prompt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 22px;
+  border-bottom: 1px solid var(--line);
+  background: #f6faf9;
+}
+.activity-indexer-prompt strong { color: #173544; font-size: 11px; }
+.activity-indexer-prompt p {
+  margin: 5px 0 0;
+  color: #71838a;
+  font-size: 10px;
+  line-height: 1.6;
+}
+.activity-indexer-prompt .button { flex: 0 0 auto; }
+.activity-registration-notice {
+  margin: 0;
+  padding: 10px 22px;
+  color: #087f78;
+  font-size: 10px;
+  border-bottom: 1px solid var(--line);
+}
+@media (max-width: 650px) {
+  .activity-indexer-prompt {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 14px 16px;
+  }
+}

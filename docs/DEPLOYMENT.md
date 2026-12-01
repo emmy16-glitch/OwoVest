@@ -53,7 +53,7 @@ An optional Foundry script deploys a demo set of four contracts. It checks that 
 cd contracts
 read -rsp "Testnet private key: " DEPLOYER_PRIVATE_KEY
 export DEPLOYER_PRIVATE_KEY
-printf '\\n'
+printf '\n'
 forge script script/Deploy.s.sol \
   --rpc-url https://evm-testnet.qore.host \
   --broadcast --private-key "$DEPLOYER_PRIVATE_KEY"

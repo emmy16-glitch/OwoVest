@@ -71,31 +71,49 @@ export function calculateScanRange({
   return { fromBlock, toBlock };
 }
 
+const MAX_DATABASE_BLOCK = 9_223_372_036_854_775_807n;
+const MAX_DATABASE_LOG_INDEX = 2_147_483_647;
+
 export function encodeActivityCursor({ blockNumber, logIndex }) {
-  const value = {
-    blockNumber: String(blockNumber),
-    logIndex: Number(logIndex),
-  };
-  if (!/^\d+$/.test(value.blockNumber) || !Number.isSafeInteger(value.logIndex) || value.logIndex < 0) {
+  const blockText = String(blockNumber);
+  if (!/^\d+$/.test(blockText)) throw new Error("Invalid activity cursor");
+
+  const block = BigInt(blockText);
+  if (block > MAX_DATABASE_BLOCK ||
+      !Number.isSafeInteger(logIndex) ||
+      logIndex < 0 ||
+      logIndex > MAX_DATABASE_LOG_INDEX) {
     throw new Error("Invalid activity cursor");
   }
+
+  const value = { blockNumber: block.toString(), logIndex };
   return Buffer.from(JSON.stringify(value)).toString("base64url");
 }
 
 export function decodeActivityCursor(cursor) {
   if (!cursor) return null;
   if (typeof cursor !== "string" || cursor.length > 256) throw new Error("Invalid activity cursor");
+
   let value;
   try {
-    value = JSON.parse(Buffer.from(cursor, "base64url").toString("utf8"));
+    const decoded = Buffer.from(cursor, "base64url");
+    if (decoded.toString("base64url") !== cursor) throw new Error("Invalid activity cursor");
+    value = JSON.parse(decoded.toString("utf8"));
   } catch {
     throw new Error("Invalid activity cursor");
   }
+
   if (!value || !/^\d+$/.test(String(value.blockNumber)) ||
-      !Number.isSafeInteger(value.logIndex) || value.logIndex < 0) {
+      !Number.isSafeInteger(value.logIndex) ||
+      value.logIndex < 0 ||
+      value.logIndex > MAX_DATABASE_LOG_INDEX) {
     throw new Error("Invalid activity cursor");
   }
-  return { blockNumber: String(value.blockNumber), logIndex: value.logIndex };
+
+  const block = BigInt(String(value.blockNumber));
+  if (block > MAX_DATABASE_BLOCK) throw new Error("Invalid activity cursor");
+
+  return { blockNumber: block.toString(), logIndex: value.logIndex };
 }
 
 export function clampPageSize(value, fallback = 50, maximum = 100) {

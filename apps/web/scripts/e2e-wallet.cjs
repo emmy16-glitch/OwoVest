@@ -1,0 +1,184 @@
+const assert = require("node:assert/strict");
+const { pathToFileURL } = require("node:url");
+const { chromium } = require("playwright");
+
+const baseUrl = process.env.OWOVEST_BASE_URL || "http://127.0.0.1:4173";
+const pageErrors = [];
+const QOREX_ICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a8278'/%3E%3Ctext x='16' y='22' font-size='18' text-anchor='middle' fill='white'%3EQ%3C/text%3E%3C/svg%3E";
+
+function rpcResult(method, params = []) {
+  switch (method) {
+    case "eth_chainId": return "0x2648";
+    case "eth_blockNumber": return "0x64";
+    case "eth_getBalance": return "0xde0b6b3a7640000";
+    case "eth_getTransactionCount": return "0x0";
+    case "eth_getCode": return "0x";
+    case "eth_getLogs": return [];
+    case "eth_call": return "0x";
+    case "eth_estimateGas": return "0x5208";
+    case "eth_gasPrice": return "0x3b9aca00";
+    case "eth_maxPriorityFeePerGas": return "0x3b9aca00";
+    case "eth_getBlockByNumber": return {
+      number: params[0] === "latest" ? "0x64" : params[0],
+      hash: "0x" + "11".repeat(32),
+      parentHash: "0x" + "22".repeat(32),
+      nonce: "0x0000000000000000",
+      sha3Uncles: "0x" + "33".repeat(32),
+      logsBloom: "0x" + "00".repeat(256),
+      transactionsRoot: "0x" + "44".repeat(32),
+      stateRoot: "0x" + "55".repeat(32),
+      receiptsRoot: "0x" + "66".repeat(32),
+      miner: "0x0000000000000000000000000000000000000000",
+      difficulty: "0x0",
+      totalDifficulty: "0x0",
+      extraData: "0x",
+      size: "0x0",
+      gasLimit: "0x1c9c380",
+      gasUsed: "0x0",
+      timestamp: "0x67500000",
+      transactions: [],
+      uncles: [],
+    };
+    case "eth_feeHistory": return {
+      oldestBlock: "0x64",
+      baseFeePerGas: ["0x3b9aca00", "0x3b9aca00"],
+      gasUsedRatio: [0],
+      reward: [["0x3b9aca00"]],
+    };
+    default: return "0x1";
+  }
+}
+
+async function stubDianaRpc(page) {
+  await page.route(/evm-testnet\.qore\.host/, async (route) => {
+    let payload;
+    try {
+      payload = route.request().postDataJSON();
+    } catch {
+      return route.fulfill({ status: 200, contentType: "application/json", body: "{}" });
+    }
+
+    const reply = (item) => ({
+      jsonrpc: "2.0",
+      id: item.id ?? null,
+      result: rpcResult(item.method, item.params || []),
+    });
+    const body = Array.isArray(payload) ? payload.map(reply) : reply(payload);
+
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(body),
+    });
+  });
+}
+
+async function installQorexMock(page, createQorexMock, options = {}) {
+  const mock = createQorexMock({
+    profile: "planned",
+    autoApprove: options.autoApprove ?? true,
+  });
+
+  // The mock deliberately announces a .mock RDNS. This test-only bridge
+  // exposes the same provider under QoreX's production RDNS so the app's
+  // strict QoreX connector can be exercised without a real extension.
+  const bridge = [
+    'window.addEventListener("eip6963:requestProvider", () => {',
+    '  const provider = window.qorex && window.qorex.evm;',
+    '  if (!provider || window.__owovestMockAliasSent) return;',
+    '  window.__owovestMockAliasSent = true;',
+    '  window.dispatchEvent(new CustomEvent("eip6963:announceProvider", {',
+    '    detail: {',
+    '      info: {',
+    '        uuid: "owovest-qorex-test",',
+    '        name: "QoreX",',
+    '        icon: ' + JSON.stringify(QOREX_ICON) + ',',
+    '        rdns: "network.qore.qorex"',
+    '      },',
+    '      provider',
+    '    }',
+    '  }));',
+    '});'
+  ].join("\n");
+
+  await page.addInitScript({ content: mock.initScript() + "\n" + bridge });
+  return mock;
+}
+
+async function openQorexConnectModal(page) {
+  await page.locator(".topbar").getByRole("button", { name: "Connect QoreX" }).click();
+  await page.getByText("QoreX", { exact: true }).last().waitFor({ timeout: 15_000 });
+  await page.getByText("QoreX", { exact: true }).last().click();
+}
+
+async function checkConnectedWallet(browser, createQorexMock) {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  page.on("pageerror", (error) => pageErrors.push("wallet: " + error.message));
+  await stubDianaRpc(page);
+  const mock = await installQorexMock(page, createQorexMock);
+  const firstAddress = mock.addresses().evm;
+
+  await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
+  await page.getByRole("heading", { name: "A clearer way to save." }).waitFor();
+  await openQorexConnectModal(page);
+
+  await page.locator(".topbar-actions").getByText(/Diana testnet/).waitFor({ timeout: 15_000 });
+  await page.locator(".desktop-nav").getByRole("button", { name: "Security" }).click();
+  await page.getByText(firstAddress, { exact: true }).waitFor({ timeout: 15_000 });
+  assert.match(await page.locator(".network-indicator").innerText(), /Diana testnet/);
+
+  await page.evaluate(() => window.__qorexMock.switchNetwork(9801));
+  await page.getByText("Wrong network selected").waitFor({ timeout: 10_000 });
+  await page.getByRole("button", { name: "Switch to Diana" }).click();
+  await page.getByText("Wrong network selected").waitFor({ state: "hidden", timeout: 10_000 });
+
+  await page.evaluate(() => window.__qorexMock.switchAccount(1));
+  const changedAccounts = await page.evaluate(async () =>
+    await window.qorex.evm.request({ method: "eth_accounts" })
+  );
+  const secondAddress = changedAccounts[0];
+  assert.ok(secondAddress && secondAddress.toLowerCase() !== firstAddress.toLowerCase());
+  await page.getByText(secondAddress, { exact: true }).waitFor({ timeout: 10_000 });
+
+  await page.evaluate(() => window.__qorexMock.disconnect());
+  await page.getByText("Not connected", { exact: true }).waitFor({ timeout: 10_000 });
+  await context.close();
+}
+
+async function checkRejectedConnection(browser, createQorexMock) {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const page = await context.newPage();
+  page.on("pageerror", (error) => pageErrors.push("rejection: " + error.message));
+  await stubDianaRpc(page);
+  await installQorexMock(page, createQorexMock, { autoApprove: false });
+
+  await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
+  await page.getByRole("heading", { name: "A clearer way to save." }).waitFor();
+  await page.locator(".topbar").getByRole("button", { name: "Connect QoreX" }).click();
+  await page.getByText("QoreX", { exact: true }).last().waitFor({ timeout: 15_000 });
+  await page.evaluate(() => window.__qorexMock.rejectNext());
+  await page.getByText("QoreX", { exact: true }).last().click();
+
+  await page.locator(".desktop-nav").getByRole("button", { name: "Security" }).click();
+  await page.getByText("Not connected", { exact: true }).waitFor({ timeout: 10_000 });
+  await context.close();
+}
+
+(async () => {
+  const modulePath = require.resolve("@qorechain/qorex-wallet-mock");
+  const { createQorexMock } = await import(pathToFileURL(modulePath).href);
+  const browser = await chromium.launch({ headless: true });
+
+  try {
+    await checkConnectedWallet(browser, createQorexMock);
+    await checkRejectedConnection(browser, createQorexMock);
+    assert.deepEqual(pageErrors, [], "browser runtime errors were reported");
+    process.stdout.write("OwoVest QoreX wallet integration checks passed (connect, network, account change, disconnect, rejection).\n");
+  } finally {
+    await browser.close();
+  }
+})().catch((error) => {
+  process.stderr.write(String(error.stack || error) + "\n");
+  process.exitCode = 1;
+});

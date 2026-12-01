@@ -59,8 +59,9 @@ contract OwoVestTest is Test {
         flex.pause();
 
         vm.prank(owner);
-        vm.expectRevert(OwoVault.IsPaused.selector);
-        payable(address(flex)).transfer(1 ether);
+        (bool depositOk, bytes memory reason) = address(flex).call{value: 1 ether}("");
+        assertFalse(depositOk);
+        assertEq(bytes4(reason), OwoVault.IsPaused.selector);
 
         vm.prank(owner);
         flex.withdraw(1 ether);
@@ -147,7 +148,8 @@ contract OwoVestTest is Test {
         vm.prank(owner);
         OwoGoal goal = new OwoGoal(owner, 10 ether, block.timestamp + 60 days, "Trip");
         vm.prank(owner);
-        payable(address(goal)).transfer(10 ether);
+        (bool depositOk, ) = address(goal).call{value: 10 ether}("");
+        assertTrue(depositOk);
 
         assertEq(goal.principal(), 10 ether);
         assertTrue(goal.goalReached());

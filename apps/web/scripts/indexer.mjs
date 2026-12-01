@@ -23,6 +23,7 @@ import {
   INDEXER_CHAIN_ID,
   INDEXER_PRODUCTS,
   isFreshRegistrationTimestamp,
+  normalizeIndexerProduct,
   stringifyBigInts,
 } from "./indexer-policy.mjs";
 
@@ -165,7 +166,13 @@ async function runMigrations() {
 }
 
 async function registerVault(body) {
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    const error = new Error("A JSON object is required");
+    error.statusCode = 400;
+    throw error;
+  }
   const { address, owner, product, issuedAt, nonce, signature } = body;
+  const canonicalProduct = normalizeIndexerProduct(product);
   const startBlockText = body.startBlock === undefined ? "0" : String(body.startBlock);
 
   if (!isAddress(address) || !isAddress(owner)) {
@@ -235,7 +242,7 @@ async function registerVault(body) {
     throw error;
   }
 
-  const config = productConfig[product];
+  const config = productConfig[canonicalProduct];
   const [contractOwner] = await Promise.all([
     client.readContract({
       address: normalizedAddress,
@@ -262,7 +269,7 @@ async function registerVault(body) {
   `;
   if (existing.length && (
     existing[0].owner_address.toLowerCase() !== normalizedOwner.toLowerCase() ||
-    existing[0].product !== product
+    existing[0].product !== canonicalProduct
   )) {
     const error = new Error("This vault is already registered with different on-chain metadata");
     error.statusCode = 409;
@@ -285,7 +292,7 @@ async function registerVault(body) {
           chain_id, address, product, owner_address, start_block
         )
         VALUES (
-          ${INDEXER_CHAIN_ID}, ${normalizedAddress}, ${product}, ${normalizedOwner}, ${startBlock.toString()}
+          ${INDEXER_CHAIN_ID}, ${normalizedAddress}, ${canonicalProduct}, ${normalizedOwner}, ${startBlock.toString()}
         )
         ON CONFLICT (chain_id, address) DO UPDATE SET
           start_block = LEAST(indexed_vaults.start_block, EXCLUDED.start_block),
@@ -311,7 +318,7 @@ async function registerVault(body) {
     chainId: INDEXER_CHAIN_ID,
     address: normalizedAddress,
     owner: normalizedOwner,
-    product,
+    product: canonicalProduct,
     startBlock: startBlock.toString(),
     status: "registered",
   };

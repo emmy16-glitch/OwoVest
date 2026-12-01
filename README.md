@@ -11,6 +11,7 @@ OwoVest is a wallet-first savings dApp prototype built for QoreChain Diana testn
 | Area | Implementation |
 |---|---|
 | Public overview | Browse the four savings products without connecting a wallet. |
+| Interactive demo | Run a sample-wallet walkthrough with 250 fictional QOR: deposit, review, confirm, lock, goal progress, recurring cycles, withdrawals, pause/resume and cancellation/refund. Demo state is local to the page and never calls QoreX or contracts. |
 | QoreX connection | Connect a wallet and restrict financial actions to Diana testnet (EVM chain ID 9800). |
 | OwoFlex | Deposit and withdraw at any time. Owners can pause or resume deposits without blocking withdrawals. |
 | OwoLock | Lock funds until a chosen maturity date. Early withdrawals revert. Owners can pause or resume deposits; withdrawals remain subject to maturity. |
@@ -32,7 +33,7 @@ There is no user-account system, custodial wallet or user-key storage. An option
 | Private-note demo | QoreSeal 0.1.0 (ML-KEM-1024; experimental) |
 | Smart contracts | Solidity 0.8.24, Foundry |
 | Keeper | Optional Node.js 22 + viem worker; dry-run by default, explicit schedule allowlist, Diana-only live mode |
-| CI | GitHub Actions: Foundry and keeper tests, ABI sync check, TypeScript/Vite build, desktop/mobile browser checks and QoreX mock connection/network/account lifecycle tests |
+| CI | GitHub Actions: Foundry and keeper tests, ABI sync check, TypeScript/Vite build, desktop/mobile browser checks, complete simulated savings journeys and QoreX mock connection/network/account lifecycle tests |
 | Hosting config | Vercel rewrites for QoreChain REST endpoints |
 
 ## Network configuration
@@ -51,6 +52,7 @@ The frontend targets Diana for deployments, reads and writes. Do not change the 
 ```
 apps/web/                  React dApp
   src/App.tsx              Screens, wallet state and contract interactions
+  src/DemoExperience.tsx   Isolated interactive sample-wallet walkthrough
   src/WalletControls.tsx   Lazy-loaded QoreX connection UI
   src/QoreSealDemo.tsx     Lazy-loaded temporary private-note demo
   src/abi/                 Generated ABIs and deployment bytecode

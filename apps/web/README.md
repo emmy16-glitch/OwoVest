@@ -56,19 +56,19 @@ See the root [README](../../README.md) and [deployment guide](../../docs/DEPLOYM
 
 ## Browser and wallet integration tests
 
-GitHub Actions installs Playwright 1.64.0, Chromium and the QoreX wallet mock in a temporary runner directory. It builds the production site, starts Vite preview, then runs two suites:
+Playwright and the QoreX wallet mock are devDependencies, so a plain `pnpm install` covers both suites. GitHub Actions installs Chromium, builds the production site, starts Vite preview, then runs two suites:
 
 - `scripts/e2e-smoke.cjs`: desktop and mobile navigation, disconnected-wallet screens, the security view, mobile overflow, and a complete simulated OwoFlex/OwoLock/OwoGoals/OwoSave journey.
 - `scripts/e2e-wallet.cjs`: QoreX connection, Diana/mainnet network switching, account changes, disconnect and rejected connection.
 
 The wallet suite uses the published `@qorechain/qorex-wallet-mock` package with a test-only EIP-6963 bridge. Network changes are triggered through the mock's test control; the mock does not reproduce QoreX's in-wallet network selector. It does not use a real extension, a funded account or real OwoVest contracts. The mock's EVM send path does not open QoreChain's EVM authorization window, so it cannot prove a real contract transaction will be accepted. Use the separate real-wallet acceptance steps in [Deployment](../../docs/DEPLOYMENT.md).
 
-For a local run, install the temporary test dependencies:
+For a local run, install the browser once, then build and serve:
 
 ```bash
-npm install --prefix /tmp/owovest-playwright --no-save playwright@1.64.0 @qorechain/qorex-wallet-mock@0.1.0
-/tmp/owovest-playwright/node_modules/.bin/playwright install chromium
 cd apps/web
+pnpm install
+pnpm exec playwright install chromium
 pnpm run build
 pnpm exec vite preview --host 127.0.0.1 --port 4173
 ```
@@ -77,7 +77,6 @@ In another terminal:
 
 ```bash
 cd apps/web
-export NODE_PATH=/tmp/owovest-playwright/node_modules
 export OWOVEST_BASE_URL=http://127.0.0.1:4173
 pnpm run e2e:smoke
 pnpm run e2e:wallet

@@ -3,6 +3,7 @@ pragma solidity ^0.8.24;
 
 interface IOwoVaultDestination {
     function owner() external view returns (address);
+    function principal() external view returns (uint256);
 }
 
 /// @title OwoSave — prefunded recurring savings schedule for OwoVest
@@ -74,6 +75,13 @@ contract OwoSave {
             _destination.staticcall(abi.encodeWithSelector(IOwoVaultDestination.owner.selector));
         if (!ok || result.length < 32) revert BadDestination();
         if (abi.decode(result, (address)) != _owner) revert WrongDestinationOwner();
+
+        // Require the destination to expose the shared OwoVault accounting
+        // interface as well as an owner getter. This rejects arbitrary
+        // contracts that only imitate owner() and would silently keep funds.
+        (bool principalOk, bytes memory principalResult) =
+            _destination.staticcall(abi.encodeWithSelector(IOwoVaultDestination.principal.selector));
+        if (!principalOk || principalResult.length < 32) revert BadDestination();
 
         owner = _owner;
         destination = _destination;

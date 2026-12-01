@@ -245,8 +245,13 @@ function ActivityFeed({ vaults }: { vaults: ActivityVault[] }) {
     initialPageParam: {} as Record<string, string | null>,
     queryFn: async ({ pageParam }) => {
       const groups = await Promise.all(vaults.map(async (vault) => {
+        const addressKey = vault.address.toLowerCase();
         const params = new URLSearchParams({ limit: "50" });
-        const cursor = pageParam[vault.address.toLowerCase()];
+        const hasCursorState = Object.prototype.hasOwnProperty.call(pageParam, addressKey);
+        const cursor = pageParam[addressKey];
+        if (hasCursorState && !cursor) {
+          return { address: addressKey, nextCursor: null, items: [] };
+        }
         if (cursor) params.set("cursor", cursor);
         const response = await fetch(
           `${indexerUrl}/v1/vaults/${vault.address}/events?${params.toString()}`,

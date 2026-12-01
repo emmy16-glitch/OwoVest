@@ -22,6 +22,8 @@ pnpm run typecheck
 pnpm run build
 pnpm run keeper:test
 pnpm run keeper
+pnpm run indexer:test
+pnpm run indexer
 pnpm run dev
 pnpm run preview
 ```

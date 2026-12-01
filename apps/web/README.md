@@ -4,12 +4,12 @@ React + TypeScript wallet interface for OwoVest on QoreChain Diana testnet (EVM 
 
 ## Stack
 
-- React 18, TypeScript 5 and Vite 5
-- wagmi 2 and viem 2
-- RainbowKit and the QoreX wallet connector
-- QoreChain EVM SDK
+- React ^18.3.1, TypeScript ^5.6.3 and Vite ^5.4.0
+- wagmi ^2.19.5 and viem ~2.53.1
+- RainbowKit ^2.2.11 with the QoreX connector ^0.1.0
+- QoreChain EVM SDK ^0.14.0
 - QoreSeal 0.1.0 for the temporary private-note demo
-- TanStack Query for chain reads and recent activity
+- TanStack Query ^5.59.0 for chain reads and recent activity
 
 ## Commands
 

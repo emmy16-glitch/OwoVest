@@ -68,6 +68,7 @@ docs/
   ARCHITECTURE.md
   SECURITY.md
   DEPLOYMENT.md
+  KEEPER.md
   DEMO-SCRIPT.md
 .github/workflows/
   verify.yml

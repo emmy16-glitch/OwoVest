@@ -23,10 +23,7 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (!id.includes("/node_modules/")) return;
-          if (id.includes("/@rainbow-me/") || id.includes("/@wagmi/") || id.includes("/wagmi/") || id.includes("/@qorechain/qorex-rainbowkit/")) return "wallet";
           if (id.includes("/@qorechain/qoreseal/")) return "qoreseal";
-          if (id.includes("/@qorechain/")) return "qorechain";
-          if (id.includes("/viem/")) return "viem";
           if (id.includes("/react/") || id.includes("/react-dom/") || id.includes("/@tanstack/")) return "framework";
         },
       },

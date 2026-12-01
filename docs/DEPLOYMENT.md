@@ -51,10 +51,13 @@ An optional Foundry script deploys a demo set of four contracts. It checks that 
 
 ```bash
 cd contracts
-export DEPLOYER_PRIVATE_KEY=<TESTNET_ONLY_PRIVATE_KEY>
+read -rsp "Testnet private key: " DEPLOYER_PRIVATE_KEY
+export DEPLOYER_PRIVATE_KEY
+printf '\\n'
 forge script script/Deploy.s.sol \
   --rpc-url https://evm-testnet.qore.host \
   --broadcast --private-key "$DEPLOYER_PRIVATE_KEY"
+unset DEPLOYER_PRIVATE_KEY
 ```
 
 Use a throwaway testnet account only. Do not commit the key or paste it into OwoVest. Record the printed contract addresses yourself; the script does not update browser local storage.

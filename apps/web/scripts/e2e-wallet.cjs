@@ -168,7 +168,7 @@ async function checkRejectedConnection(browser, createQorexMock) {
 }
 
 (async () => {
-  const { createQorexMock } = require("@qorechain/qorex-wallet-mock");
+  const { createQorexMock } = await import("@qorechain/qorex-wallet-mock");
   const browser = await chromium.launch({ headless: true });
 
   try {

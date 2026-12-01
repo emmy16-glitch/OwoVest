@@ -17,7 +17,11 @@ Browser
       |       +-- EVM authorization-window status
       |
       +-- QoreSeal demo (temporary browser memory)
-      
+
+Optional operator process
+  Node.js / viem OwoSave keeper
+      +-- Diana EVM RPC (read + executeCycle)
+
 QoreChain Diana
   OwoFlex
   OwoLock
@@ -27,7 +31,7 @@ QoreChain Diana
 
 ## Frontend
 
-- `apps/web/src/main.tsx` mounts React, wagmi, TanStack Query and RainbowKit.
+- `apps/web/src/main.tsx` mounts React, wagmi and TanStack Query. RainbowKit is lazy-loaded by the wallet controls.
 - `apps/web/src/wagmi.ts` configures the QoreX EIP-6963 connector with Diana testnet listed first.
 - `apps/web/src/config.ts` contains the chain ID, explorer, faucet and optional predeployed addresses. Product addresses are blank by default.
 - `apps/web/src/App.tsx` contains the overview, savings, activity and security screens, wallet-scoped address storage, contract reads, writes and deployment UI.
@@ -63,7 +67,11 @@ The Activity screen reads logs directly from the currently selected vault addres
 
 This is a lightweight client-side view, not an indexer. It is not a complete wallet-wide history, does not include unselected saved vaults, and does not guarantee access to events older than the queried block range. The QoreChain explorer remains the source for full transaction inspection.
 
-## OwoSave keeper\n\nThe optional Node.js worker uses viem to read schedule state from Diana and call `executeCycle()` when due. Dry-run is the default. Live execution requires an explicit mode switch and an operator-held testnet key. The worker has no database, public API or user-key access; see [Keeper operations](KEEPER.md).\n\n## QoreSeal demonstration
+## OwoSave keeper
+
+The optional Node.js worker uses viem to read schedule state from Diana and call `executeCycle()` when due. Dry-run is the default. Live execution requires an explicit mode switch and an operator-held testnet key. The worker has no database, public API or user-key access; see [Keeper operations](KEEPER.md).
+
+## QoreSeal demonstration
 
 The Security screen includes a QoreSeal 0.1.0 seal/open round trip using ML-KEM-1024 and a temporary keypair generated in the browser. The note, ciphertext and key material are not persisted or synced. This is a demonstration only and must not be used for sensitive or permanent data.
 

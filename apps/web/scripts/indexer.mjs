@@ -738,6 +738,7 @@ process.on("SIGTERM", () => void shutdown("SIGTERM"));
 
 async function main() {
   await runMigrations();
+  if (migrationSql !== sql) await migrationSql.end({ timeout: 5 });
   const chainId = await client.getChainId();
   if (chainId !== INDEXER_CHAIN_ID) {
     throw new Error(`Wrong RPC network: expected ${INDEXER_CHAIN_ID}, received ${chainId}`);

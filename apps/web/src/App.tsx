@@ -142,7 +142,7 @@ function WalletEntry({
   }
   return (
     <Suspense fallback={<button className="button button-primary wallet-connect-button" disabled>Loading wallet…</button>}>
-      <WalletControls />
+      <WalletControls autoOpen={!connected && open} />
     </Suspense>
   );
 }

@@ -13,7 +13,7 @@ import {
   seal,
 } from "@qorechain/qoreseal";
 import { useQuery } from "@tanstack/react-query";
-import { formatEther, isAddress, parseEther } from "viem";
+import { formatEther, isAddress, parseEther, type Abi } from "viem";
 import {
   useAccount,
   useBalance,
@@ -23,6 +23,7 @@ import {
   useDeployContract,
   useWriteContract,
   useSwitchChain,
+  usePublicClient,
 } from "wagmi";
 import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import {
@@ -144,6 +145,123 @@ function TxStatus({ hash, error }: { hash?: `0x${string}`; error?: Error | null 
       <a href={explorerTx(hash)} target="_blank" rel="noreferrer">View transaction {hash.slice(0, 10)}…</a>
       <span>{isSuccess ? "Confirmed on Diana" : isLoading ? "Waiting for confirmation…" : "Submitted"}</span>
     </p>
+  );
+}
+
+type ActivityVault = {
+  product: string;
+  address: `0x${string}`;
+  abi: Abi;
+};
+
+type ActivityItem = {
+  product: string;
+  eventName: string;
+  args: Record<string, unknown>;
+  blockNumber: bigint;
+  transactionHash?: `0x${string}`;
+};
+
+function activityTitle(eventName: string) {
+  const titles: Record<string, string> = {
+    Deposited: "Deposit",
+    Withdrawn: "Withdrawal",
+    Paused: "Vault paused",
+    Unpaused: "Vault resumed",
+    LockCreated: "Vault created",
+    GoalCreated: "Goal created",
+    GoalReached: "Goal reached",
+    ScheduleCreated: "Schedule created",
+    CycleExecuted: "Scheduled transfer",
+    CycleMissed: "Missed scheduled transfer",
+    SchedulePaused: "Schedule paused",
+    ScheduleResumed: "Schedule resumed",
+    Prefunded: "Schedule funded",
+    ScheduleCancelled: "Schedule cancelled",
+  };
+  return titles[eventName] ?? eventName;
+}
+
+function activityAmount(args: Record<string, unknown>) {
+  const value = args.amount ?? args.refundedAmount ?? args.targetAmount;
+  return typeof value === "bigint" ? `${formatQor(value)} QOR` : null;
+}
+
+function ActivityFeed({ vaults }: { vaults: ActivityVault[] }) {
+  const client = usePublicClient({ chainId: DIANA_CHAIN_ID });
+  const activity = useQuery({
+    queryKey: ["owovest-activity", vaults.map((vault) => `${vault.product}:${vault.address}`)],
+    enabled: !!client && vaults.length > 0,
+    refetchInterval: 30_000,
+    queryFn: async (): Promise<ActivityItem[]> => {
+      if (!client) return [];
+      const latestBlock = await client.getBlockNumber();
+      const fromBlock = latestBlock > 5_000n ? latestBlock - 5_000n : 0n;
+      const groups = await Promise.all(vaults.map(async (vault) => {
+        const logs = await client.getContractEvents({
+          address: vault.address,
+          abi: vault.abi,
+          fromBlock,
+          toBlock: latestBlock,
+        });
+        return logs.map((log) => {
+          const item = log as unknown as {
+            eventName?: string;
+            args?: Record<string, unknown>;
+            blockNumber?: bigint;
+            transactionHash?: `0x${string}`;
+          };
+          return {
+            product: vault.product,
+            eventName: item.eventName ?? "Contract event",
+            args: item.args ?? {},
+            blockNumber: item.blockNumber ?? 0n,
+            transactionHash: item.transactionHash,
+          };
+        });
+      }));
+      return groups.flat().sort((a, b) => a.blockNumber > b.blockNumber ? -1 : a.blockNumber < b.blockNumber ? 1 : 0);
+    },
+  });
+
+  if (vaults.length === 0) {
+    return (
+      <section className="panel empty-state">
+        <h3>No verified vaults selected</h3>
+        <p>Open My savings and select a vault owned by this wallet to see its recent activity.</p>
+      </section>
+    );
+  }
+  if (activity.isLoading) return <section className="panel"><p className="muted">Loading recent activity…</p></section>;
+  if (activity.error) {
+    return <section className="panel"><p className="status-error">Activity could not be loaded: {activity.error.message}</p><button className="button button-secondary" onClick={() => activity.refetch()}>Try again</button></section>;
+  }
+  if (!activity.data?.length) {
+    return <section className="panel empty-state"><h3>No recent activity</h3><p>No events were found for the selected vaults in the last 5,000 blocks.</p></section>;
+  }
+
+  return (
+    <section className="panel activity-panel">
+      <div className="activity-panel-heading">
+        <div><span className="eyebrow">ON-CHAIN EVENTS</span><h3>Recent activity</h3></div>
+        <span className="muted">Last 5,000 blocks</span>
+      </div>
+      <div className="activity-list">
+        {activity.data.map((item, index) => (
+          <div className="activity-item" key={`${item.transactionHash ?? item.blockNumber}:${item.eventName}:${index}`}>
+            <span className="activity-mark">↗</span>
+            <div className="activity-copy">
+              <strong>{activityTitle(item.eventName)}</strong>
+              <small>{item.product} · Block {item.blockNumber.toString()}</small>
+            </div>
+            <div className="activity-value">
+              {activityAmount(item.args) && <strong>{activityAmount(item.args)}</strong>}
+              {item.transactionHash && <a href={explorerTx(item.transactionHash)} target="_blank" rel="noreferrer">View transaction</a>}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -888,12 +1006,17 @@ export function App() {
 
         {activeTab === "activity" && (
           <>
-            <section className="welcome-row"><div><span className="eyebrow">TRANSACTION HISTORY</span><h1>Your activity.</h1><p>On-chain activity is verifiable from QoreChain explorer.</p></div></section>
-            <section className="panel empty-state">
-              <span className="empty-icon">↗</span><h3>Explorer-backed activity</h3>
-              <p>OwoVest does not yet run a transaction indexer, so it cannot show a complete persistent activity feed here. Use the explorer to verify your wallet and contract transactions.</p>
-              {address ? <a className="button button-primary" href={explorerAddress(address)} target="_blank" rel="noreferrer">View wallet activity ↗</a> : <ConnectButton />}
-            </section>
+            <section className="welcome-row"><div><span className="eyebrow">TRANSACTION HISTORY</span><h1>Activity</h1><p>Recent events from your verified savings vaults.</p></div></section>
+            {!isConnected && <div className="connect-banner"><div><strong>Connect QoreX</strong><span>Connect your wallet to view its vault activity.</span></div><ConnectButton /></div>}
+            {wrongChain && <div className="network-alert"><div><strong>Switch to Diana testnet</strong><span>Activity is available on the OwoVest test network.</span></div><button className="button button-primary" onClick={() => switchChain.switchChain({ chainId: DIANA_CHAIN_ID })} disabled={switchChain.isPending}>Switch network</button></div>}
+            {isConnected && isDiana && !walletStorageReady && <section className="panel"><p className="muted">Loading your wallet workspace…</p></section>}
+            {canTransact && <ActivityFeed vaults={[
+              ...(canUseFlex && flexAddress ? [{ product: "OwoFlex", address: flexAddress, abi: flexAbi.abi as Abi }] : []),
+              ...(canUseLock && lockAddress ? [{ product: "OwoLock", address: lockAddress, abi: lockAbi.abi as Abi }] : []),
+              ...(canUseGoal && goalAddress ? [{ product: "OwoGoals", address: goalAddress, abi: goalAbi.abi as Abi }] : []),
+              ...(canUseSave && saveAddress ? [{ product: "OwoSave", address: saveAddress, abi: saveAbi.abi as Abi }] : []),
+            ]} />}
+            {canTransact && address && <p className="activity-explorer-link"><a href={explorerAddress(address)} target="_blank" rel="noreferrer">Open wallet in QoreChain explorer ↗</a></p>}
           </>
         )}
 

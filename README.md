@@ -31,7 +31,8 @@ There is no user-account backend, database, transaction indexer or user-key cust
 | Data fetching | TanStack Query ^5.59.0 |
 | Private-note demo | QoreSeal 0.1.0 (ML-KEM-1024; experimental) |
 | Smart contracts | Solidity 0.8.24, Foundry |
-| Keeper | Optional Node.js 22 + viem worker; dry-run by default, explicit schedule allowlist, Diana-only live mode |\n| CI | GitHub Actions: Foundry tests, keeper policy tests, ABI sync check, TypeScript check and Vite production build |
+| Keeper | Optional Node.js 22 + viem worker; dry-run by default, explicit schedule allowlist, Diana-only live mode |
+| CI | GitHub Actions: Foundry tests, keeper policy tests, ABI sync check, TypeScript check and Vite production build |
 | Hosting config | Vercel rewrites for QoreChain REST endpoints |
 
 ## Network configuration
@@ -56,6 +57,7 @@ apps/web/                  React dApp
   src/config.ts            Diana chain and explorer configuration
   src/wagmi.ts             Wallet connectors and chain transports
   src/styles.css           Responsive UI styles
+  scripts/                 Optional OwoSave keeper and tests
 contracts/
   src/                     OwoVault and four product contracts
   test/                    Foundry contract tests
@@ -141,7 +143,8 @@ QoreChain native QOR transactions use the chain's hybrid-signing process, includ
 
 - [Architecture](docs/ARCHITECTURE.md)
 - [Security and limitations](docs/SECURITY.md)
-- [Deployment and acceptance checks](docs/DEPLOYMENT.md)\n- [OwoSave keeper](docs/KEEPER.md)
+- [Deployment and acceptance checks](docs/DEPLOYMENT.md)
+- [OwoSave keeper](docs/KEEPER.md)
 - [Demo script](docs/DEMO-SCRIPT.md)
 - [Web app notes](apps/web/README.md)
 

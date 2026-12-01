@@ -25,6 +25,7 @@ pnpm run keeper
 pnpm run indexer:test
 pnpm run indexer
 pnpm run e2e:smoke
+pnpm run e2e:wallet
 pnpm run dev
 pnpm run preview
 ```
@@ -38,25 +39,33 @@ The Vite dev/preview server proxies QoreChain REST requests. Production hosting 
 See the root [README](../../README.md) and [deployment guide](../../docs/DEPLOYMENT.md) for full setup and limitations.
 
 
-## Browser smoke tests
+## Browser and wallet integration tests
 
-GitHub Actions installs Playwright and Chromium in the temporary runner environment, builds the production site, starts Vite preview, and runs `scripts/e2e-smoke.cjs`. The smoke suite covers desktop and mobile navigation, the disconnected-wallet savings/activity screens, lazy loading of the QoreX connection control, the security screen, and mobile horizontal overflow. It stubs Diana RPC reads and never signs or broadcasts a transaction.
+GitHub Actions installs Playwright 1.64.0, Chromium and the QoreX wallet mock in a temporary runner directory. It builds the production site, starts Vite preview, then runs two suites:
 
-For a local run, install the same temporary Playwright version and expose it to Node:
+- `scripts/e2e-smoke.cjs`: desktop and mobile navigation, disconnected-wallet screens, the security view and horizontal-overflow checks.
+- `scripts/e2e-wallet.cjs`: QoreX connection, Diana/mainnet network switching, account changes, disconnect and rejected connection.
+
+The wallet suite uses the published `@qorechain/qorex-wallet-mock` package with a test-only EIP-6963 bridge. It does not use a real extension, a funded account or real OwoVest contracts. The mock's EVM send path does not open QoreChain's EVM authorization window, so it cannot prove a real contract transaction will be accepted. Use the separate real-wallet acceptance steps in [Deployment](../../docs/DEPLOYMENT.md).
+
+For a local run, install the temporary test dependencies:
 
 ```bash
-npm install --prefix /tmp/owovest-playwright --no-save playwright@1.56.1
+npm install --prefix /tmp/owovest-playwright --no-save playwright@1.64.0 @qorechain/qorex-wallet-mock@0.1.0
 /tmp/owovest-playwright/node_modules/.bin/playwright install chromium
 cd apps/web
 pnpm run build
-pnpm run preview -- --host 127.0.0.1 --port 4173
+pnpm exec vite preview --host 127.0.0.1 --port 4173
 ```
 
 In another terminal:
 
 ```bash
 cd apps/web
-NODE_PATH=/tmp/owovest-playwright/node_modules OWOVEST_BASE_URL=http://127.0.0.1:4173 pnpm run e2e:smoke
+export NODE_PATH=/tmp/owovest-playwright/node_modules
+export OWOVEST_BASE_URL=http://127.0.0.1:4173
+pnpm run e2e:smoke
+pnpm run e2e:wallet
 ```
 
-The browser suite is a UI smoke test, not a substitute for QoreX wallet approval or on-chain acceptance testing. Use the dedicated testnet checklist in [Deployment](../../docs/DEPLOYMENT.md) for contract transactions.
+The browser suites are automated UI and connector tests, not a substitute for signing with the current QoreX app or extension and confirming transactions on the Diana explorer. Never fund the public test phrase used by the mock.

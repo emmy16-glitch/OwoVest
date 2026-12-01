@@ -627,6 +627,22 @@ export function App() {
     functionName: "destination",
     query: { enabled: canTransact && !!saveAddress, refetchInterval: 10_000 },
   });
+  const saveDestinationAddress =
+    typeof saveDestinationRead.data === "string" && isAddress(saveDestinationRead.data)
+      ? saveDestinationRead.data as `0x${string}`
+      : undefined;
+  const saveDestinationOwner = useReadContract({
+    address: saveDestinationAddress,
+    abi: flexAbi.abi,
+    functionName: "owner",
+    query: { enabled: canTransact && !!saveDestinationAddress, refetchInterval: 30_000 },
+  });
+  const saveDestinationPrincipal = useReadContract({
+    address: saveDestinationAddress,
+    abi: flexAbi.abi,
+    functionName: "principal",
+    query: { enabled: canTransact && !!saveDestinationAddress, refetchInterval: 30_000 },
+  });
   const saveExecuted = useReadContract({
     address: saveAddress,
     abi: saveAbi.abi,
@@ -670,7 +686,10 @@ export function App() {
     typeof saveNextRun.data === "bigint" && typeof saveDestinationRead.data === "string" &&
     typeof saveAmountPerCycle.data === "bigint" && typeof saveInterval.data === "bigint" &&
     typeof saveExecuted.data === "bigint" && typeof saveMissed.data === "bigint" &&
-    typeof savePaused.data === "boolean" && typeof saveCancelled.data === "boolean";
+    typeof savePaused.data === "boolean" && typeof saveCancelled.data === "boolean" &&
+    typeof saveDestinationOwner.data === "string" &&
+    saveDestinationOwner.data.toLowerCase() === address?.toLowerCase() &&
+    typeof saveDestinationPrincipal.data === "bigint";
 
   const flexWrite = useWriteContract();
   const lockWrite = useWriteContract();
@@ -930,7 +949,7 @@ export function App() {
                     </div>
                     {saveAddresses.length > 1 && <label className="field-label">Saved OwoSave schedules<select value={saveAddr} onChange={(e) => setSaveAddr(e.target.value)}>{saveAddresses.map((saved) => <option key={saved} value={saved}>{saved.slice(0, 10)}…{saved.slice(-6)}</option>)}</select></label>}
                     <label className="field-label">Schedule contract address<input value={saveAddr} onChange={(e) => { setSaveAddr(e.target.value); rememberAddress(e.target.value, setSaveAddresses); }} placeholder="Paste your OwoSave address" /></label>
-                    {saveAddress && canTransact && <small className={saveOwner.isLoading || saveBal.isLoading || saveNextRun.isLoading || saveDestinationRead.isLoading ? "muted" : canUseSave ? "status-verified" : "status-error"}>{saveOwner.isLoading || saveBal.isLoading || saveNextRun.isLoading || saveDestinationRead.isLoading ? "Checking schedule ownership and interface…" : canUseSave ? "Verified OwoSave schedule owned by this wallet" : "This schedule is not a compatible OwoSave contract owned by your connected wallet."}</small>}
+                    {saveAddress && canTransact && <small className={saveOwner.isLoading || saveBal.isLoading || saveNextRun.isLoading || saveDestinationRead.isLoading || saveDestinationOwner.isLoading || saveDestinationPrincipal.isLoading ? "muted" : canUseSave ? "status-verified" : "status-error"}>{saveOwner.isLoading || saveBal.isLoading || saveNextRun.isLoading || saveDestinationRead.isLoading || saveDestinationOwner.isLoading || saveDestinationPrincipal.isLoading ? "Checking schedule and destination…" : canUseSave ? "Verified schedule and owner-controlled destination" : "Schedule or destination verification failed."}</small>}
                     <label className="field-label">Prefund amount (QOR)<input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
                     <p className="muted">Anyone can execute a due cycle, but the contract fixes the amount and destination. A missed underfunded cycle is recorded and is not charged later.</p>
                     <div className="button-row button-row-wrap">

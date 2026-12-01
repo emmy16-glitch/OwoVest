@@ -78,7 +78,7 @@ Set `OWOSAVE_ADDRESSES` to a comma-separated allowlist and run `pnpm run keeper`
 
 ## Acceptance checks
 
-Run the Foundry tests first. Then verify the deployed contracts with a Diana testnet wallet:
+Run the Foundry tests and the CI desktop/mobile browser smoke suite first. The browser suite stubs read-only Diana RPC responses and verifies the public navigation, disconnected-wallet screens, lazy QoreX connect control and mobile layout. It does not connect a real wallet or send transactions. Then verify the deployed contracts with a separate QoreX Diana testnet wallet:
 
 - **OwoFlex:** deposit, check principal, withdraw, pause, confirm deposits/direct transfers are blocked while paused, and confirm owner withdrawal remains available.
 - **OwoLock:** deposit, confirm early withdrawal reverts, then withdraw after maturity.

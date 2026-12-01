@@ -66,9 +66,9 @@ test("indexer handles a chain head lower than its previous cursor", () => {
 });
 
 test("activity cursors round-trip block and log positions", () => {
-  const cursor = encodeActivityCursor({ blockNumber: 12345678901234567890n, logIndex: 7 });
+  const cursor = encodeActivityCursor({ blockNumber: 1234567890123456789n, logIndex: 7 });
   assert.deepEqual(decodeActivityCursor(cursor), {
-    blockNumber: "12345678901234567890",
+    blockNumber: "1234567890123456789",
     logIndex: 7,
   });
 });

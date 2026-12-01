@@ -30,7 +30,7 @@ pnpm run preview
 
 ## Configuration
 
-Chain and explorer settings are in `src/config.ts`; wallet connectors are in `src/wagmi.ts`. The app targets Diana testnet and uses the QoreX EIP-6963 connector. Direct RPC mode needs no frontend environment variables. Set `VITE_INDEXER_API_URL` at build time to enable owner-signed vault registration and persistent history. The indexer server uses `DATABASE_URL`; see [Indexer operations](../../docs/INDEXER.md). The optional keeper uses separate `KEEPER_*`, `OWOSAVE_ADDRESSES` and `QORE_RPC_URL` variables; see [Keeper operations](../../docs/KEEPER.md).
+Chain and explorer settings are in `src/config.ts`; wallet connectors are in `src/wagmi.ts`. The app targets Diana testnet and uses the QoreX EIP-6963 connector. Direct RPC mode needs no frontend environment variables. Set `VITE_INDEXER_API_URL` at build time to enable owner-signed vault registration and persistent history. OwoVest-created vaults include their deployment receipt block in local metadata; imported vaults without that metadata begin backfill at block zero. The indexer server uses `DATABASE_URL`; see [Indexer operations](../../docs/INDEXER.md). The optional keeper uses separate `KEEPER_*`, `OWOSAVE_ADDRESSES` and `QORE_RPC_URL` variables; see [Keeper operations](../../docs/KEEPER.md).
 
 The Vite dev/preview server proxies QoreChain REST requests. Production hosting must provide the equivalent rewrites; the repository root includes a Vercel configuration.
 

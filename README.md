@@ -17,7 +17,7 @@ OwoVest is a wallet-first savings dApp prototype built for QoreChain Diana testn
 | OwoGoals | Save toward a target and deadline. Reaching the target unlocks the vault; otherwise it unlocks at the deadline. |
 | OwoSave | Prefund a fixed recurring schedule to an owner-controlled OwoVest vault. Anyone can execute a due cycle; the destination and amount cannot be changed. |
 | Vault management | Deploy vaults, save multiple addresses per product per wallet, switch between them, and verify ownership before enabling actions. |
-| Activity | Read recent events from the currently selected, verified vaults (last 5,000 blocks). Use the explorer for older or complete history. |
+| Activity | Browse verified-vault events in paginated 1,000-block ranges, loading older history back toward block zero. |
 | Security view | Show wallet/network details, EVM authorization-window status and a temporary QoreSeal demonstration. |
 
 There is no user-account backend, database, transaction indexer or user-key custody. An optional OwoSave keeper worker is included; operators host and configure it separately.
@@ -129,7 +129,7 @@ The contracts have not been independently audited. See [Security](docs/SECURITY.
 
 ## Known limits
 
-- Activity is read directly from the selected vault contracts and limited to the most recent 5,000 blocks. It is not a complete wallet-wide transaction history.
+- Activity is read directly from selected, verified vault contracts in 1,000-block pages and can be paginated back toward block zero. Results depend on the RPC provider's historical log retention and limits; this is not a wallet-wide index.
 - Vault addresses are stored in browser local storage, scoped by wallet address. Clearing browser data removes the local list; the on-chain contracts remain.
 - The optional OwoSave keeper is not hosted or configured by default. It scans only operator-allowlisted schedules; see [Keeper setup](docs/KEEPER.md).
 - QoreSeal is a temporary browser-only demonstration. Keys and notes are not backed up or stored persistently.

@@ -15,6 +15,7 @@ import {
   useWriteContract,
   useSwitchChain,
   usePublicClient,
+  useSignMessage,
 } from "wagmi";
 import { lazy, Suspense, useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import {
@@ -172,6 +173,8 @@ type ActivityItem = {
   args: Record<string, unknown>;
   blockNumber: bigint;
   transactionHash?: `0x${string}`;
+  logIndex?: number;
+  timestamp?: string;
 };
 
 type ActivityBlockRange = {
@@ -207,14 +210,91 @@ function activityTitle(eventName: string) {
 
 function activityAmount(args: Record<string, unknown>) {
   const value = args.amount ?? args.refundedAmount ?? args.targetAmount;
-  return typeof value === "bigint" ? `${formatQor(value)} QOR` : null;
+  if (typeof value === "bigint") return `${formatQor(value)} QOR`;
+  if (typeof value === "string" && /^\\d+$/.test(value)) return `${formatQor(BigInt(value))} QOR`;
+  return null;
 }
 
 function ActivityFeed({ vaults }: { vaults: ActivityVault[] }) {
   const client = usePublicClient({ chainId: DIANA_CHAIN_ID });
+  const { address: walletAddress } = useAccount();
+  const { signMessageAsync } = useSignMessage();
+  const [registering, setRegistering] = useState(false);
+  const [registrationNotice, setRegistrationNotice] = useState("");
+  const indexerUrl = (import.meta.env.VITE_INDEXER_API_URL || "").replace(/\\/$/, "");
+  const addresses = vaults.map((vault) => vault.address.toLowerCase());
+
+  const registrations = useQuery({
+    queryKey: ["owovest-indexer-vaults", addresses],
+    enabled: !!indexerUrl && vaults.length > 0,
+    queryFn: async () => Promise.all(vaults.map(async (vault) => {
+      const response = await fetch(`${indexerUrl}/v1/vaults/${vault.address}`);
+      if (response.status === 404) return { address: vault.address, registered: false };
+      if (!response.ok) throw new Error(`Indexer status request failed (${response.status})`);
+      return { address: vault.address, registered: true };
+    })),
+  });
+
+  const persistentReady = !!indexerUrl &&
+    registrations.data?.length === vaults.length &&
+    registrations.data.every((item) => item.registered);
+
+  const indexedActivity = useInfiniteQuery({
+    queryKey: ["owovest-indexed-activity", addresses],
+    enabled: !!persistentReady,
+    initialPageParam: {} as Record<string, string | null>,
+    queryFn: async ({ pageParam }) => {
+      const groups = await Promise.all(vaults.map(async (vault) => {
+        const params = new URLSearchParams({ limit: "50" });
+        const cursor = pageParam[vault.address.toLowerCase()];
+        if (cursor) params.set("cursor", cursor);
+        const response = await fetch(
+          `${indexerUrl}/v1/vaults/${vault.address}/events?${params.toString()}`,
+        );
+        if (!response.ok) throw new Error(`Indexed history request failed (${response.status})`);
+        const result = await response.json() as {
+          events: Array<{
+            blockNumber: string;
+            transactionHash: `0x${string}`;
+            logIndex: number;
+            eventName: string;
+            args: Record<string, unknown>;
+            timestamp: string;
+          }>;
+          nextCursor: string | null;
+        };
+        return {
+          address: vault.address.toLowerCase(),
+          nextCursor: result.nextCursor,
+          items: result.events.map((item) => ({
+            product: vault.product,
+            eventName: item.eventName,
+            args: item.args,
+            blockNumber: BigInt(item.blockNumber),
+            transactionHash: item.transactionHash,
+            logIndex: item.logIndex,
+            timestamp: item.timestamp,
+          })),
+        };
+      }));
+      const cursors: Record<string, string | null> = {};
+      for (const group of groups) cursors[group.address] = group.nextCursor;
+      const items = groups.flatMap((group) => group.items).sort((a, b) =>
+        a.blockNumber > b.blockNumber ? -1 :
+          a.blockNumber < b.blockNumber ? 1 :
+            (b.logIndex ?? 0) - (a.logIndex ?? 0)
+      );
+      return { items, cursors };
+    },
+    getNextPageParam: (lastPage) =>
+      Object.values(lastPage.cursors).some((cursor) => !!cursor)
+        ? lastPage.cursors
+        : undefined,
+  });
+
   const activity = useInfiniteQuery({
-    queryKey: ["owovest-activity", vaults.map((vault) => `${vault.product}:${vault.address}`)],
-    enabled: !!client && vaults.length > 0,
+    queryKey: ["owovest-activity", addresses],
+    enabled: !!client && vaults.length > 0 && !persistentReady,
     initialPageParam: null as ActivityBlockRange | null,
     queryFn: async ({ pageParam }): Promise<ActivityPage> => {
       if (!client) throw new Error("The Diana testnet connection is unavailable.");
@@ -245,6 +325,7 @@ function ActivityFeed({ vaults }: { vaults: ActivityVault[] }) {
             args?: Record<string, unknown>;
             blockNumber?: bigint;
             transactionHash?: `0x${string}`;
+            logIndex?: number;
           };
           return {
             product: vault.product,
@@ -252,12 +333,15 @@ function ActivityFeed({ vaults }: { vaults: ActivityVault[] }) {
             args: item.args ?? {},
             blockNumber: item.blockNumber ?? 0n,
             transactionHash: item.transactionHash,
+            logIndex: item.logIndex,
           };
         });
       }));
 
       const items = groups.flat().sort((a, b) =>
-        a.blockNumber > b.blockNumber ? -1 : a.blockNumber < b.blockNumber ? 1 : 0
+        a.blockNumber > b.blockNumber ? -1 :
+          a.blockNumber < b.blockNumber ? 1 :
+            (b.logIndex ?? 0) - (a.logIndex ?? 0)
       );
       return { ...range, items };
     },
@@ -271,6 +355,57 @@ function ActivityFeed({ vaults }: { vaults: ActivityVault[] }) {
     },
   });
 
+  const registerMissingVaults = async () => {
+    if (!walletAddress || !indexerUrl || !registrations.data) return;
+    setRegistering(true);
+    setRegistrationNotice("");
+    try {
+      const missing = vaults.filter((vault) =>
+        !registrations.data?.some((item) =>
+          item.address.toLowerCase() === vault.address.toLowerCase() && item.registered
+        )
+      );
+      for (const vault of missing) {
+        const issuedAt = Math.floor(Date.now() / 1000);
+        const randomBytes = window.crypto.getRandomValues(new Uint8Array(16));
+        const nonce = Array.from(randomBytes, (value) => value.toString(16).padStart(2, "0")).join("");
+        const startBlock = "0";
+        const message = [
+          "OwoVest vault history registration",
+          `Chain ID: ${DIANA_CHAIN_ID}`,
+          `Vault: ${vault.address.toLowerCase()}`,
+          `Owner: ${walletAddress.toLowerCase()}`,
+          `Product: ${vault.product}`,
+          `Start block: ${startBlock}`,
+          `Issued at: ${issuedAt}`,
+          `Nonce: ${nonce}`,
+        ].join("\n");
+        const signature = await signMessageAsync({ message });
+        const response = await fetch(`${indexerUrl}/v1/vaults/register`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            address: vault.address,
+            owner: walletAddress,
+            product: vault.product,
+            startBlock,
+            issuedAt,
+            nonce,
+            signature,
+          }),
+        });
+        const result = await response.json() as { error?: string };
+        if (!response.ok) throw new Error(result.error || `Vault registration failed (${response.status})`);
+      }
+      await registrations.refetch();
+      setRegistrationNotice("Vaults registered. Historical indexing will begin shortly.");
+    } catch (error) {
+      setRegistrationNotice(error instanceof Error ? error.message : "Vault registration failed.");
+    } finally {
+      setRegistering(false);
+    }
+  };
+
   if (!client) return <section className="panel"><p className="status-error">The Diana testnet connection is unavailable.</p></section>;
   if (vaults.length === 0) {
     return (
@@ -280,31 +415,68 @@ function ActivityFeed({ vaults }: { vaults: ActivityVault[] }) {
       </section>
     );
   }
-  if (activity.isLoadingError) {
-    return <section className="panel"><p className="status-error">Activity could not be loaded: {activity.error.message}</p><button className="button button-secondary" onClick={() => activity.refetch()}>Try again</button></section>;
+
+  const activeQuery = persistentReady ? indexedActivity : activity;
+  const isLoading = persistentReady ? indexedActivity.isLoading : activity.isLoading;
+  const isError = persistentReady ? indexedActivity.isError : activity.isLoadingError;
+  const errorMessage = persistentReady
+    ? indexedActivity.error?.message
+    : activity.error?.message;
+  const pages = persistentReady ? indexedActivity.data?.pages : activity.data?.pages;
+  const items: ActivityItem[] = pages?.flatMap((page) => page.items) ?? [];
+  const missingCount = registrations.data
+    ? registrations.data.filter((item) => !item.registered).length
+    : 0;
+  const hasOlder = persistentReady ? indexedActivity.hasNextPage : activity.hasNextPage;
+  const loadingOlder = persistentReady ? indexedActivity.isFetchingNextPage : activity.isFetchingNextPage;
+  const olderError = persistentReady ? indexedActivity.isFetchNextPageError : activity.isFetchNextPageError;
+  const loadOlder = () => persistentReady
+    ? indexedActivity.fetchNextPage()
+    : activity.fetchNextPage();
+
+  if (isError) {
+    return (
+      <section className="panel">
+        <p className="status-error">Activity could not be loaded: {errorMessage || "Unknown error"}</p>
+        <button className="button button-secondary" onClick={() => activeQuery.refetch()}>Try again</button>
+      </section>
+    );
   }
-  if (activity.isLoading || !activity.data?.pages.length) {
+  if (isLoading || !pages?.length) {
     return <section className="panel"><p className="muted">Loading on-chain activity…</p></section>;
   }
-
-  const pages = activity.data.pages;
-  const items = pages.flatMap((page) => page.items);
-  const oldestBlock = pages[pages.length - 1]?.fromBlock ?? 0n;
 
   return (
     <section className="panel activity-panel">
       <div className="activity-panel-heading">
         <div><span className="eyebrow">ON-CHAIN EVENTS</span><h3>Activity history</h3></div>
-        <span className="muted">Loaded through block {oldestBlock.toString()}</span>
+        <span className="muted">{persistentReady ? "Persistent indexed history" : "Direct RPC history"}</span>
       </div>
+      {indexerUrl && !persistentReady && registrations.data && missingCount > 0 && (
+        <div className="activity-indexer-prompt">
+          <div>
+            <strong>Enable persistent history</strong>
+            <p>Register {missingCount} selected vault{missingCount === 1 ? "" : "s"} with a wallet signature. This lets OwoVest index and retain their public on-chain events.</p>
+          </div>
+          <button className="button button-secondary" onClick={registerMissingVaults} disabled={registering || !walletAddress}>
+            {registering ? "Waiting for wallet…" : `Register ${missingCount} vault${missingCount === 1 ? "" : "s"}`}
+          </button>
+        </div>
+      )}
+      {indexerUrl && registrations.isError && (
+        <div className="activity-indexer-prompt">
+          <p>The persistent indexer is unavailable. Showing direct RPC history instead.</p>
+        </div>
+      )}
+      {registrationNotice && <p className="activity-registration-notice">{registrationNotice}</p>}
       {items.length > 0 ? (
         <div className="activity-list">
           {items.map((item, index) => (
-            <div className="activity-item" key={`${item.transactionHash ?? item.blockNumber}:${item.product}:${item.eventName}:${index}`}>
+            <div className="activity-item" key={`${item.transactionHash ?? item.blockNumber}:${item.product}:${item.eventName}:${item.logIndex ?? index}`}>
               <span className="activity-mark">↗</span>
               <div className="activity-copy">
                 <strong>{activityTitle(item.eventName)}</strong>
-                <small>{item.product} · Block {item.blockNumber.toString()}</small>
+                <small>{item.product} · {item.timestamp ? new Date(item.timestamp).toLocaleString() : `Block ${item.blockNumber.toString()}`}</small>
               </div>
               <div className="activity-value">
                 {activityAmount(item.args) && <strong>{activityAmount(item.args)}</strong>}
@@ -315,24 +487,20 @@ function ActivityFeed({ vaults }: { vaults: ActivityVault[] }) {
         </div>
       ) : (
         <div className="empty-state activity-empty">
-          <h3>No activity in these blocks</h3>
-          <p>Continue loading older blocks to search the rest of this vault's history.</p>
+          <h3>No indexed activity yet</h3>
+          <p>The indexer may still be processing this vault's historical blocks.</p>
         </div>
       )}
       <div className="activity-pagination">
-        {activity.isFetchNextPageError && (
-          <p className="status-error">Older activity could not be loaded. Check the RPC connection and try again.</p>
+        {olderError && (
+          <p className="status-error">Older activity could not be loaded. Check the connection and try again.</p>
         )}
-        {activity.hasNextPage ? (
-          <button
-            className="button button-secondary"
-            onClick={() => activity.fetchNextPage()}
-            disabled={activity.isFetchingNextPage}
-          >
-            {activity.isFetchingNextPage ? "Loading older activity…" : activity.isFetchNextPageError ? "Try loading again" : "Load older activity"}
+        {hasOlder ? (
+          <button className="button button-secondary" onClick={loadOlder} disabled={loadingOlder}>
+            {loadingOlder ? "Loading older activity…" : olderError ? "Try loading again" : "Load older activity"}
           </button>
         ) : (
-          <p className="muted">You have reached the beginning of the available on-chain history.</p>
+          <p className="muted">{persistentReady ? "You have reached the oldest indexed events." : "You have reached the beginning of the available on-chain history."}</p>
         )}
       </div>
     </section>

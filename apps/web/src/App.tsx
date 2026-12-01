@@ -767,7 +767,8 @@ export function App() {
                   <section className="panel vault-panel">
                     <div className="vault-heading"><span className="product-icon icon-flex">↗</span><div><span className="eyebrow">FLEXIBLE SAVINGS</span><h3>OwoFlex</h3></div><span className="pill pill-green">Withdraw anytime</span></div>
                     <div className="vault-balance"><span>Vault principal</span><strong>{formatQor(flexBal.data)} <small>QOR</small></strong></div>
-                    <label className="field-label">Vault contract address<input value={flexAddr} onChange={(e) => setFlexAddr(e.target.value)} placeholder="Paste your OwoFlex address" /></label>
+                    {flexAddresses.length > 1 && <label className="field-label">Saved OwoFlex vaults<select value={flexAddr} onChange={(e) => setFlexAddr(e.target.value)}>{flexAddresses.map((saved) => <option key={saved} value={saved}>{saved.slice(0, 10)}…{saved.slice(-6)}</option>)}</select></label>}
+                    <label className="field-label">Vault contract address<input value={flexAddr} onChange={(e) => { setFlexAddr(e.target.value); rememberAddress(e.target.value, setFlexAddresses); }} placeholder="Paste your OwoFlex address" /></label>
                     {flexAddress && canTransact && !flexOwner.isLoading && !ownsFlex && <small className="status-error">This address is not an OwoFlex vault owned by your connected wallet.</small>}
                     <label className="field-label">Amount (QOR)<input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
                     {!amountValid && <small className="status-error">Enter an amount greater than zero, with up to 18 decimal places.</small>}
@@ -783,7 +784,8 @@ export function App() {
                     <div className="vault-balance"><span>Vault principal</span><strong>{formatQor(lockBal.data)} <small>QOR</small></strong></div>
                     <div className="detail-row"><span>Vault name</span><strong>{typeof lockNameRead.data === "string" ? lockNameRead.data : "—"}</strong></div>
                     <div className="detail-row"><span>Maturity date</span><strong>{formatDate(lockMaturity.data)}</strong></div>
-                    <label className="field-label">Vault contract address<input value={lockAddr} onChange={(e) => setLockAddr(e.target.value)} placeholder="Paste your OwoLock address" /></label>
+                    {lockAddresses.length > 1 && <label className="field-label">Saved OwoLock vaults<select value={lockAddr} onChange={(e) => setLockAddr(e.target.value)}>{lockAddresses.map((saved) => <option key={saved} value={saved}>{saved.slice(0, 10)}…{saved.slice(-6)}</option>)}</select></label>}
+                    <label className="field-label">Vault contract address<input value={lockAddr} onChange={(e) => { setLockAddr(e.target.value); rememberAddress(e.target.value, setLockAddresses); }} placeholder="Paste your OwoLock address" /></label>
                     {lockAddress && canTransact && !lockOwner.isLoading && !ownsLock && <small className="status-error">This address is not an OwoLock vault owned by your connected wallet.</small>}
                     <label className="field-label">Amount (QOR)<input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
                     <p className="muted">Early withdrawal is rejected by the contract. Once mature, the owner can withdraw.</p>
@@ -801,7 +803,8 @@ export function App() {
                     <div className="detail-row"><span>Deadline</span><strong>{formatDate(goalDeadline.data)}</strong></div>
                     <div className="progress-track"><span style={{ width: `${Math.min(100, typeof goalProg.data === "bigint" ? Number(goalProg.data) / 100 : 0)}%` }} /></div>
                     <div className="detail-row"><span>Goal progress</span><strong>{typeof goalProg.data === "bigint" ? `${(Number(goalProg.data) / 100).toFixed(1)}%` : "—"}</strong></div>
-                    <label className="field-label">Goal contract address<input value={goalAddr} onChange={(e) => setGoalAddr(e.target.value)} placeholder="Paste your OwoGoal address" /></label>
+                    {goalAddresses.length > 1 && <label className="field-label">Saved OwoGoals vaults<select value={goalAddr} onChange={(e) => setGoalAddr(e.target.value)}>{goalAddresses.map((saved) => <option key={saved} value={saved}>{saved.slice(0, 10)}…{saved.slice(-6)}</option>)}</select></label>}
+                    <label className="field-label">Goal contract address<input value={goalAddr} onChange={(e) => { setGoalAddr(e.target.value); rememberAddress(e.target.value, setGoalAddresses); }} placeholder="Paste your OwoGoal address" /></label>
                     {goalAddress && canTransact && !goalOwner.isLoading && !ownsGoal && <small className="status-error">This address is not an OwoGoal vault owned by your connected wallet.</small>}
                     <label className="field-label">Amount (QOR)<input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
                     <p className="muted">After the target is reached, the goal remains unlocked even if you withdraw part of the balance. Otherwise, withdrawals unlock at the deadline.</p>
@@ -823,7 +826,8 @@ export function App() {
                       <div><span>Cycles completed</span><strong>{saveExecuted.data?.toString() ?? "—"}</strong></div>
                       <div><span>Missed cycles</span><strong>{saveMissed.data?.toString() ?? "—"}</strong></div>
                     </div>
-                    <label className="field-label">Schedule contract address<input value={saveAddr} onChange={(e) => setSaveAddr(e.target.value)} placeholder="Paste your OwoSave address" /></label>
+                    {saveAddresses.length > 1 && <label className="field-label">Saved OwoSave schedules<select value={saveAddr} onChange={(e) => setSaveAddr(e.target.value)}>{saveAddresses.map((saved) => <option key={saved} value={saved}>{saved.slice(0, 10)}…{saved.slice(-6)}</option>)}</select></label>}
+                    <label className="field-label">Schedule contract address<input value={saveAddr} onChange={(e) => { setSaveAddr(e.target.value); rememberAddress(e.target.value, setSaveAddresses); }} placeholder="Paste your OwoSave address" /></label>
                     {saveAddress && canTransact && !saveOwner.isLoading && !ownsSave && <small className="status-error">This schedule is not owned by your connected wallet.</small>}
                     <label className="field-label">Prefund amount (QOR)<input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
                     <p className="muted">Anyone can execute a due cycle, but the contract fixes the amount and destination. A missed underfunded cycle is recorded and is not charged later.</p>

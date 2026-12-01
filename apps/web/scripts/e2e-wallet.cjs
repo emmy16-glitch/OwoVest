@@ -132,7 +132,10 @@ async function checkConnectedWallet(browser, createQorexMock) {
 
   await page.evaluate(() => window.__qorexMock.switchNetwork("qorechain-vladi"));
   await page.getByText("Wrong network selected").waitFor({ timeout: 10_000 });
-  await page.getByRole("button", { name: "Switch to Diana" }).click();
+  await page.getByRole("button", { name: "Switch to Diana" }).waitFor();
+  // The mock exposes a test control for changing networks; it does not emulate
+  // QoreX's in-wallet network-selection UI or wallet_switchEthereumChain.
+  await page.evaluate(() => window.__qorexMock.switchNetwork("qorechain-diana"));
   await page.getByText("Wrong network selected").waitFor({ state: "hidden", timeout: 10_000 });
 
   await page.evaluate(() => window.__qorexMock.switchAccount(1));

@@ -809,9 +809,9 @@ export function App() {
                 )}
               </div>
               <div className="welcome-card">
-                <span className="eyebrow">WALLET-FIRST</span>
-                <h3>No OwoVest account.</h3>
-                <p>Connect QoreX to access your vaults. Your keys stay in your wallet.</p>
+                <span className="eyebrow">NON-CUSTODIAL</span>
+                <h3>Your wallet stays in control.</h3>
+                <p>QoreX holds your keys. Review and approve each transaction in your wallet.</p>
                 {canTransact && <a className="text-link" href={FAUCET} target="_blank" rel="noreferrer">Get test QOR ↗</a>}
                 {!canTransact && <span className="public-note">Browse products before connecting.</span>}
               </div>

@@ -78,7 +78,22 @@ Set `OWOSAVE_ADDRESSES` to a comma-separated allowlist and run `pnpm run keeper`
 
 ## Acceptance checks
 
-Run the Foundry tests and the CI desktop/mobile browser smoke suite first. The browser suite stubs read-only Diana RPC responses and verifies the public navigation, disconnected-wallet screens, lazy QoreX connect control and mobile layout. It does not connect a real wallet or send transactions. Then verify the deployed contracts with a separate QoreX Diana testnet wallet:
+Run the Foundry tests and both CI browser suites first. The desktop/mobile suite checks navigation, disconnected-wallet screens, the security view and mobile overflow. The QoreX integration suite uses the published wallet mock to exercise connection, Diana/mainnet switching, account changes, disconnect and rejected connection. It uses a test-only EIP-6963 bridge; it is not the real QoreX extension or app and does not send OwoVest contract transactions. The mock EVM send path does not open the chain's EVM authorization window, so passing CI is not proof that live EVM transactions will be accepted.
+
+### Real QoreX wallet acceptance
+
+Use the current QoreX app or browser extension and a separate wallet created for Diana testnet. Fund it with a small amount of test QOR from the official faucet. Never import a production wallet or use the mock's public test phrase.
+
+1. Open OwoVest in a browser where QoreX is installed. Select Diana testnet in QoreX, connect, and confirm the address and chain ID 9800 in OwoVest's Security view.
+2. Open My savings and deploy a fresh OwoFlex vault. Review the contract deployment request in QoreX and approve it only after checking the network and transaction details.
+3. Wait for the receipt, open the transaction in the QoreChain explorer, and confirm the deployed address is saved under the connected wallet.
+4. Deposit a small test-QOR amount. Confirm QoreX asks for approval, the transaction reaches a successful receipt, and the verified vault principal updates.
+5. Withdraw the same amount and confirm the wallet balance and vault principal update. Pause deposits, confirm a new deposit is blocked, then resume deposits.
+6. Switch QoreX away from Diana and confirm OwoVest disables financial actions. Switch back to Diana and confirm actions return only after the correct network is detected.
+7. Reject one wallet request and confirm OwoVest remains disconnected or the transaction remains unsubmitted. Disconnect and reconnect to verify the wallet state is refreshed.
+8. Inspect the EVM authorization-window status in Security after a successful wallet-approved EVM transaction. Record the transaction hash and explorer receipt for the test report.
+
+Do not describe a transaction as confirmed until QoreX or the explorer confirms it. Then continue with the product-specific contract checks below:
 
 - **OwoFlex:** deposit, check principal, withdraw, pause, confirm deposits/direct transfers are blocked while paused, and confirm owner withdrawal remains available.
 - **OwoLock:** deposit, confirm early withdrawal reverts, then withdraw after maturity.

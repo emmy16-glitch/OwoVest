@@ -53,6 +53,17 @@ function readSavedAddress(key: string, fallback: string) {
   }
 }
 
+function readSavedStartBlock(walletAddress: string | undefined, product: string, vaultAddress: string) {
+  if (!walletAddress) return "0";
+  try {
+    const key = `owovest.${walletAddress.toLowerCase()}.${product}.start.${vaultAddress.toLowerCase()}`;
+    const value = window.localStorage.getItem(key);
+    return value && /^\\d{1,20}$/.test(value) ? value : "0";
+  } catch {
+    return "0";
+  }
+}
+
 function readSavedAddresses(listKey: string, legacyKey: string, fallback: string) {
   try {
     const stored = window.localStorage.getItem(listKey);
@@ -165,6 +176,7 @@ type ActivityVault = {
   product: string;
   address: `0x${string}`;
   abi: Abi;
+  startBlock?: string;
 };
 
 type ActivityItem = {
@@ -378,7 +390,7 @@ function ActivityFeed({ vaults }: { vaults: ActivityVault[] }) {
         const issuedAt = Math.floor(Date.now() / 1000);
         const randomBytes = window.crypto.getRandomValues(new Uint8Array(16));
         const nonce = Array.from(randomBytes, (value) => value.toString(16).padStart(2, "0")).join("");
-        const startBlock = "0";
+        const startBlock = vault.startBlock || "0";
         const message = [
           "OwoVest vault history registration",
           `Chain ID: ${DIANA_CHAIN_ID}`,
@@ -537,7 +549,7 @@ function DeployPanel({
   owner: `0x${string}`;
   flexAddress: string;
   canTransact: boolean;
-  onDeployed: (kind: VaultKind, address: `0x${string}`) => void;
+  onDeployed: (kind: VaultKind, address: `0x${string}`, startBlock: string) => void;
 }) {
   const [lockDays, setLockDays] = useState("30");
   const [lockName, setLockName] = useState("Rent");
@@ -560,7 +572,7 @@ function DeployPanel({
       receipt.data.transactionHash === deploy.data &&
       kind
     ) {
-      onDeployed(kind, receipt.data.contractAddress);
+      onDeployed(kind, receipt.data.contractAddress, receipt.data.blockNumber.toString());
       setKind(null);
     }
   }, [receipt.data?.contractAddress, receipt.data?.transactionHash, deploy.data, previousHash, kind, onDeployed]);
@@ -944,10 +956,19 @@ export function App() {
   const amountValid = validAmount(amount);
   const amountValue = amountWei(amount);
 
-  const onDeployed = (kind: VaultKind, deployedAddress: `0x${string}`) => {
+  const onDeployed = (kind: VaultKind, deployedAddress: `0x${string}`, startBlock: string) => {
     const addAddress = (setList: Dispatch<SetStateAction<string[]>>) => {
       setList((current) => current.includes(deployedAddress) ? current : [...current, deployedAddress]);
     };
+    try {
+      const walletKey = address?.toLowerCase();
+      if (walletKey && /^\\d{1,20}$/.test(startBlock)) {
+        window.localStorage.setItem(
+          `owovest.${walletKey}.${kind}.start.${deployedAddress.toLowerCase()}`,
+          startBlock,
+        );
+      }
+    } catch { /* deployment metadata is a local convenience */ }
     if (kind === "OwoFlex") { setFlexAddr(deployedAddress); addAddress(setFlexAddresses); }
     if (kind === "OwoLock") { setLockAddr(deployedAddress); addAddress(setLockAddresses); }
     if (kind === "OwoGoal") { setGoalAddr(deployedAddress); addAddress(setGoalAddresses); }
@@ -1214,10 +1235,10 @@ export function App() {
             {wrongChain && <div className="network-alert"><div><strong>Switch to Diana testnet</strong><span>Activity is available on the OwoVest test network.</span></div><button className="button button-primary" onClick={() => switchChain.switchChain({ chainId: DIANA_CHAIN_ID })} disabled={switchChain.isPending}>Switch network</button></div>}
             {isConnected && isDiana && !walletStorageReady && <section className="panel"><p className="muted">Loading your wallet workspace…</p></section>}
             {canTransact && <ActivityFeed vaults={[
-              ...(canUseFlex && flexAddress ? [{ product: "OwoFlex", address: flexAddress, abi: flexAbi.abi as Abi }] : []),
-              ...(canUseLock && lockAddress ? [{ product: "OwoLock", address: lockAddress, abi: lockAbi.abi as Abi }] : []),
-              ...(canUseGoal && goalAddress ? [{ product: "OwoGoals", address: goalAddress, abi: goalAbi.abi as Abi }] : []),
-              ...(canUseSave && saveAddress ? [{ product: "OwoSave", address: saveAddress, abi: saveAbi.abi as Abi }] : []),
+              ...(canUseFlex && flexAddress ? [{ product: "OwoFlex", address: flexAddress, abi: flexAbi.abi as Abi, startBlock: readSavedStartBlock(address, "OwoFlex", flexAddress) }] : []),
+              ...(canUseLock && lockAddress ? [{ product: "OwoLock", address: lockAddress, abi: lockAbi.abi as Abi, startBlock: readSavedStartBlock(address, "OwoLock", lockAddress) }] : []),
+              ...(canUseGoal && goalAddress ? [{ product: "OwoGoals", address: goalAddress, abi: goalAbi.abi as Abi, startBlock: readSavedStartBlock(address, "OwoGoal", goalAddress) }] : []),
+              ...(canUseSave && saveAddress ? [{ product: "OwoSave", address: saveAddress, abi: saveAbi.abi as Abi, startBlock: readSavedStartBlock(address, "OwoSave", saveAddress) }] : []),
             ]} />}
             {canTransact && address && <p className="activity-explorer-link"><a href={explorerAddress(address)} target="_blank" rel="noreferrer">Open wallet in QoreChain explorer ↗</a></p>}
           </>

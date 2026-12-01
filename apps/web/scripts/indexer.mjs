@@ -68,6 +68,14 @@ const sql = postgres(DATABASE_URL, {
   connect_timeout: 10,
   prepare: false,
 });
+const migrationSql = process.env.MIGRATION_DATABASE_URL
+  ? postgres(process.env.MIGRATION_DATABASE_URL, {
+      max: 1,
+      idle_timeout: 10,
+      connect_timeout: 10,
+      prepare: false,
+    })
+  : sql;
 
 const chain = defineChain({
   id: INDEXER_CHAIN_ID,
@@ -153,7 +161,7 @@ function checkRegistrationRateLimit(request) {
 async function runMigrations() {
   const migration = await readFile(resolve(root, "../db/001_indexer.sql"), "utf8");
   const statements = migration.split(";").map((value) => value.trim()).filter(Boolean);
-  for (const statement of statements) await sql.unsafe(statement);
+  for (const statement of statements) await migrationSql.unsafe(statement);
 }
 
 async function registerVault(body) {
@@ -699,6 +707,7 @@ async function shutdown(signal) {
   } catch (error) {
     log("warn", "lease_release_failed", { message: error instanceof Error ? error.message : String(error) });
   }
+  if (migrationSql !== sql) await migrationSql.end({ timeout: 5 });
   await sql.end({ timeout: 5 });
   process.exit(0);
 }
@@ -737,6 +746,7 @@ main().catch(async (error) => {
   log("error", "indexer_start_failed", {
     message: error instanceof Error ? error.message : String(error),
   });
+  if (migrationSql !== sql) await migrationSql.end({ timeout: 5 });
   await sql.end({ timeout: 5 });
   process.exitCode = 1;
 });

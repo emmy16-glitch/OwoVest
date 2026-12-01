@@ -2,7 +2,7 @@
 
 ## Overview
 
-OwoVest is a browser-based, non-custodial savings interface for QoreChain Diana testnet. The browser talks to QoreChain through the QoreX wallet and the configured EVM RPC. There is no OwoVest application server or database.
+OwoVest is a browser-based, non-custodial savings interface for QoreChain Diana testnet. The browser talks to QoreChain through the QoreX wallet and configured EVM RPC. There is no user-account server or database. An optional operator-run OwoSave keeper reads allowlisted schedules and submits permissionless due-cycle calls.
 
 ```text
 Browser
@@ -28,7 +28,7 @@ QoreChain Diana
 ## Frontend
 
 - `apps/web/src/main.tsx` mounts React, wagmi, TanStack Query and RainbowKit.
-- `apps/web/src/wagmi.ts` configures QoreX and injected-wallet connectors, with Diana testnet listed first.
+- `apps/web/src/wagmi.ts` configures the QoreX EIP-6963 connector with Diana testnet listed first.
 - `apps/web/src/config.ts` contains the chain ID, explorer, faucet and optional predeployed addresses. Product addresses are blank by default.
 - `apps/web/src/App.tsx` contains the overview, savings, activity and security screens, wallet-scoped address storage, contract reads, writes and deployment UI.
 - `apps/web/src/wagmi.ts` builds the QoreX EIP-6963 connector directly. RainbowKit's connection UI is loaded only when the user asks to connect or when an existing wallet is connected.
@@ -55,7 +55,7 @@ Local storage is a convenience, not a source of truth. The app reads the contrac
 | OwoGoals | Target savings | First target completion permanently unlocks the vault; otherwise deadline unlocks it. |
 | OwoSave | Recurring schedule | Holds prefunding and transfers a fixed amount to a fixed owner-controlled vault when due. |
 
-OwoSave validates that the destination has contract code, exposes the shared owner and principal interface, and belongs to the same owner. It does not allow the keeper to choose a destination or amount. Execution is permissionless, but the schedule parameters are immutable.
+OwoSave validates that the destination has contract code, exposes the shared owner and principal interface, and belongs to the same owner. It does not allow a keeper to choose a destination or amount. Execution is permissionless, but the schedule parameters are immutable. The optional worker in `apps/web/scripts/keeper.mjs` scans only operator-configured addresses and checks destination ownership before submitting.
 
 ## Activity
 
@@ -63,7 +63,7 @@ The Activity screen reads logs directly from the currently selected vault addres
 
 This is a lightweight client-side view, not an indexer. It is not a complete wallet-wide history, does not include unselected saved vaults, and does not guarantee access to events older than the queried block range. The QoreChain explorer remains the source for full transaction inspection.
 
-## QoreSeal demonstration
+## OwoSave keeper\n\nThe optional Node.js worker uses viem to read schedule state from Diana and call `executeCycle()` when due. Dry-run is the default. Live execution requires an explicit mode switch and an operator-held testnet key. The worker has no database, public API or user-key access; see [Keeper operations](KEEPER.md).\n\n## QoreSeal demonstration
 
 The Security screen includes a QoreSeal 0.1.0 seal/open round trip using ML-KEM-1024 and a temporary keypair generated in the browser. The note, ciphertext and key material are not persisted or synced. This is a demonstration only and must not be used for sensitive or permanent data.
 

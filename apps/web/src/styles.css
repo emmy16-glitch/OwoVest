@@ -288,24 +288,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .welcome-card h3 { color: #173544; font-size: 21px; }
 .welcome-card p { color: #657b82; font-size: 11px; line-height: 1.75; }
 .text-button, .text-link { color: #087f78; font-size: 11px; }
-.quick-actions {
-  display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 11px;
-  margin: 16px 0 20px;
-}
-.quick-actions button {
-  min-width: 0; display: flex; align-items: center; gap: 11px; text-align: left;
-  padding: 13px 15px; border: 1px solid #e5edef; border-radius: 14px;
-  background: #fff; color: #173544; box-shadow: 0 4px 15px rgba(20,43,58,.025);
-  transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease;
-}
-.quick-actions button:hover { transform: translateY(-2px); border-color: #b9dcd7; box-shadow: var(--shadow); }
-.quick-action-icon {
-  width: 36px; height: 36px; flex: 0 0 auto; display: grid; place-items: center;
-  border-radius: 12px; background: #e9f5f3; color: #087f78; font-size: 19px; font-weight: 700;
-}
-.quick-actions strong, .quick-actions small { display: block; }
-.quick-actions strong { font-size: 11px; font-weight: 750; }
-.quick-actions small { color: #819098; font-size: 9px; margin-top: 3px; }
 .stats-grid { gap: 12px; margin: 0 0 38px; }
 .stat-card { border-color: #e5edef; border-radius: 15px; padding: 16px 17px; box-shadow: 0 4px 15px rgba(20,43,58,.025); }
 .stat-card span, .stat-card small { color: #7d8e96; font-size: 9px; }
@@ -368,8 +350,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .mobile-nav button { color: #84959c; }
 .mobile-nav button.active { color: #087f78; }
 @media (max-width: 900px) {
-  .quick-actions { grid-template-columns: repeat(2,minmax(0,1fr)); }
-}
+  }
 @media (max-width: 650px) {
   .topbar { padding: 0 15px; }
   .page-container { width: calc(100% - 30px); padding-top: 25px; }
@@ -377,11 +358,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .hero-grid { gap: 12px; }
   .balance-card { min-height: 205px; padding: 22px 20px 18px; }
   .welcome-card { padding: 19px; }
-  .quick-actions { gap: 8px; margin: 13px 0 17px; }
-  .quick-actions button { padding: 11px 10px; gap: 8px; }
-  .quick-action-icon { width: 33px; height: 33px; }
-  .quick-actions strong { font-size: 10px; }
-  .quick-actions small { font-size: 8px; }
   .stats-grid { gap: 8px; }
   .product-grid { gap: 9px; }
   .product-card { min-height: 210px; padding: 13px; }

@@ -1,10 +1,8 @@
 import { ConnectButton } from "@rainbow-me/rainbowkit";
 import {
   QORECHAIN_REST_ENDPOINTS,
-  classifyEvmWindowRejection,
   qorechainTestnet,
   evmWindowStatus,
-  type EvmWindowRejection,
 } from "@qorechain/evm";
 import {
   envelopeToText,
@@ -21,7 +19,6 @@ import {
   useBalance,
   useBlockNumber,
   useReadContract,
-  useSendTransaction,
   useWaitForTransactionReceipt,
   useDeployContract,
   useWriteContract,
@@ -46,6 +43,10 @@ import "./styles.css";
 type VaultKind = "OwoFlex" | "OwoLock" | "OwoGoal" | "OwoSave";
 type Tab = "overview" | "savings" | "security" | "activity";
 
+const GOAL_STATE_ABI = [
+  { type: "function", name: "goalReached", stateMutability: "view", inputs: [], outputs: [{ name: "", type: "bool" }] },
+] as const;
+
 const SAVE_ADMIN_ABI = [
   {
     type: "function",
@@ -62,13 +63,6 @@ const SAVE_ADMIN_ABI = [
     outputs: [{ name: "", type: "bool" }],
   },
 ] as const;
-
-const REMEDY: Record<EvmWindowRejection, string> = {
-  "no-pqc-key": "This wallet has no registered ML-DSA-87 key. Make a native QoreX transaction first, then check the authorization window again.",
-  "no-window": "No EVM authorization window is open. Open one on the native lane in QoreX, then retry.",
-  exhausted: "The authorization window has reached its block, transaction or value limit. Open a new one.",
-  invalid: "QoreChain rejected the authorization-window parameters.",
-};
 
 const REST_PROXY: Record<number, string | undefined> = Object.fromEntries(
   Object.keys(QORECHAIN_REST_ENDPOINTS).map((id) => [
@@ -368,7 +362,7 @@ export function App() {
   });
   const goalReached = useReadContract({
     address: goalAddress,
-    abi: goalAbi.abi,
+    abi: GOAL_STATE_ABI,
     functionName: "goalReached",
     query: { enabled: canTransact && !!goalAddress },
   });
@@ -413,8 +407,6 @@ export function App() {
   const lockWrite = useWriteContract();
   const goalWrite = useWriteContract();
   const saveWrite = useWriteContract();
-  const send = useSendTransaction();
-  const sendRejection = send.error ? classifyEvmWindowRejection(send.error) : undefined;
   const amountValid = validAmount(amount);
   const amountValue = amountWei(amount);
 

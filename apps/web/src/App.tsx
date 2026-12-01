@@ -549,7 +549,12 @@ function DeployPanel({
   owner: `0x${string}`;
   flexAddress: string;
   canTransact: boolean;
-  onDeployed: (kind: VaultKind, address: `0x${string}`, startBlock: string) => void;
+  onDeployed: (
+    kind: VaultKind,
+    address: `0x${string}`,
+    startBlock: string,
+    deploymentOwner: `0x${string}`,
+  ) => void;
 }) {
   const [lockDays, setLockDays] = useState("30");
   const [lockName, setLockName] = useState("Rent");
@@ -561,6 +566,7 @@ function DeployPanel({
   const [saveInterval, setSaveInterval] = useState("7");
   const [kind, setKind] = useState<VaultKind | null>(null);
   const [previousHash, setPreviousHash] = useState<`0x${string}` | undefined>();
+  const [deploymentOwner, setDeploymentOwner] = useState<`0x${string}` | undefined>();
   const [preparing, setPreparing] = useState(false);
   const [preparationError, setPreparationError] = useState("");
   const publicClient = usePublicClient({ chainId: DIANA_CHAIN_ID });
@@ -575,10 +581,15 @@ function DeployPanel({
       receipt.data.transactionHash === deploy.data &&
       kind
     ) {
-      onDeployed(kind, receipt.data.contractAddress, receipt.data.blockNumber.toString());
+      onDeployed(
+        kind,
+        receipt.data.contractAddress,
+        receipt.data.blockNumber.toString(),
+        deploymentOwner ?? owner,
+      );
       setKind(null);
     }
-  }, [receipt.data?.contractAddress, receipt.data?.transactionHash, deploy.data, previousHash, kind, onDeployed]);
+  }, [receipt.data?.contractAddress, receipt.data?.transactionHash, deploy.data, previousHash, kind, deploymentOwner, owner, onDeployed]);
 
   const lockDaysNumber = Number(lockDays);
   const goalDaysNumber = Number(goalDays);
@@ -614,6 +625,7 @@ function DeployPanel({
     if (!canTransact || deploy.isPending || preparing || !publicClient) return;
     setPreviousHash(deploy.data);
     setKind(vaultKind);
+    setDeploymentOwner(owner);
     setPreparationError("");
     setPreparing(true);
     try {
@@ -976,19 +988,42 @@ export function App() {
   const amountValid = validAmount(amount);
   const amountValue = amountWei(amount);
 
-  const onDeployed = (kind: VaultKind, deployedAddress: `0x${string}`, startBlock: string) => {
-    const addAddress = (setList: Dispatch<SetStateAction<string[]>>) => {
-      setList((current) => current.includes(deployedAddress) ? current : [...current, deployedAddress]);
-    };
+  const onDeployed = (
+    kind: VaultKind,
+    deployedAddress: `0x${string}`,
+    startBlock: string,
+    deploymentOwner: `0x${string}`,
+  ) => {
+    const walletKey = deploymentOwner.toLowerCase();
+    const storageKind = kind === "OwoFlex" ? "flex" :
+      kind === "OwoLock" ? "lock" :
+        kind === "OwoGoal" ? "goal" : "save";
+    const addressKey = `owovest.${walletKey}.${storageKind}`;
+    const listKey = `${addressKey}.list`;
+    let savedAddresses: string[] = [];
+
     try {
-      const walletKey = address?.toLowerCase();
-      if (walletKey && /^\d{1,20}$/.test(startBlock)) {
+      savedAddresses = readSavedAddresses(listKey, addressKey, DEPLOYED[kind]);
+      savedAddresses = Array.from(new Set([...savedAddresses, deployedAddress]));
+      window.localStorage.setItem(addressKey, deployedAddress);
+      window.localStorage.setItem(listKey, JSON.stringify(savedAddresses));
+      if (/^\d{1,20}$/.test(startBlock)) {
         window.localStorage.setItem(
           `owovest.${walletKey}.${kind}.start.${deployedAddress.toLowerCase()}`,
           startBlock,
         );
       }
-    } catch { /* deployment metadata is a local convenience */ }
+    } catch { /* local persistence is optional */ }
+
+    // A deployment may finish after the user switches accounts. Persist it
+    // under the wallet that deployed it, but do not contaminate the new wallet's UI.
+    if (address?.toLowerCase() !== walletKey) return;
+
+    const addAddress = (setList: Dispatch<SetStateAction<string[]>>) => {
+      setList(savedAddresses.length
+        ? savedAddresses
+        : (current) => current.includes(deployedAddress) ? current : [...current, deployedAddress]);
+    };
     if (kind === "OwoFlex") { setFlexAddr(deployedAddress); addAddress(setFlexAddresses); }
     if (kind === "OwoLock") { setLockAddr(deployedAddress); addAddress(setLockAddresses); }
     if (kind === "OwoGoal") { setGoalAddr(deployedAddress); addAddress(setGoalAddresses); }

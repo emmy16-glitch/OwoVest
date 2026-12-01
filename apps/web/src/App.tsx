@@ -43,27 +43,6 @@ import "./styles.css";
 type VaultKind = "OwoFlex" | "OwoLock" | "OwoGoal" | "OwoSave";
 type Tab = "overview" | "savings" | "security" | "activity";
 
-const GOAL_STATE_ABI = [
-  { type: "function", name: "goalReached", stateMutability: "view", inputs: [], outputs: [{ name: "", type: "bool" }] },
-] as const;
-
-const SAVE_ADMIN_ABI = [
-  {
-    type: "function",
-    name: "cancelAndRefund",
-    stateMutability: "nonpayable",
-    inputs: [],
-    outputs: [],
-  },
-  {
-    type: "function",
-    name: "cancelled",
-    stateMutability: "view",
-    inputs: [],
-    outputs: [{ name: "", type: "bool" }],
-  },
-] as const;
-
 const REST_PROXY: Record<number, string | undefined> = Object.fromEntries(
   Object.keys(QORECHAIN_REST_ENDPOINTS).map((id) => [
     Number(id),
@@ -376,7 +355,7 @@ export function App() {
   });
   const goalReached = useReadContract({
     address: goalAddress,
-    abi: GOAL_STATE_ABI,
+    abi: goalAbi.abi,
     functionName: "goalReached",
     query: { enabled: canTransact && !!goalAddress, refetchInterval: 10_000 },
   });
@@ -448,7 +427,7 @@ export function App() {
   });
   const saveCancelled = useReadContract({
     address: saveAddress,
-    abi: SAVE_ADMIN_ABI,
+    abi: saveAbi.abi,
     functionName: "cancelled",
     query: { enabled: canTransact && !!saveAddress, refetchInterval: 10_000 },
   });

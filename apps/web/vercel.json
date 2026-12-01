@@ -1,0 +1,23 @@
+{
+  "buildCommand": "pnpm run build",
+  "installCommand": "pnpm install --frozen-lockfile",
+  "outputDirectory": "dist",
+  "rewrites": [
+    {
+      "destination": "https://api-testnet.qore.host",
+      "source": "/lcd-testnet"
+    },
+    {
+      "destination": "https://api-testnet.qore.host/:path*",
+      "source": "/lcd-testnet/:path*"
+    },
+    {
+      "destination": "https://api.qore.host",
+      "source": "/lcd-mainnet"
+    },
+    {
+      "destination": "https://api.qore.host/:path*",
+      "source": "/lcd-mainnet/:path*"
+    }
+  ]
+}

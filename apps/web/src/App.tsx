@@ -813,26 +813,13 @@ export function App() {
                 )}
               </div>
               <div className="welcome-card">
-                <span className="welcome-icon">✦</span>
-                <span className="eyebrow">A LITTLE PROGRESS ADDS UP</span>
-                <h3>{canTransact ? "Your goals deserve a plan." : "Start small. Stay consistent."}</h3>
-                <p>{canTransact ? "Choose a savings style that matches what you are working towards. Your wallet stays in your control." : wrongChain ? "Your wallet is connected. Switch to Diana testnet to unlock your personal workspace." : isConnected ? "Your wallet is connected. We're loading the vault addresses saved for this wallet." : "Give your plans a place to grow with savings tools designed around your goals and your control."}</p>
-                {canTransact ? (
-                  <a className="text-link" href={FAUCET} target="_blank" rel="noreferrer">Get test QOR from the faucet ↗</a>
-                ) : (
-                  <span className="public-note">{isConnected ? "Your wallet address remains your identity. No OwoVest password is needed." : "No account or password required. Browse first, connect when you need your personal workspace."}</span>
-                )}
-                <br /><br />
-                <button className="text-button" onClick={() => setActiveTab("savings")}>Explore savings <span>→</span></button>
+                <span className="eyebrow">WALLET-FIRST</span>
+                <h3>No OwoVest account.</h3>
+                <p>Connect QoreX to access your vaults. Your keys stay in your wallet.</p>
+                {canTransact && <a className="text-link" href={FAUCET} target="_blank" rel="noreferrer">Get test QOR ↗</a>}
+                {!canTransact && <span className="public-note">Browse products before connecting.</span>}
               </div>
             </section>
-
-            {canTransact && <section className="quick-actions" aria-label="Quick actions">
-              <button type="button" onClick={() => setActiveTab("savings")}><span className="quick-action-icon">＋</span><span><strong>Add savings</strong><small>Fund a vault</small></span></button>
-              <button type="button" onClick={() => setActiveTab("savings")}><span className="quick-action-icon">⌑</span><span><strong>Lock money</strong><small>Choose a term</small></span></button>
-              <button type="button" onClick={() => setActiveTab("savings")}><span className="quick-action-icon">◎</span><span><strong>Set a goal</strong><small>Save towards it</small></span></button>
-              <button type="button" onClick={() => setActiveTab("security")}><span className="quick-action-icon">✧</span><span><strong>Security</strong><small>Review protection</small></span></button>
-            </section>}
 
             {canTransact && (
               <section className="stats-grid" aria-label="Verified savings balances">

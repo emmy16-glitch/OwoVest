@@ -2,6 +2,7 @@
 
 interface ImportMetaEnv {
   readonly VITE_WALLETCONNECT_PROJECT_ID?: string;
+  readonly VITE_INDEXER_API_URL?: string;
 }
 
 interface ImportMeta {

@@ -12,7 +12,8 @@ OwoVest is an unaudited Diana testnet prototype. Use test QOR only. Do not depos
 | QoreX wallet | Hold keys and approve or reject transactions. | Be recovered by OwoVest. |
 | Vault contracts | Enforce ownership, accounting, pause and unlock rules on-chain. | Guarantee safety against undiscovered bugs or chain-level failures. |
 | Browser local storage | Remember vault addresses for each wallet in this browser. | Provide encrypted backup or cross-device sync. |
-| Activity reader | Read recent logs for selected verified vaults. | Provide complete wallet-wide history or a guaranteed archive. |\n| OwoSave keeper | Submit `executeCycle()` for operator-allowlisted schedules. | Change schedule terms, choose another destination or access user wallet keys. |
+| Activity reader | Read recent logs for selected verified vaults. | Provide complete wallet-wide history or a guaranteed archive. |
+| OwoSave keeper | Submit `executeCycle()` for operator-allowlisted schedules. | Change schedule terms, choose another destination or access user wallet keys. |
 | QoreSeal demo | Demonstrate a temporary seal/open operation. | Provide audited, persistent or production-grade private storage. |
 
 ## Current safeguards
@@ -25,7 +26,8 @@ OwoVest is an unaudited Diana testnet prototype. Use test QOR only. Do not depos
 - Pausing blocks deposits but does not block owner withdrawals from OwoFlex/OwoVault-derived products.
 - OwoSave fixes its destination and amount at construction, checks destination ownership and the shared vault accounting interface, and protects cycle execution and refunds against reentrancy.
 - The deployment script refuses to run unless the chain ID is 9800.
-- CI uses read-only repository permissions and checks that generated ABI/bytecode artifacts are committed.\n- The optional keeper defaults to dry-run, checks chain ID 9800, scans only an explicit address allowlist and verifies destination ownership before a live call. Its key is supplied only through the host's secret manager.
+- CI uses read-only repository permissions and checks that generated ABI/bytecode artifacts are committed.
+- The optional keeper defaults to dry-run, checks chain ID 9800, scans only an explicit address allowlist and verifies destination ownership before a live call. Its key is supplied only through the host's secret manager.
 
 ## Contract-specific behaviour
 
@@ -40,10 +42,13 @@ OwoVest is an unaudited Diana testnet prototype. Use test QOR only. Do not depos
 - The frontend's ownership and interface checks are not a substitute for reviewing deployed bytecode and source. A malicious contract could imitate public getter functions.
 - RPC availability, node indexing limits and provider behaviour can affect reads and activity history.
 - Activity is limited to selected verified vaults and the last 5,000 blocks.
-- Browser local storage can be cleared, modified or unavailable. Keep your own records of deployed addresses.\n- A compromised keeper key can spend the keeper wallet's gas balance and trigger due cycles for allowlisted schedules. It cannot change the immutable schedule destination or amount. A misconfigured allowlist can cause unintended schedules to be monitored.
+- Browser local storage can be cleared, modified or unavailable. Keep your own records of deployed addresses.
+- A compromised keeper key can spend the keeper wallet's gas balance and trigger due cycles for allowlisted schedules. It cannot change the immutable schedule destination or amount. A misconfigured allowlist can cause unintended schedules to be monitored.
 - The optional OwoSave keeper is not hosted or configured by default. In live mode its operator key pays gas. If the schedule is underfunded at the due time, the worker intentionally calls `executeCycle()` so the contract records the cycle as missed.
 - QoreSeal 0.1.0 is an experimental draft. Temporary keys are lost when the page session ends; do not enter confidential information.
 - The app does not provide fiat rails, account recovery, persistent encrypted notes, notifications, yield or production monitoring.
+
+See [OwoSave keeper operations](KEEPER.md) for the worker's configuration and live-mode requirements.
 
 ## Safe testing
 

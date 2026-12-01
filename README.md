@@ -17,14 +17,16 @@ only when they want to use personal vaults.
 | **OwoFlex** | Deposit test QOR and withdraw any time. Owner-only withdrawals; pause blocks both the normal deposit function and direct transfers. |
 | **OwoLock** | Fixed-term vault. Early withdrawal is rejected by the contract; owner withdrawals become available at maturity. |
 | **OwoGoals** | Target and deadline vault. Once the target is reached, it stays unlocked after partial withdrawals. If the target is missed, withdrawal unlocks at the deadline. Progress is capped at 100%. |
-| **OwoSave** | Prefunded recurring schedule to an owner-controlled OwoVest vault. Anyone may execute a due cycle; the contract fixes destination and amount. Underfunded cycles are recorded as missed. Owner can cancel and recover remaining prefunding. |
+| **OwoSave** | Prefunded recurring schedule to an owner-controlled OwoVest vault. The constructor checks destination contract code, owner and shared vault accounting interface. Anyone may execute a due cycle; the contract fixes destination and amount. Underfunded cycles are recorded as missed. Owner can cancel and recover remaining prefunding. |
 | **QoreSeal demo** | Browser-only ML-KEM-1024 seal/open demonstration using temporary in-memory keys. It is not persistent storage or production encryption. |
 | **Security view** | Wallet/network status, EVM authorization-window status, hybrid-signing explanation and explorer links. |
 
-The web app has a responsive dashboard, savings management view, activity
-placeholder, security view, wallet connection and local persistence for
-vault contract addresses. All transaction controls are disabled unless the
-connected wallet is on Diana testnet.
+The web app has a responsive dashboard, quick actions, privacy-mode balance
+masking, savings management view, activity placeholder, security view and
+QoreX wallet connection. Vault addresses are stored locally per connected
+wallet, so switching wallets does not mix their vault lists. Every deploy and
+write request explicitly targets Diana testnet, and transaction controls are
+disabled unless the connected wallet is on Diana testnet.
 
 ## Architecture
 

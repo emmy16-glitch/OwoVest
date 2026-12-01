@@ -11,11 +11,11 @@ import "../src/OwoSave.sol";
 /// Usage (throwaway test account only, funded from the faucet):
 ///   forge script script/Deploy.s.sol --rpc-url https://evm-testnet.qore.host \
 ///     --broadcast --private-key $DEPLOYER_PRIVATE_KEY
-/// The deployer becomes the owner of each vault. For the demo, the deployer
-/// should be the account Emmanuel controls in QoreX (or a throwaway whose
-/// addresses are recorded here and re-deployed by him from the app).
+/// The deployer becomes the owner of each vault. Use a throwaway testnet
+/// account funded only with test QOR; never use a production private key.
 contract Deploy is Script {
     function run() external {
+        require(block.chainid == 9800, "wrong chain: use Diana testnet");
         uint256 deployerKey = vm.envUint("DEPLOYER_PRIVATE_KEY");
         address deployer = vm.addr(deployerKey);
         vm.startBroadcast(deployerKey);

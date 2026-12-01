@@ -392,3 +392,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+
+/* Hide monetary figures together when the dashboard privacy toggle is active. */
+.balance-hidden .balance-number,
+.balance-hidden .balance-card-bottom strong,
+.balance-hidden .stat-card strong,
+.balance-hidden .product-card > strong,
+.balance-hidden .vault-balance strong {
+  filter: blur(7px);
+  user-select: none;
+}

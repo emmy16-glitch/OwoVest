@@ -58,7 +58,7 @@ function readSavedStartBlock(walletAddress: string | undefined, product: string,
   try {
     const key = `owovest.${walletAddress.toLowerCase()}.${product}.start.${vaultAddress.toLowerCase()}`;
     const value = window.localStorage.getItem(key);
-    return value && /^\\d{1,20}$/.test(value) ? value : "0";
+    return value && /^\d{1,20}$/.test(value) ? value : "0";
   } catch {
     return "0";
   }
@@ -962,7 +962,7 @@ export function App() {
     };
     try {
       const walletKey = address?.toLowerCase();
-      if (walletKey && /^\\d{1,20}$/.test(startBlock)) {
+      if (walletKey && /^\d{1,20}$/.test(startBlock)) {
         window.localStorage.setItem(
           `owovest.${walletKey}.${kind}.start.${deployedAddress.toLowerCase()}`,
           startBlock,

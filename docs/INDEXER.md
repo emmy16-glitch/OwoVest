@@ -31,7 +31,8 @@ Copy `.env.indexer.example` to a private environment file for local work. Never 
 
 | Variable | Required | Default | Purpose |
 |---|---:|---|---|
-| `DATABASE_URL` | Yes | — | Runtime connection string; use the restricted read/write role. |\n| `MIGRATION_DATABASE_URL` | No | `DATABASE_URL` | Separate owner connection used only for schema migration. |
+| `DATABASE_URL` | Yes | — | Runtime connection string; use the restricted read/write role. |
+| `MIGRATION_DATABASE_URL` | No | `DATABASE_URL` | Separate owner connection used only for schema migration. |
 | `QORE_RPC_URL` | No | `https://evm-testnet.qore.host` | Diana EVM RPC endpoint. |
 | `PORT` | No | `8787` | HTTP API port. |
 | `INDEXER_ALLOWED_ORIGINS` | No | `http://localhost:5173` | Comma-separated exact browser origins allowed by CORS. |

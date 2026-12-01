@@ -33,10 +33,11 @@ import saveAbi from "./abi/OwoSave.json";
 import "./styles.css";
 
 type VaultKind = "OwoFlex" | "OwoLock" | "OwoGoal" | "OwoSave";
-type Tab = "overview" | "savings" | "security" | "activity";
+type Tab = "overview" | "savings" | "security" | "activity" | "demo";
 
 const WalletControls = lazy(() => import("./WalletControls"));
 const QoreSealDemo = lazy(() => import("./QoreSealDemo"));
+import DemoExperience from "./DemoExperience";
 
 const REST_PROXY: Record<number, string | undefined> = Object.fromEntries(
   Object.keys(QORECHAIN_REST_ENDPOINTS).map((id) => [
@@ -1083,6 +1084,7 @@ export function App() {
         </a>
         <nav className="desktop-nav" aria-label="Main navigation">
           <button aria-current={activeTab === "overview" ? "page" : undefined} className={activeTab === "overview" ? "nav-link active" : "nav-link"} onClick={() => setActiveTab("overview")}>Overview</button>
+          <button aria-current={activeTab === "demo" ? "page" : undefined} className={activeTab === "demo" ? "nav-link demo-nav-link active" : "nav-link demo-nav-link"} onClick={() => setActiveTab("demo")}>Try demo</button>
           <button aria-current={activeTab === "savings" ? "page" : undefined} className={activeTab === "savings" ? "nav-link active" : "nav-link"} onClick={() => setActiveTab("savings")}>My savings</button>
           <button aria-current={activeTab === "activity" ? "page" : undefined} className={activeTab === "activity" ? "nav-link active" : "nav-link"} onClick={() => setActiveTab("activity")}>Activity</button>
           <button aria-current={activeTab === "security" ? "page" : undefined} className={activeTab === "security" ? "nav-link active" : "nav-link"} onClick={() => setActiveTab("security")}>Security</button>
@@ -1096,7 +1098,7 @@ export function App() {
       </header>
 
       <main className="page-container">
-        {wrongChain && (
+        {wrongChain && activeTab !== "demo" && (
           <div className="network-alert">
             <div><strong>Wrong network selected</strong><span>OwoVest is currently restricted to QoreChain Diana testnet (chain ID 9800).</span></div>
             <button className="button button-primary" onClick={() => switchChain.switchChain({ chainId: DIANA_CHAIN_ID })} disabled={switchChain.isPending}>
@@ -1104,6 +1106,8 @@ export function App() {
             </button>
           </div>
         )}
+
+        {activeTab === "demo" && <DemoExperience />}
 
         {activeTab === "overview" && (
           <>
@@ -1154,6 +1158,7 @@ export function App() {
                 <p>QoreX holds your keys. Review and approve each transaction in your wallet.</p>
                 {canTransact && <a className="text-link" href={FAUCET} target="_blank" rel="noreferrer">Get test QOR ↗</a>}
                 {!canTransact && <div className="trust-points"><span><i>✓</i> You keep your keys</span><span><i>✓</i> Approve actions in QoreX</span><span><i>✓</i> No OwoVest password</span></div>}
+                <button className="button button-secondary demo-entry-button" type="button" onClick={() => setActiveTab("demo")}>Try the interactive demo <span>→</span></button>
               </div>
             </section>
 
@@ -1343,7 +1348,7 @@ export function App() {
           </>
         )}
 
-        {activeTab !== "security" && canTransact && activeTab !== "activity" && (
+        {activeTab !== "security" && activeTab !== "demo" && canTransact && activeTab !== "activity" && (
           <div className="bottom-security-note">
             <span>Network status: Diana testnet · Block {block?.toString() ?? "—"}</span>
             <span>Amounts shown are test QOR, not real currency.</span>
@@ -1353,6 +1358,7 @@ export function App() {
 
       <nav className="mobile-nav" aria-label="Mobile navigation">
         <button aria-current={activeTab === "overview" ? "page" : undefined} className={activeTab === "overview" ? "active" : ""} onClick={() => setActiveTab("overview")}><span>⌂</span>Home</button>
+        <button aria-current={activeTab === "demo" ? "page" : undefined} className={activeTab === "demo" ? "active" : ""} onClick={() => setActiveTab("demo")}><span>▶</span>Demo</button>
         <button aria-current={activeTab === "savings" ? "page" : undefined} className={activeTab === "savings" ? "active" : ""} onClick={() => setActiveTab("savings")}><span>◫</span>Savings</button>
         <button aria-current={activeTab === "activity" ? "page" : undefined} className={activeTab === "activity" ? "active" : ""} onClick={() => setActiveTab("activity")}><span>↗</span>Activity</button>
         <button aria-current={activeTab === "security" ? "page" : undefined} className={activeTab === "security" ? "active" : ""} onClick={() => setActiveTab("security")}><span>⌑</span>Security</button>

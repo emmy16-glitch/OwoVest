@@ -111,7 +111,7 @@ function WindowStatus({ address, chainId }: { address: `0x${string}`; chainId: n
   if (isLoading) return <p className="muted">Checking EVM authorization window…</p>;
   if (error) return <p className="status-error">Could not read authorization status: {error.message}</p>;
   if (!data?.found) {
-    return <p className="status-warning">No EVM authorization window is open. Open one through QoreX native activity before sending EVM transactions.</p>;
+    return <p className="status-warning">No EVM authorization window is currently open. QoreX may ask you to open one when you approve an EVM transaction.</p>;
   }
 
   return (

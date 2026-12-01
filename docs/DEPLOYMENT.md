@@ -1,61 +1,104 @@
-# OwoVest — Deployment (Diana testnet)
+# OwoVest — Deployment and acceptance checks
 
-Chain: `qorechain-diana`, EVM chain ID **9800**.
-RPC: `https://evm-testnet.qore.host` · REST: `https://api-testnet.qore.host` ·
-Explorer: `https://explore.qore.network` (Testnet) ·
-Faucet: `https://dashboard.qorechain.io/faucet` (100 test QOR / 24h, sign-in required).
+## Network
 
-Registered QoreX testnet address: `qor1kdh379up2vxk6nngtgv2hn0qt6kfqf5ggrhm6l`
-(verified on chain at build time: account exists, ML-DSA-87 key registered,
-~99.87 QOR + fest tokens — faucet already claimed).
+- Chain: `qorechain-diana`
+- EVM chain ID: **9800**
+- RPC: `https://evm-testnet.qore.host`
+- REST: `https://api-testnet.qore.host`
+- Explorer: `https://explore.qore.network` (select Testnet)
+- Faucet: `https://dashboard.qorechain.io/faucet`
 
-## Option A — deploy from the web app (recommended for the demo)
+OwoVest is a testnet prototype. Use only test QOR and a wallet you control.
+Never paste a recovery phrase or private key into the application.
 
-1. `cd apps/web && pnpm install && pnpm run dev`
-2. In QoreX (phone app): Settings → **Use testnet (developers)**. The badge
-   must say TESTNET / `qorechain-diana`.
-3. Claim test QOR at the faucet if the wallet is empty.
-4. Open the app, connect QoreX, scroll to **Deploy your own vaults**.
-   Each deploy is an EVM transaction from your wallet, admitted through your
-   bounded EVM authorisation window. You become the owner of each vault.
-5. Paste each deployed address into its section (Flex / Lock / Goal / Save).
-   The addresses are also shown on the Security dashboard.
+## 1. Build and test contracts
 
-## Option B — deploy with Foundry (throwaway test account only)
+Install Foundry, then run:
 
 ```bash
 cd contracts
-# Fund a FRESH throwaway account from the faucet first (100 QOR is plenty;
-# the first native tx registers the ML-DSA-87 key, ~0.09 QOR).
-DEPLOYER_PRIVATE_KEY=0x... forge script script/Deploy.s.sol:Deploy \
-  --rpc-url https://evm-testnet.qore.host --broadcast
+forge install foundry-rs/forge-std --no-git
+forge test -vv
+forge build
+cd ..
+node scripts/sync-contract-artifacts.mjs
 ```
 
-Record the four addresses in `apps/web/src/config.ts` (`DEPLOYED`) and in
-the submission. **Never use a real wallet, real funds, or commit a key.**
+The artifact sync step is important: it refreshes both the ABI and deployable
+bytecode consumed by the web app. The GitHub Actions workflow performs these
+steps and refreshes the checked-in artifacts on feature-branch pushes.
 
-The deploy script was proven end-to-end on a local Anvil chain
-(all 4 contracts deployed successfully).
+## 2. Run the web app
 
-## After deployment — acceptance checks (blueprint §17)
+```bash
+cd apps/web
+pnpm install
+pnpm run build
+pnpm run dev
+```
 
-- OwoFlex: deposit test QOR, withdraw it. Balance updates on chain.
-- OwoLock: deposit, try to withdraw before maturity → contract reverts
-  (`TooEarly`). After maturity the same withdrawal succeeds.
-- OwoGoals: deposit, watch progress % rise; withdraw is rejected until the
-  target is reached or the deadline passes.
-- OwoSave: prefund, call `executeCycle` before it is due → reverts
-  (`NotDue`). When due it moves exactly one cycle to the destination, once.
-  Pause the schedule → the next cycle reverts (`IsPaused`).
-- Hybrid proof: send a native QOR transfer from QoreX and find the
-  `pqc_hybrid_verify` event (status `verified`) in the explorer / REST.
-- QoreSeal demo: encrypt a goal note in the app, decrypt it as recipient.
-  (Demo keys only, QoreSeal 0.1.0 draft — see README.)
+In QoreX, enable **Use testnet (developers)** and confirm that the wallet is
+on `qorechain-diana`. Claim test QOR from the faucet if needed. Connect the
+wallet to OwoVest.
 
-## Current deployment status (2026-12-01)
+The application disables deployment and vault transactions unless the
+connected wallet is on chain ID 9800.
 
-- Contracts: **tested locally (13/13 Foundry tests pass) and deploy-proven
-  on Anvil. Not yet deployed to Diana** — deployment needs a funded wallet
-  approval from Emmanuel in QoreX (Option A above). No contract addresses
-  on Diana yet; `apps/web/src/config.ts` `DEPLOYED` is empty by design.
-- Web app: builds clean (`pnpm run build` passes typecheck + Vite build).
+## 3. Create vaults from the app
+
+1. Open **My savings**.
+2. Deploy OwoFlex, OwoLock and OwoGoals from the connected wallet.
+3. OwoSave requires a destination vault deployed by the same wallet. Deploy
+   OwoFlex first, then create OwoSave using that Flex address.
+4. New contract addresses are automatically added to the browser's local
+   OwoVest dashboard. They are not uploaded to a server.
+5. Verify every deployment in the QoreChain explorer.
+
+Each vault has an immutable owner set to the wallet that deployed it.
+
+## 4. Acceptance checks
+
+- **OwoFlex:** deposit, verify principal, withdraw. Pause the vault and verify
+  that both the deposit function and direct transfers are rejected. Verify
+  that owner withdrawals remain possible while paused.
+- **OwoLock:** deposit, attempt an early withdrawal and verify the contract
+  rejects it with `TooEarly`. After maturity, verify withdrawal succeeds.
+- **OwoGoals:** deposit toward the target, verify progress. Reach the target,
+  withdraw part of the balance, then verify the remaining balance is still
+  withdrawable. Also verify a goal that misses its target becomes withdrawable
+  after its deadline.
+- **OwoSave:** prefund, attempt execution before the due time and verify
+  `NotDue`. At the due time, execute one cycle and verify the destination
+  vault balance increases once. Pause and resume the schedule. Test an
+  underfunded cycle and verify it is recorded as missed. Cancel a schedule and
+  verify all remaining prefunding is returned to its owner.
+- **OwoSave destination protection:** verify creation is rejected for an EOA
+  or a vault owned by another wallet.
+- **Hybrid proof:** make a native QOR transfer from QoreX and inspect the
+  `pqc_hybrid_verify` event with `verified` status in the explorer/REST.
+- **QoreSeal:** perform the browser-only seal/open round trip with demo text.
+  Do not enter sensitive content.
+
+## 5. Production hosting
+
+For Vercel, the root `vercel.json` contains same-origin rewrites for the
+QoreChain REST endpoints used by the authorization status component. For a
+different host, configure equivalent proxy routes:
+
+- `/lcd-testnet/*` → `https://api-testnet.qore.host/*`
+- `/lcd-mainnet/*` → `https://api.qore.host/*`
+
+The application is still configured as testnet-only for financial actions.
+A production domain does not make these contracts production-ready.
+
+## 6. Current status
+
+- Contract changes are on the feature branch and must pass the GitHub Actions
+  Foundry test/build job before they are considered verified.
+- The frontend must pass TypeScript and Vite production builds.
+- No contracts are deployed to Diana by this repository change. Deployment
+  still requires an explicit wallet transaction from the user.
+- No real-fund deployment is permitted. An independent smart-contract audit,
+  a production threat model, operational monitoring and any applicable
+  regulatory work are required before a real-money product.

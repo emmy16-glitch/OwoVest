@@ -148,8 +148,11 @@ async function checkConnectedWallet(browser, createQorexMock) {
 
   // Exercise the actual RainbowKit disconnect action rather than mutating the mock provider.
   await page.getByTestId("rk-account-button").click();
-  await page.getByRole("button", { name: "Disconnect", exact: true }).last().click();
-  console.log("Wallet header after disconnect:", await page.locator(".topbar-actions").innerText());
+  // RainbowKit's disconnect button is icon-only: its "Disconnect" label lives
+  // in the svg <title>, so it has no "Disconnect" accessible name and a
+  // getByRole(name: "Disconnect") lookup never matches. Target its stable
+  // testid instead, as with rk-account-button above.
+  await page.getByTestId("rk-disconnect-button").click();
   await page.getByRole("button", { name: "Connect QoreX", exact: true }).waitFor({ timeout: 10_000 });
   await context.close();
 }
@@ -168,8 +171,13 @@ async function checkRejectedConnection(browser, createQorexMock) {
   await page.evaluate(() => window.__qorexMock.rejectNext());
   await page.getByText("QoreX", { exact: true }).last().click();
 
+  // A rejected connection leaves RainbowKit's modal open (it returns to the
+  // wallet list); close it before navigating, otherwise the overlay blocks
+  // the click. The wallet must still be disconnected afterwards.
+  await page.keyboard.press("Escape");
+  await page.locator('[data-rk][role="dialog"]').waitFor({ state: "hidden", timeout: 10_000 });
   await page.locator(".desktop-nav").getByRole("button", { name: "Security" }).click();
-  await page.getByText("Not connected", { exact: true }).waitFor({ timeout: 10_000 });
+  await page.locator(".detail-row", { hasText: "Connected wallet" }).getByText("Not connected", { exact: true }).waitFor({ timeout: 10_000 });
   await context.close();
 }
 

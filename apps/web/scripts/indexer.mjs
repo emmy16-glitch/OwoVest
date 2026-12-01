@@ -77,6 +77,7 @@ const migrationSql = process.env.MIGRATION_DATABASE_URL
       prepare: false,
     })
   : null;
+let migrationConnectionClosed = false;
 
 const chain = defineChain({
   id: INDEXER_CHAIN_ID,
@@ -757,7 +758,10 @@ process.on("SIGTERM", () => void shutdown("SIGTERM"));
 
 async function main() {
   await runMigrations();
-  if (migrationSql) await migrationSql.end({ timeout: 5 });
+  if (migrationSql) {
+    await migrationSql.end({ timeout: 5 });
+    migrationConnectionClosed = true;
+  }
   const chainId = await client.getChainId();
   if (chainId !== INDEXER_CHAIN_ID) {
     throw new Error(`Wrong RPC network: expected ${INDEXER_CHAIN_ID}, received ${chainId}`);
@@ -787,7 +791,7 @@ main().catch(async (error) => {
   log("error", "indexer_start_failed", {
     message: error instanceof Error ? error.message : String(error),
   });
-  if (migrationSql !== sql) await migrationSql.end({ timeout: 5 });
+  if (migrationSql && !migrationConnectionClosed) await migrationSql.end({ timeout: 5 });
   await sql.end({ timeout: 5 });
   process.exitCode = 1;
 });

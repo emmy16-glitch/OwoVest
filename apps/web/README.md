@@ -24,6 +24,7 @@ pnpm run keeper:test
 pnpm run keeper
 pnpm run indexer:test
 pnpm run indexer
+pnpm run e2e:smoke
 pnpm run dev
 pnpm run preview
 ```
@@ -35,3 +36,27 @@ Chain and explorer settings are in `src/config.ts`; wallet connectors are in `sr
 The Vite dev/preview server proxies QoreChain REST requests. Production hosting must provide the equivalent rewrites; the repository root includes a Vercel configuration.
 
 See the root [README](../../README.md) and [deployment guide](../../docs/DEPLOYMENT.md) for full setup and limitations.
+
+
+## Browser smoke tests
+
+GitHub Actions installs Playwright and Chromium in the temporary runner environment, builds the production site, starts Vite preview, and runs `scripts/e2e-smoke.cjs`. The smoke suite covers desktop and mobile navigation, the disconnected-wallet savings/activity screens, lazy loading of the QoreX connection control, the security screen, and mobile horizontal overflow. It stubs Diana RPC reads and never signs or broadcasts a transaction.
+
+For a local run, install the same temporary Playwright version and expose it to Node:
+
+```bash
+npm install --prefix /tmp/owovest-playwright --no-save playwright@1.56.1
+/tmp/owovest-playwright/node_modules/.bin/playwright install chromium
+cd apps/web
+pnpm run build
+pnpm run preview -- --host 127.0.0.1 --port 4173
+```
+
+In another terminal:
+
+```bash
+cd apps/web
+NODE_PATH=/tmp/owovest-playwright/node_modules OWOVEST_BASE_URL=http://127.0.0.1:4173 pnpm run e2e:smoke
+```
+
+The browser suite is a UI smoke test, not a substitute for QoreX wallet approval or on-chain acceptance testing. Use the dedicated testnet checklist in [Deployment](../../docs/DEPLOYMENT.md) for contract transactions.

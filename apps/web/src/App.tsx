@@ -561,10 +561,10 @@ export function App() {
 
   // Only count balances after the connected wallet's ownership and vault
   // interface have both been verified. Never aggregate untrusted addresses.
-  const flexVerifiedBalance = ownsFlex && typeof flexBal.data === "bigint" ? flexBal.data : 0n;
-  const lockVerifiedBalance = ownsLock && typeof lockBal.data === "bigint" ? lockBal.data : 0n;
-  const goalVerifiedBalance = ownsGoal && typeof goalBal.data === "bigint" ? goalBal.data : 0n;
-  const saveVerifiedBalance = ownsSave && typeof saveBal.data === "bigint" ? saveBal.data : 0n;
+  const flexVerifiedBalance = canUseFlex && typeof flexBal.data === "bigint" ? flexBal.data : 0n;
+  const lockVerifiedBalance = canUseLock && typeof lockBal.data === "bigint" ? lockBal.data : 0n;
+  const goalVerifiedBalance = canUseGoal && typeof goalBal.data === "bigint" ? goalBal.data : 0n;
+  const saveVerifiedBalance = canUseSave && typeof saveBal.data === "bigint" ? saveBal.data : 0n;
   const totalVaultFunds =
     flexVerifiedBalance + lockVerifiedBalance + goalVerifiedBalance + saveVerifiedBalance;
 
@@ -684,19 +684,19 @@ export function App() {
             <section className="product-grid">
               <button className="product-card" onClick={() => setActiveTab("savings")}>
                 <span className="product-icon icon-flex">↗</span><span className="product-tag">Flexible</span>
-                <h3>OwoFlex</h3><p>Keep money accessible and withdraw whenever you need it.</p><strong>{canUseFlex ? `${formatQor(flexBal.data)} QOR` : canTransact ? "Add verified vault" : "Explore with QoreX"}</strong><span className="card-arrow">→</span>
+                <h3>OwoFlex</h3><p>Keep money accessible and withdraw whenever you need it.</p><strong>{canUseFlex ? `${formatQor(flexBal.data)} QOR` : canTransact ? "Add verified vault" : "Explore product"}</strong><span className="card-arrow">→</span>
               </button>
               <button className="product-card" onClick={() => setActiveTab("savings")}>
                 <span className="product-icon icon-lock">⌑</span><span className="product-tag">Fixed term</span>
-                <h3>OwoLock</h3><p>Set a period and leave your savings untouched until maturity.</p><strong>{canUseLock ? `${formatQor(lockBal.data)} QOR` : canTransact ? "Add verified vault" : "Explore with QoreX"}</strong><span className="card-arrow">→</span>
+                <h3>OwoLock</h3><p>Set a period and leave your savings untouched until maturity.</p><strong>{canUseLock ? `${formatQor(lockBal.data)} QOR` : canTransact ? "Add verified vault" : "Explore product"}</strong><span className="card-arrow">→</span>
               </button>
               <button className="product-card" onClick={() => setActiveTab("savings")}>
                 <span className="product-icon icon-goal">◎</span><span className="product-tag">Target based</span>
-                <h3>OwoGoals</h3><p>Give a personal target an amount, a deadline and a clear progress bar.</p><strong>{canUseGoal && typeof goalProg.data === "bigint" ? `${(Number(goalProg.data) / 100).toFixed(1)}% complete` : "Explore with QoreX"}</strong><span className="card-arrow">→</span>
+                <h3>OwoGoals</h3><p>Give a personal target an amount, a deadline and a clear progress bar.</p><strong>{canUseGoal && typeof goalProg.data === "bigint" ? `${(Number(goalProg.data) / 100).toFixed(1)}% complete` : "Explore product"}</strong><span className="card-arrow">→</span>
               </button>
               <button className="product-card" onClick={() => setActiveTab("savings")}>
                 <span className="product-icon icon-save">↻</span><span className="product-tag">Recurring</span>
-                <h3>OwoSave</h3><p>Prefund a schedule that moves a set amount into your own vault.</p><strong>{canUseSave ? `${formatQor(saveBal.data)} QOR prefunded` : "Explore with QoreX"}</strong><span className="card-arrow">→</span>
+                <h3>OwoSave</h3><p>Prefund a schedule that moves a set amount into your own vault.</p><strong>{canUseSave ? `${formatQor(saveBal.data)} QOR prefunded` : "Explore product"}</strong><span className="card-arrow">→</span>
               </button>
             </section>
 

@@ -100,7 +100,7 @@ pnpm run dev
 
 Open the local Vite URL printed in the terminal. In QoreX, enable testnet support and select Diana. Claim test QOR from the faucet if you need gas.
 
-The app uses the QoreX EIP-6963 connector. No WalletConnect connector is configured; `VITE_WALLETCONNECT_PROJECT_ID` is a placeholder required by RainbowKit's connector helper.
+The app uses the QoreX EIP-6963 connector. No environment variables are required.
 
 ## Deployment
 

@@ -1,4 +1,3 @@
-import { ConnectButton } from "@rainbow-me/rainbowkit";
 import {
   QORECHAIN_REST_ENDPOINTS,
   qorechainTestnet,
@@ -25,7 +24,7 @@ import {
   useSwitchChain,
   usePublicClient,
 } from "wagmi";
-import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
+import { lazy, Suspense, useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import {
   DEPLOYED,
   DIANA_CHAIN_ID,
@@ -43,6 +42,8 @@ import "./styles.css";
 
 type VaultKind = "OwoFlex" | "OwoLock" | "OwoGoal" | "OwoSave";
 type Tab = "overview" | "savings" | "security" | "activity";
+
+const WalletControls = lazy(() => import("./WalletControls"));
 
 const REST_PROXY: Record<number, string | undefined> = Object.fromEntries(
   Object.keys(QORECHAIN_REST_ENDPOINTS).map((id) => [
@@ -132,6 +133,25 @@ function WindowStatus({ address, chainId }: { address: `0x${string}`; chainId: n
         </small>
       </span>
     </div>
+  );
+}
+
+function WalletEntry({
+  open,
+  connected,
+  onOpen,
+}: {
+  open: boolean;
+  connected: boolean;
+  onOpen: () => void;
+}) {
+  if (!open && !connected) {
+    return <button className="button button-primary wallet-connect-button" onClick={onOpen}>Connect QoreX</button>;
+  }
+  return (
+    <Suspense fallback={<button className="button button-primary wallet-connect-button" disabled>Loading wallet…</button>}>
+      <WalletControls />
+    </Suspense>
   );
 }
 
@@ -459,6 +479,7 @@ export function App() {
 
   const [activeTab, setActiveTab] = useState<Tab>("overview");
   const [balanceVisible, setBalanceVisible] = useState(true);
+  const [walletControlsOpen, setWalletControlsOpen] = useState(false);
 
   const [flexAddr, setFlexAddr] = useState(() => readSavedAddress(address ? `owovest.${address.toLowerCase()}.flex` : "owovest.flex", DEPLOYED.OwoFlex));
   const [lockAddr, setLockAddr] = useState(() => readSavedAddress(address ? `owovest.${address.toLowerCase()}.lock` : "owovest.lock", DEPLOYED.OwoLock));
@@ -774,7 +795,7 @@ export function App() {
           <span className={wrongChain ? "network-indicator network-indicator-warning" : "network-indicator"}>
             <i /> {wrongChain ? "Wrong network" : isConnected ? "Diana testnet" : "Testnet preview"}
           </span>
-          <ConnectButton />
+          <WalletEntry open={walletControlsOpen} connected={isConnected} onOpen={() => setWalletControlsOpen(true)} />
         </div>
       </header>
 
@@ -826,7 +847,7 @@ export function App() {
                     <p>{wrongChain ? "Switch networks to open your savings workspace." : isConnected ? "Your saved vaults are being loaded." : "No OwoVest account or password is needed. Connect QoreX when you are ready."}</p>
                     <div className="public-balance-actions">
                       <button className="button button-primary" onClick={() => setActiveTab("savings")}>Explore savings</button>
-                      {!isConnected ? <ConnectButton /> : wrongChain ? <button className="button button-primary" onClick={() => switchChain.switchChain({ chainId: DIANA_CHAIN_ID })} disabled={switchChain.isPending}>{switchChain.isPending ? "Switching…" : "Switch to Diana"}</button> : <span className="loading-pulse">Loading your workspace…</span>}
+                      {!isConnected ? <WalletEntry open={walletControlsOpen} connected={isConnected} onOpen={() => setWalletControlsOpen(true)} /> : wrongChain ? <button className="button button-primary" onClick={() => switchChain.switchChain({ chainId: DIANA_CHAIN_ID })} disabled={switchChain.isPending}>{switchChain.isPending ? "Switching…" : "Switch to Diana"}</button> : <span className="loading-pulse">Loading your workspace…</span>}
                     </div>
                   </div>
                 )}
@@ -879,7 +900,7 @@ export function App() {
               <div><span className="eyebrow">YOUR SAVINGS</span><h1>Manage your vaults.</h1><p>Balances and actions are read from the connected wallet on Diana testnet.</p></div>
               <span className="testnet-label"><i /> Testnet only</span>
             </section>
-            {!isConnected && <div className="connect-banner"><div><strong>Connect your QoreX wallet</strong><span>Your personal balances and savings actions appear after you connect on Diana testnet.</span></div><ConnectButton /></div>}
+            {!isConnected && <div className="connect-banner"><div><strong>Connect your QoreX wallet</strong><span>Your personal balances and savings actions appear after you connect on Diana testnet.</span></div><WalletEntry open={walletControlsOpen} connected={isConnected} onOpen={() => setWalletControlsOpen(true)} /></div>}
             {isConnected && isDiana && !walletStorageReady && <div className="connect-banner"><div><strong>Preparing your wallet workspace</strong><span>Loading the vault addresses saved for this connected wallet.</span></div><span className="loading-pulse">Please wait…</span></div>}
             {canTransact && (
               <>
@@ -1005,7 +1026,7 @@ export function App() {
         {activeTab === "activity" && (
           <>
             <section className="welcome-row"><div><span className="eyebrow">TRANSACTION HISTORY</span><h1>Activity</h1><p>Recent events from your verified savings vaults.</p></div></section>
-            {!isConnected && <div className="connect-banner"><div><strong>Connect QoreX</strong><span>Connect your wallet to view its vault activity.</span></div><ConnectButton /></div>}
+            {!isConnected && <div className="connect-banner"><div><strong>Connect QoreX</strong><span>Connect your wallet to view its vault activity.</span></div><WalletEntry open={walletControlsOpen} connected={isConnected} onOpen={() => setWalletControlsOpen(true)} /></div>}
             {wrongChain && <div className="network-alert"><div><strong>Switch to Diana testnet</strong><span>Activity is available on the OwoVest test network.</span></div><button className="button button-primary" onClick={() => switchChain.switchChain({ chainId: DIANA_CHAIN_ID })} disabled={switchChain.isPending}>Switch network</button></div>}
             {isConnected && isDiana && !walletStorageReady && <section className="panel"><p className="muted">Loading your wallet workspace…</p></section>}
             {canTransact && <ActivityFeed vaults={[

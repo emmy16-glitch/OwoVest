@@ -73,3 +73,24 @@ jobs:
       - name: Typecheck and build web app
         working-directory: apps/web
         run: pnpm run build
+
+      - name: Install Chromium for browser smoke tests
+        run: |
+          npm install --prefix "$RUNNER_TEMP/owovest-playwright" --no-save playwright@1.56.1
+          "$RUNNER_TEMP/owovest-playwright/node_modules/.bin/playwright" install --with-deps chromium
+
+      - name: Run desktop and mobile browser smoke tests
+        working-directory: apps/web
+        env:
+          NODE_PATH: ${{ runner.temp }}/owovest-playwright/node_modules
+          OWOVEST_BASE_URL: http://127.0.0.1:4173
+        run: |
+          pnpm run preview -- --host 127.0.0.1 --port 4173 > "$RUNNER_TEMP/owovest-preview.log" 2>&1 &
+          preview_pid=$!
+          trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent "$OWOVEST_BASE_URL" >/dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail --silent "$OWOVEST_BASE_URL" >/dev/null
+          pnpm run e2e:smoke

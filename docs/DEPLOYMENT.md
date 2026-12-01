@@ -56,7 +56,7 @@ export DEPLOYER_PRIVATE_KEY
 printf '\n'
 forge script script/Deploy.s.sol \
   --rpc-url https://evm-testnet.qore.host \
-  --broadcast --private-key "$DEPLOYER_PRIVATE_KEY"
+  --broadcast
 unset DEPLOYER_PRIVATE_KEY
 ```
 

@@ -31,6 +31,9 @@ QoreChain Diana
 - `apps/web/src/wagmi.ts` configures QoreX and injected-wallet connectors, with Diana testnet listed first.
 - `apps/web/src/config.ts` contains the chain ID, explorer, faucet and optional predeployed addresses. Product addresses are blank by default.
 - `apps/web/src/App.tsx` contains the overview, savings, activity and security screens, wallet-scoped address storage, contract reads, writes and deployment UI.
+- `apps/web/src/wagmi.ts` builds the QoreX EIP-6963 connector directly. RainbowKit's connection UI is loaded only when the user asks to connect or when an existing wallet is connected.
+- `apps/web/src/WalletControls.tsx` contains the lazy-loaded RainbowKit provider and QoreX connect control.
+- `apps/web/src/QoreSealDemo.tsx` contains the lazy-loaded, temporary private-note demo; it is not part of the initial page bundle.
 - `apps/web/src/abi/` contains generated contract ABIs and deployment bytecode. Regenerate these files from Foundry artifacts; do not edit bytecode by hand.
 
 ## Wallet identity and local state

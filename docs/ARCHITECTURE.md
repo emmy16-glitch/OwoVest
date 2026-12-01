@@ -1,0 +1,82 @@
+# Architecture
+
+## Overview
+
+OwoVest is a browser-based, non-custodial savings interface for QoreChain Diana testnet. The browser talks to QoreChain through the QoreX wallet and the configured EVM RPC. There is no OwoVest application server or database.
+
+```text
+Browser
+  React / TypeScript / Vite
+      |
+      +-- wagmi / viem / RainbowKit
+      |       |
+      |       +-- QoreX wallet
+      |       +-- QoreChain Diana EVM RPC
+      |
+      +-- QoreChain REST proxy
+      |       +-- EVM authorization-window status
+      |
+      +-- QoreSeal demo (temporary browser memory)
+      
+QoreChain Diana
+  OwoFlex
+  OwoLock
+  OwoGoals
+  OwoSave
+```
+
+## Frontend
+
+- `apps/web/src/main.tsx` mounts React, wagmi, TanStack Query and RainbowKit.
+- `apps/web/src/wagmi.ts` configures QoreX and injected-wallet connectors, with Diana testnet listed first.
+- `apps/web/src/config.ts` contains the chain ID, explorer, faucet and optional predeployed addresses. Product addresses are blank by default.
+- `apps/web/src/App.tsx` contains the overview, savings, activity and security screens, wallet-scoped address storage, contract reads, writes and deployment UI.
+- `apps/web/src/abi/` contains generated contract ABIs and deployment bytecode. Regenerate these files from Foundry artifacts; do not edit bytecode by hand.
+
+## Wallet identity and local state
+
+The connected wallet address is the user's identity. There is no separate OwoVest registration or password.
+
+Vault addresses are stored in browser local storage under keys scoped to the lower-case wallet address. The app stores a selected address and a list of saved addresses for each product type. A different connected wallet loads a different address list.
+
+Local storage is a convenience, not a source of truth. The app reads the contract's `owner()` and product-specific state before displaying a vault as verified or enabling writes. Clearing local storage does not delete deployed contracts or funds; it only removes the browser's saved address list.
+
+## Contract model
+
+`OwoVault` provides immutable ownership, principal accounting, pause controls, deposit/withdraw events and withdrawal reentrancy protection.
+
+| Contract | Purpose | Important rules |
+|---|---|---|
+| OwoFlex | Liquid savings | Owner can withdraw at any time. |
+| OwoLock | Fixed-term savings | Owner can withdraw only after maturity. |
+| OwoGoals | Target savings | First target completion permanently unlocks the vault; otherwise deadline unlocks it. |
+| OwoSave | Recurring schedule | Holds prefunding and transfers a fixed amount to a fixed owner-controlled vault when due. |
+
+OwoSave validates that the destination has contract code, exposes the shared owner and principal interface, and belongs to the same owner. It does not allow the keeper to choose a destination or amount. Execution is permissionless, but the schedule parameters are immutable.
+
+## Activity
+
+The Activity screen reads logs directly from the currently selected vault addresses after the app verifies their ownership and product interface. It queries the latest 5,000 blocks and refreshes periodically.
+
+This is a lightweight client-side view, not an indexer. It is not a complete wallet-wide history, does not include unselected saved vaults, and does not guarantee access to events older than the queried block range. The QoreChain explorer remains the source for full transaction inspection.
+
+## QoreSeal demonstration
+
+The Security screen includes a QoreSeal 0.1.0 seal/open round trip using ML-KEM-1024 and a temporary keypair generated in the browser. The note, ciphertext and key material are not persisted or synced. This is a demonstration only and must not be used for sensitive or permanent data.
+
+## Chain and transaction flow
+
+1. The user connects QoreX.
+2. The app checks that the active chain is Diana testnet (EVM chain ID 9800).
+3. Read calls load the selected contract's owner and product state.
+4. The app enables actions only when the connected wallet owns a compatible contract and required reads succeed.
+5. A write or deployment is submitted through the wallet with chain ID 9800.
+6. The UI waits for the Diana transaction receipt and links to the explorer.
+
+QoreChain native transactions use hybrid verification. EVM contract calls are classically signed and depend on the chain's bounded EVM authorization window. The UI reports the window status; it does not claim that an EVM call itself contains an ML-DSA-87 signature.
+
+## Build and generated artifacts
+
+Foundry compiles the Solidity contracts. `scripts/sync-contract-artifacts.mjs` copies each contract's ABI and deployment bytecode into `apps/web/src/abi/`. The CI workflow regenerates the files and fails if the committed artifacts differ.
+
+The frontend production build runs TypeScript checking before Vite bundling.

@@ -5,8 +5,6 @@
 export const DIANA_CHAIN_ID = 9800;
 export const DIANA_CHAIN_NAME = "qorechain-diana";
 export const EXPLORER = "https://explore.qore.network";
-// Emmanuel's registered QoreX testnet address (supplied by him, 2026-12-01).
-export const REGISTERED_QOR1 = "qor1kdh379up2vxk6nngtgv2hn0qt6kfqf5ggrhm6l";
 export const FAUCET = "https://dashboard.qorechain.io/faucet";
 
 export const DEPLOYED: Record<string, `0x${string}` | ""> = {

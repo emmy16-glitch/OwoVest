@@ -235,9 +235,13 @@ function ActivityFeed({ vaults }: { vaults: ActivityVault[] }) {
     })),
   });
 
-  const persistentReady = !!indexerUrl &&
-    registrations.data?.length === vaults.length &&
-    registrations.data.every((item) => item.registered);
+  const registrationRows = registrations.data;
+  const persistentReady = Boolean(
+    indexerUrl &&
+    registrationRows &&
+    registrationRows.length === vaults.length &&
+    registrationRows.every((item) => item.registered)
+  );
 
   const indexedActivity = useInfiniteQuery({
     queryKey: ["owovest-indexed-activity", addresses],
@@ -423,7 +427,7 @@ function ActivityFeed({ vaults }: { vaults: ActivityVault[] }) {
 
   const activeQuery = persistentReady ? indexedActivity : activity;
   const isLoading = persistentReady ? indexedActivity.isLoading : activity.isLoading;
-  const isError = persistentReady ? indexedActivity.isError : activity.isLoadingError;
+  const isError = persistentReady ? indexedActivity.isLoadingError : activity.isLoadingError;
   const errorMessage = persistentReady
     ? indexedActivity.error?.message
     : activity.error?.message;

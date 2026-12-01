@@ -182,15 +182,22 @@ function DeployPanel({
   const [saveAmount, setSaveAmount] = useState("1");
   const [saveInterval, setSaveInterval] = useState("7");
   const [kind, setKind] = useState<VaultKind | null>(null);
+  const [previousHash, setPreviousHash] = useState<`0x${string}` | undefined>();
   const deploy = useDeployContract();
   const receipt = useWaitForTransactionReceipt({ hash: deploy.data });
 
   useEffect(() => {
-    if (receipt.data?.contractAddress && kind) {
+    if (
+      receipt.data?.contractAddress &&
+      deploy.data &&
+      deploy.data !== previousHash &&
+      receipt.data.transactionHash === deploy.data &&
+      kind
+    ) {
       onDeployed(kind, receipt.data.contractAddress);
       setKind(null);
     }
-  }, [receipt.data?.contractAddress, kind, onDeployed]);
+  }, [receipt.data?.contractAddress, receipt.data?.transactionHash, deploy.data, previousHash, kind, onDeployed]);
 
   const lockDaysNumber = Number(lockDays);
   const goalDaysNumber = Number(goalDays);
@@ -205,6 +212,7 @@ function DeployPanel({
 
   const startDeploy = (vaultKind: VaultKind, action: () => void) => {
     if (!canTransact || deploy.isPending) return;
+    setPreviousHash(deploy.data);
     setKind(vaultKind);
     action();
   };

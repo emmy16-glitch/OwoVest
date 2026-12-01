@@ -76,6 +76,9 @@ async function installQorexMock(page, createQorexMock, options = {}) {
   const mock = createQorexMock({
     profile: "planned",
     autoApprove: options.autoApprove ?? true,
+    // This suite switches to mainnet only to test wrong-network handling.
+    // It never signs or broadcasts a mainnet transaction.
+    allowMainnet: true,
   });
 
   // The mock deliberately announces a .mock RDNS. This test-only bridge

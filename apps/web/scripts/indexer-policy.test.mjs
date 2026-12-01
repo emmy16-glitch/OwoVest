@@ -7,6 +7,7 @@ import {
   decodeActivityCursor,
   encodeActivityCursor,
   isFreshRegistrationTimestamp,
+  normalizeIndexerProduct,
 } from "./indexer-policy.mjs";
 
 test("registration message binds the chain, vault, owner, product and start block", () => {
@@ -83,4 +84,10 @@ test("API page size is bounded", () => {
   assert.equal(clampPageSize("1000"), 100);
   assert.equal(clampPageSize("0"), 50);
   assert.equal(clampPageSize("invalid"), 50);
+});
+
+test("OwoGoals frontend product name maps to the canonical indexer product", () => {
+  assert.equal(normalizeIndexerProduct("OwoGoals"), "OwoGoal");
+  assert.equal(normalizeIndexerProduct("OwoFlex"), "OwoFlex");
+  assert.equal(normalizeIndexerProduct("unknown"), "unknown");
 });

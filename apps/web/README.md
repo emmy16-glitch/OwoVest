@@ -2,6 +2,21 @@
 
 React + TypeScript wallet interface for OwoVest on QoreChain Diana testnet (EVM chain ID 9800).
 
+## Interactive demo
+
+Select **Try demo** in the main navigation. The walkthrough starts with a fictional 250 QOR sample wallet and demonstrates:
+
+- Connecting the sample wallet and seeing the available balance.
+- Selecting OwoFlex, OwoLock, OwoGoals or OwoSave.
+- Entering an amount, reviewing the details and confirming a simulated save.
+- Withdrawing from flexible savings, advancing demo time to unlock fixed-term savings, and reaching or waiting for a goal deadline.
+- Prefunding recurring savings, advancing the demo clock, executing a cycle into OwoFlex, pausing/resuming and cancelling with a simulated refund.
+- Reviewing a local demo activity history and portfolio balance.
+
+The demo is deliberately isolated in `src/DemoExperience.tsx`. It does not call the QoreX connector, sign messages, deploy contracts, send transactions or use the live wallet balance. Its fictional state resets on page refresh. The header switches to a Simulation only indicator and hides the live wallet-connect control while the demo tab is open. A demo receipt is not a transaction hash or blockchain confirmation.
+
+
+
 ## Stack
 
 - React ^18.3.1, TypeScript ^5.6.3 and Vite ^5.4.0
@@ -43,7 +58,7 @@ See the root [README](../../README.md) and [deployment guide](../../docs/DEPLOYM
 
 GitHub Actions installs Playwright 1.64.0, Chromium and the QoreX wallet mock in a temporary runner directory. It builds the production site, starts Vite preview, then runs two suites:
 
-- `scripts/e2e-smoke.cjs`: desktop and mobile navigation, disconnected-wallet screens, the security view and horizontal-overflow checks.
+- `scripts/e2e-smoke.cjs`: desktop and mobile navigation, disconnected-wallet screens, the security view, mobile overflow, and a complete simulated OwoFlex/OwoLock/OwoGoals/OwoSave journey.
 - `scripts/e2e-wallet.cjs`: QoreX connection, Diana/mainnet network switching, account changes, disconnect and rejected connection.
 
 The wallet suite uses the published `@qorechain/qorex-wallet-mock` package with a test-only EIP-6963 bridge. It does not use a real extension, a funded account or real OwoVest contracts. The mock's EVM send path does not open QoreChain's EVM authorization window, so it cannot prove a real contract transaction will be accepted. Use the separate real-wallet acceptance steps in [Deployment](../../docs/DEPLOYMENT.md).

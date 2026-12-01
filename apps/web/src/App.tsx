@@ -30,6 +30,7 @@ import flexAbi from "./abi/OwoFlex.json";
 import lockAbi from "./abi/OwoLock.json";
 import goalAbi from "./abi/OwoGoal.json";
 import saveAbi from "./abi/OwoSave.json";
+import DemoExperience from "./DemoExperience";
 import "./styles.css";
 
 type VaultKind = "OwoFlex" | "OwoLock" | "OwoGoal" | "OwoSave";
@@ -37,7 +38,6 @@ type Tab = "overview" | "savings" | "security" | "activity" | "demo";
 
 const WalletControls = lazy(() => import("./WalletControls"));
 const QoreSealDemo = lazy(() => import("./QoreSealDemo"));
-import DemoExperience from "./DemoExperience";
 
 const REST_PROXY: Record<number, string | undefined> = Object.fromEntries(
   Object.keys(QORECHAIN_REST_ENDPOINTS).map((id) => [

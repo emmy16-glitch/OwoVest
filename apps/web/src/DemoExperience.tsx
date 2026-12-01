@@ -133,7 +133,7 @@ export default function DemoExperience() {
       const maturity = demoNow + lockDaysNumber * DAY;
       setLockBalance((current) => current + value);
       setLockMaturityAt(maturity);
-      detail = \`Locked until \${formatDate(maturity)}. Early withdrawal is unavailable.\`;
+      detail = `Locked until \${formatDate(maturity)}. Early withdrawal is unavailable.`;
     } else if (selectedProduct === "goal") {
       const target = goalCreated ? goalTarget : goalTargetNumber;
       const deadline = goalCreated && goalDeadlineAt !== null ? goalDeadlineAt : demoNow + goalDaysNumber * DAY;
@@ -143,7 +143,7 @@ export default function DemoExperience() {
       setGoalDeadlineAt(deadline);
       setGoalCreated(true);
       if (nextBalance >= target) setGoalReached(true);
-      detail = \`Added to your goal. \${formatQor(nextBalance)} of \${formatQor(target)} QOR saved.\`;
+      detail = `Added to your goal. \${formatQor(nextBalance)} of \${formatQor(target)} QOR saved.`;
     } else {
       if (!scheduleCreated || scheduleCancelled) {
         setScheduleCycleAmount(cycleAmountNumber);
@@ -154,7 +154,7 @@ export default function DemoExperience() {
         setScheduleCreated(true);
         setExecutedCycles(0);
         setMissedCycles(0);
-        detail = \`Recurring schedule created: \${formatQor(cycleAmountNumber)} QOR every \${cycleDaysNumber} days.\`;
+        detail = `Recurring schedule created: \${formatQor(cycleAmountNumber)} QOR every \${cycleDaysNumber} days.`;
       } else {
         detail = "Added more funds to your existing recurring schedule.";
       }
@@ -164,8 +164,8 @@ export default function DemoExperience() {
     setWalletBalance((current) => Number((current - value).toFixed(2)));
     const nextId = activity.length + 1;
     const newReceipt = {
-      id: \`DEMO-\${String(nextId).padStart(4, "0")}\`,
-      title: \`\${product.name} save simulated\`,
+      id: `DEMO-\${String(nextId).padStart(4, "0")}`,
+      title: `\${product.name} save simulated`,
       amount: value,
       detail,
     };
@@ -187,10 +187,10 @@ export default function DemoExperience() {
     if (product === "lock") setLockBalance((current) => Number((current - value).toFixed(2)));
     if (product === "goal") setGoalBalance((current) => Number((current - value).toFixed(2)));
     setWalletBalance((current) => Number((current + value).toFixed(2)));
-    const title = \`\${productDetails[product].name} withdrawal simulated\`;
-    recordActivity(title, \`\${formatQor(value)} QOR returned to the demo wallet.\`, value);
+    const title = `\${productDetails[product].name} withdrawal simulated`;
+    recordActivity(title, `\${formatQor(value)} QOR returned to the demo wallet.`, value);
     setReceipt({
-      id: \`DEMO-\${String(activity.length + 1).padStart(4, "0")}\`,
+      id: `DEMO-\${String(activity.length + 1).padStart(4, "0")}`,
       title,
       amount: value,
       detail: "The simulated withdrawal is complete. No blockchain transaction was sent.",
@@ -213,9 +213,9 @@ export default function DemoExperience() {
       setScheduleBalance((current) => Number((current - scheduleCycleAmount).toFixed(2)));
       setFlexBalance((current) => Number((current + scheduleCycleAmount).toFixed(2)));
       setExecutedCycles((current) => current + 1);
-      recordActivity("OwoSave cycle executed", \`\${formatQor(scheduleCycleAmount)} QOR moved into your OwoFlex demo vault.\`, scheduleCycleAmount);
+      recordActivity("OwoSave cycle executed", `\${formatQor(scheduleCycleAmount)} QOR moved into your OwoFlex demo vault.`, scheduleCycleAmount);
       setReceipt({
-        id: \`DEMO-\${String(activity.length + 1).padStart(4, "0")}\`,
+        id: `DEMO-\${String(activity.length + 1).padStart(4, "0")}`,
         title: "Recurring transfer simulated",
         amount: scheduleCycleAmount,
         detail: "The scheduled amount was moved from demo prefunding into OwoFlex.",
@@ -244,9 +244,9 @@ export default function DemoExperience() {
     setScheduleCancelled(true);
     setSchedulePaused(false);
     recordActivity("OwoSave schedule cancelled",
-      \`\${formatQor(refund)} QOR of unused demo prefunding returned to the demo wallet.\`, refund);
+      `\${formatQor(refund)} QOR of unused demo prefunding returned to the demo wallet.`, refund);
     setReceipt({
-      id: \`DEMO-\${String(activity.length + 1).padStart(4, "0")}\`,
+      id: `DEMO-\${String(activity.length + 1).padStart(4, "0")}`,
       title: "Schedule cancelled in demo",
       amount: refund,
       detail: "Unused prefunding was returned to the simulated wallet.",
@@ -319,7 +319,7 @@ export default function DemoExperience() {
           <span className="demo-wallet-icon">◉</span>
           <div><span className="eyebrow">SAMPLE WALLET</span><strong>{connected ? "Demo wallet connected" : "Wallet not connected"}</strong><small>{connected ? DEMO_ADDRESS : "Connect the sample wallet to begin"}</small></div>
         </div>
-        <div className="demo-wallet-balance"><span>AVAILABLE DEMO BALANCE</span><strong>{connected ? \`\${formatQor(walletBalance)} QOR\` : "— QOR"}</strong></div>
+        <div className="demo-wallet-balance"><span>AVAILABLE DEMO BALANCE</span><strong>{connected ? `\${formatQor(walletBalance)} QOR` : "— QOR"}</strong></div>
         <button className="button button-primary demo-wallet-button" type="button" onClick={connected ? resetDemo : connectDemoWallet}>
           {connected ? "Reset demo" : "Connect demo wallet"}
         </button>
@@ -365,7 +365,7 @@ export default function DemoExperience() {
                       return (
                         <button className={selectedProduct === key ? "demo-product-option selected" : "demo-product-option"}
                           type="button" key={key} aria-pressed={selectedProduct === key} onClick={() => selectProduct(key)}>
-                          <span className={\`demo-product-icon demo-icon-\${key}\`}>{product.icon}</span>
+                          <span className={`demo-product-icon demo-icon-\${key}`}>{product.icon}</span>
                           <span><strong>{product.name}</strong><small>{product.label}</small></span>
                           <i>{selectedProduct === key ? "✓" : "+"}</i>
                         </button>
@@ -374,7 +374,7 @@ export default function DemoExperience() {
                   </div>
 
                   <div className="demo-selected-product">
-                    <div className={\`demo-product-icon demo-icon-\${selectedProduct}\`}>{selectedProductInfo.icon}</div>
+                    <div className={`demo-product-icon demo-icon-\${selectedProduct}`}>{selectedProductInfo.icon}</div>
                     <div><strong>{selectedProductInfo.name}</strong><p>{selectedProductInfo.description}</p></div>
                   </div>
 
@@ -405,7 +405,7 @@ export default function DemoExperience() {
                   {selectedProduct === "save" && <p className="demo-inline-note">OwoSave keeps the prefunded amount in its schedule until a cycle is due, then sends the fixed cycle amount to your OwoFlex vault.</p>}
 
                   <div className="demo-review-footer">
-                    <span>Wallet available after save <strong>{amountIsValid ? \`\${formatQor(walletBalance - selectedAmount)} QOR\` : "—"}</strong></span>
+                    <span>Wallet available after save <strong>{amountIsValid ? `\${formatQor(walletBalance - selectedAmount)} QOR` : "—"}</strong></span>
                     <button className="button button-primary" type="button" disabled={!canReview} onClick={reviewSave}>Review demo save <span>→</span></button>
                   </div>
                   {amountIsValid && selectedAmount > walletBalance && <p className="status-error">Your sample wallet has {formatQor(walletBalance)} QOR available.</p>}
@@ -422,7 +422,7 @@ export default function DemoExperience() {
                   <div className="demo-review-rows">
                     <div><span>Savings product</span><strong>{selectedProductInfo.name}</strong></div>
                     {selectedProduct === "lock" && <div><span>Lock period</span><strong>{lockDaysNumber} days</strong></div>}
-                    {selectedProduct === "goal" && <><div><span>Goal target</span><strong>{formatQor(goalCreated ? goalTarget : goalTargetNumber)} QOR</strong></div><div><span>Deadline</span><strong>{goalCreated ? formatDate(goalDeadlineAt) : \`\${goalDaysNumber} days from now\`}</strong></div></>}
+                    {selectedProduct === "goal" && <><div><span>Goal target</span><strong>{formatQor(goalCreated ? goalTarget : goalTargetNumber)} QOR</strong></div><div><span>Deadline</span><strong>{goalCreated ? formatDate(goalDeadlineAt) : `\${goalDaysNumber} days from now`}</strong></div></>}
                     {selectedProduct === "save" && <><div><span>Amount per cycle</span><strong>{formatQor(scheduleCreated && !scheduleCancelled ? scheduleCycleAmount : cycleAmountNumber)} QOR</strong></div><div><span>Frequency</span><strong>Every {scheduleCreated && !scheduleCancelled ? scheduleIntervalDays : cycleDaysNumber} days</strong></div><div><span>Destination</span><strong>Your OwoFlex demo vault</strong></div></>}
                     <div><span>Wallet balance before</span><strong>{formatQor(walletBalance)} QOR</strong></div>
                     <div><span>Wallet balance after</span><strong>{formatQor(walletBalance - selectedAmount)} QOR</strong></div>
@@ -486,7 +486,7 @@ export default function DemoExperience() {
                 <strong className="demo-vault-amount">{formatQor(goalBalance)} <small>QOR</small></strong>
                 {goalCreated && <>
                   <div className="demo-goal-meta"><span>Target <strong>{formatQor(goalTarget)} QOR</strong></span><span>{goalProgress.toFixed(0)}%</span></div>
-                  <div className="demo-goal-track"><span style={{ width: \`\${goalProgress}%\` }} /></div>
+                  <div className="demo-goal-track"><span style={{ width: `\${goalProgress}%` }} /></div>
                   <div className="demo-vault-detail"><span>Deadline</span><strong>{formatDate(goalDeadlineAt)}</strong></div>
                 </>}
                 {goalCreated && !goalUnlocked && goalDeadlineAt !== null && <button className="button button-quiet demo-full-button" type="button" onClick={() => advanceTime(0, "Fast-forwarded to the OwoGoals deadline.", goalDeadlineAt)}>Fast-forward to deadline</button>}
@@ -507,7 +507,7 @@ export default function DemoExperience() {
                     <button className="button button-secondary" type="button" disabled={!scheduleDue} onClick={runNextCycle}>Run due cycle</button>
                     <button className="button button-danger" type="button" disabled={scheduleCancelled} onClick={cancelSchedule}>Cancel & refund</button>
                   </div>
-                  {scheduleCreated && !scheduleCancelled && !schedulePaused && <button className="button button-quiet demo-full-button" type="button" onClick={() => advanceTime(scheduleIntervalDays, \`Advanced the demo clock by \${scheduleIntervalDays} days.\`)}>Advance {scheduleIntervalDays} days</button>}
+                  {scheduleCreated && !scheduleCancelled && !schedulePaused && <button className="button button-quiet demo-full-button" type="button" onClick={() => advanceTime(scheduleIntervalDays, `Advanced the demo clock by \${scheduleIntervalDays} days.`)}>Advance {scheduleIntervalDays} days</button>}
                 </>}
                 <small className="demo-rule-note">{!scheduleCreated ? "Create a recurring schedule to see automated savings in action." : scheduleCancelled ? "The schedule has stopped. Unused prefunding has been returned." : schedulePaused ? "Scheduled transfers are paused." : scheduleDue ? "A cycle is due. Run it to move funds into OwoFlex." : "Your prefunding stays here until a cycle is due."}</small>
               </section>
@@ -522,7 +522,7 @@ export default function DemoExperience() {
                   <div className="demo-activity-item" key={item.id}>
                     <span className="demo-activity-mark">✓</span>
                     <div><strong>{item.title}</strong><small>{item.detail}</small><time>{new Date(item.at).toLocaleString()}</time></div>
-                    <span className="demo-activity-amount">{item.amount !== undefined ? \`\${formatQor(item.amount)} QOR\` : "DEMO"}</span>
+                    <span className="demo-activity-amount">{item.amount !== undefined ? `\${formatQor(item.amount)} QOR` : "DEMO"}</span>
                   </div>
                 ))}
               </div>

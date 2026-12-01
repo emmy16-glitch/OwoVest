@@ -569,7 +569,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .activity-value a:hover, .activity-explorer-link a:hover { text-decoration: underline; }
 .activity-explorer-link { margin: 12px 2px; text-align: right; }
 .balance-hidden .detail-row strong,
-.balance-hidden .detail-grid strong {
+.balance-hidden .detail-grid strong,
+.balance-hidden .activity-value strong {
   filter: blur(7px);
   user-select: none;
 }

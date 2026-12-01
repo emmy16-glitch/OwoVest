@@ -612,13 +612,15 @@ export function App() {
 
             <section className="hero-grid">
               <div className="balance-card">
-                <div className="balance-card-top">
-                  <span>Total in your OwoVest vaults</span>
-                  <div className="balance-tools">
-                    <button className="visibility-toggle" type="button" onClick={() => setBalanceVisible((visible) => !visible)} aria-label={balanceVisible ? "Hide balances" : "Show balances"} title={balanceVisible ? "Hide balances" : "Show balances"}>{balanceVisible ? "◉" : "◎"}</button>
-                    <span className="balance-chip">TEST QOR</span>
+                {canTransact && (
+                  <div className="balance-card-top">
+                    <span>Verified OwoVest vault balances</span>
+                    <div className="balance-tools">
+                      <button className="visibility-toggle" type="button" onClick={() => setBalanceVisible((visible) => !visible)} aria-label={balanceVisible ? "Hide balances" : "Show balances"} title={balanceVisible ? "Hide balances" : "Show balances"}>{balanceVisible ? "◉" : "◎"}</button>
+                      <span className="balance-chip">TEST QOR</span>
+                    </div>
                   </div>
-                </div>
+                )}
                 {canTransact ? (
                   <>
                     <div className="balance-number">{balanceVisible ? formatQor(totalVaultFunds) : "••••••"} <small>QOR</small></div>
@@ -710,7 +712,8 @@ export function App() {
               <div><span className="eyebrow">YOUR SAVINGS</span><h1>Manage your vaults.</h1><p>Balances and actions are read from the connected wallet on Diana testnet.</p></div>
               <span className="testnet-label"><i /> Testnet only</span>
             </section>
-            {!canTransact && <div className="connect-banner"><div><strong>Connect your QoreX wallet</strong><span>Personal balances and transaction controls appear after connecting on Diana testnet.</span></div><ConnectButton /></div>}
+            {!isConnected && <div className="connect-banner"><div><strong>Connect your QoreX wallet</strong><span>Your personal balances and savings actions appear after you connect on Diana testnet.</span></div><ConnectButton /></div>}
+            {isConnected && isDiana && !walletStorageReady && <div className="connect-banner"><div><strong>Preparing your wallet workspace</strong><span>Loading the vault addresses saved for this connected wallet.</span></div><span className="loading-pulse">Please wait…</span></div>}
             {canTransact && (
               <>
                 <DeployPanel owner={address!} flexAddress={flexAddr} canTransact={canTransact} onDeployed={onDeployed} />

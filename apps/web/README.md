@@ -10,6 +10,7 @@ React + TypeScript wallet interface for OwoVest on QoreChain Diana testnet (EVM 
 - QoreChain EVM SDK ^0.14.0
 - QoreSeal 0.1.0 for the temporary private-note demo
 - TanStack Query ^5.59.0 for chain reads and paginated historical activity
+- Optional Neon/PostgreSQL indexer API for persisted public vault events
 
 ## Commands
 

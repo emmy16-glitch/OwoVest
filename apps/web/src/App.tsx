@@ -451,9 +451,7 @@ function ActivityFeed({ vaults }: { vaults: ActivityVault[] }) {
   const activeQuery = useIndexedActivity ? indexedActivity : activity;
   const isLoading = useIndexedActivity ? indexedActivity.isLoading : activity.isLoading;
   const isError = useIndexedActivity ? indexedActivity.isLoadingError : activity.isLoadingError;
-  const errorMessage = useIndexedActivity
-    ? indexedActivity.error?.message
-    : activity.error?.message;
+  const errorMessage = String(activeQuery.error ?? "Activity history could not be loaded.");
   const pages = useIndexedActivity ? indexedActivity.data?.pages : activity.data?.pages;
   const items: ActivityItem[] = pages?.flatMap((page) => page.items) ?? [];
   const missingCount = registrations.data

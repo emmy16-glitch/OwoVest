@@ -12,7 +12,8 @@ OwoVest is an unaudited Diana testnet prototype. Use test QOR only. Do not depos
 | QoreX wallet | Hold keys and approve or reject transactions. | Be recovered by OwoVest. |
 | Vault contracts | Enforce ownership, accounting, pause and unlock rules on-chain. | Guarantee safety against undiscovered bugs or chain-level failures. |
 | Browser local storage | Remember vault addresses for each wallet in this browser. | Provide encrypted backup or cross-device sync. |
-| Activity reader | Read selected verified vaults in 1,000-block pages, paginating backward toward block zero. | Index every wallet transaction or guarantee the RPC provider retains all historical logs. |
+| Activity reader | Read selected verified vaults from the optional PostgreSQL indexer or directly from RPC. | Index every wallet transaction or guarantee the RPC provider retains all historical logs. |
+| Transaction indexer | Store public contract events for vaults registered by their on-chain owner. | Hold wallet keys, sign transactions or prove ownership beyond the registration signature and live contract check. |
 | OwoSave keeper | Submit `executeCycle()` for operator-allowlisted schedules. | Change schedule terms, choose another destination or access user wallet keys. |
 | QoreSeal demo | Demonstrate a temporary seal/open operation. | Provide audited, persistent or production-grade private storage. |
 
@@ -41,7 +42,7 @@ OwoVest is an unaudited Diana testnet prototype. Use test QOR only. Do not depos
 - No independent smart-contract audit, formal verification or external penetration test has been completed.
 - The frontend's ownership and interface checks are not a substitute for reviewing deployed bytecode and source. A malicious contract could imitate public getter functions.
 - RPC availability, node indexing limits and provider behaviour can affect reads and activity history.
-- Activity pagination is limited to selected verified vaults. Historical coverage depends on RPC log retention, request limits and provider availability.
+- Indexed activity is limited to selected registered vaults. Historical coverage depends on RPC log retention, request limits and provider availability. The indexer uses a confirmation delay and rolling reorg window, but it is not an independently audited archive.
 - Browser local storage can be cleared, modified or unavailable. Keep your own records of deployed addresses.
 - A compromised keeper key can spend the keeper wallet's gas balance and trigger due cycles for allowlisted schedules. It cannot change the immutable schedule destination or amount. A misconfigured allowlist can cause unintended schedules to be monitored.
 - The optional OwoSave keeper is not hosted or configured by default. In live mode its operator key pays gas. If the schedule is underfunded at the due time, the worker intentionally calls `executeCycle()` so the contract records the cycle as missed.

@@ -946,7 +946,7 @@ export function App() {
 
         {activeTab === "security" && (
           <>
-            <section className="welcome-row"><div><span className="eyebrow">WALLET & PROTOCOL</span><h1>Your security, explained.</h1><p>See how wallet authorization and the QoreChain testnet fit together.</p></div><span className="testnet-label"><i /> Testnet only</span></section>
+            <section className="welcome-row"><div><span className="eyebrow">WALLET & PROTOCOL</span><h1>Security</h1><p>Wallet, network and authorization status.</p></div><span className="testnet-label"><i /> Testnet only</span></section>
             <div className="security-grid">
               <section className="panel">
                 <span className="product-icon icon-lock">⌑</span><h3>Wallet connection</h3>

@@ -147,7 +147,7 @@ async function checkConnectedWallet(browser, createQorexMock) {
   await page.getByText(secondAddress, { exact: true }).waitFor({ timeout: 10_000 });
 
   // Exercise the actual RainbowKit disconnect action rather than mutating the mock provider.
-  await page.locator(".topbar-actions").getByRole("button").click();
+  await page.getByTestId("rk-account-button").click();
   await page.getByText("Disconnect", { exact: true }).last().click();
   await page.getByText("Not connected", { exact: true }).waitFor({ timeout: 10_000 });
   await context.close();

@@ -32,7 +32,7 @@ There is no user-account system, custodial wallet or user-key storage. An option
 | Private-note demo | QoreSeal 0.1.0 (ML-KEM-1024; experimental) |
 | Smart contracts | Solidity 0.8.24, Foundry |
 | Keeper | Optional Node.js 22 + viem worker; dry-run by default, explicit schedule allowlist, Diana-only live mode |
-| CI | GitHub Actions: Foundry tests, keeper policy tests, ABI sync check, TypeScript check and Vite production build |
+| CI | GitHub Actions: Foundry and keeper tests, ABI sync check, TypeScript/Vite build, desktop/mobile browser checks and QoreX mock connection/network/account lifecycle tests |
 | Hosting config | Vercel rewrites for QoreChain REST endpoints |
 
 ## Network configuration

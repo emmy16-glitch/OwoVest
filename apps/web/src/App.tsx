@@ -502,7 +502,7 @@ export function App() {
     (typeof saveBal.data === "bigint" ? saveBal.data : 0n);
 
   return (
-    <div className="app-shell">
+    <div className={balanceVisible ? "app-shell" : "app-shell balance-hidden"}>
       <header className="topbar">
         <a className="brand" href="#" onClick={(e) => { e.preventDefault(); setActiveTab("overview"); }}>
           <span className="brand-mark">O</span>

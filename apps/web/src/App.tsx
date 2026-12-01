@@ -3,7 +3,7 @@ import {
   qorechainTestnet,
   evmWindowStatus,
 } from "@qorechain/evm";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { formatEther, isAddress, parseEther, type Abi } from "viem";
 import {
   useAccount,
@@ -174,6 +174,17 @@ type ActivityItem = {
   transactionHash?: `0x${string}`;
 };
 
+type ActivityBlockRange = {
+  fromBlock: bigint;
+  toBlock: bigint;
+};
+
+type ActivityPage = ActivityBlockRange & {
+  items: ActivityItem[];
+};
+
+const ACTIVITY_PAGE_BLOCKS = 1_000n;
+
 function activityTitle(eventName: string) {
   const titles: Record<string, string> = {
     Deposited: "Deposit",
@@ -201,20 +212,32 @@ function activityAmount(args: Record<string, unknown>) {
 
 function ActivityFeed({ vaults }: { vaults: ActivityVault[] }) {
   const client = usePublicClient({ chainId: DIANA_CHAIN_ID });
-  const activity = useQuery({
+  const activity = useInfiniteQuery({
     queryKey: ["owovest-activity", vaults.map((vault) => `${vault.product}:${vault.address}`)],
     enabled: !!client && vaults.length > 0,
-    refetchInterval: 30_000,
-    queryFn: async (): Promise<ActivityItem[]> => {
-      if (!client) return [];
-      const latestBlock = await client.getBlockNumber();
-      const fromBlock = latestBlock > 5_000n ? latestBlock - 5_000n : 0n;
+    initialPageParam: null as ActivityBlockRange | null,
+    queryFn: async ({ pageParam }): Promise<ActivityPage> => {
+      if (!client) throw new Error("The Diana testnet connection is unavailable.");
+
+      let range: ActivityBlockRange;
+      if (pageParam) {
+        range = pageParam;
+      } else {
+        const latestBlock = await client.getBlockNumber();
+        range = {
+          fromBlock: latestBlock >= ACTIVITY_PAGE_BLOCKS - 1n
+            ? latestBlock - (ACTIVITY_PAGE_BLOCKS - 1n)
+            : 0n,
+          toBlock: latestBlock,
+        };
+      }
+
       const groups = await Promise.all(vaults.map(async (vault) => {
         const logs = await client.getContractEvents({
           address: vault.address,
           abi: vault.abi,
-          fromBlock,
-          toBlock: latestBlock,
+          fromBlock: range.fromBlock,
+          toBlock: range.toBlock,
         });
         return logs.map((log) => {
           const item = log as unknown as {
@@ -232,7 +255,19 @@ function ActivityFeed({ vaults }: { vaults: ActivityVault[] }) {
           };
         });
       }));
-      return groups.flat().sort((a, b) => a.blockNumber > b.blockNumber ? -1 : a.blockNumber < b.blockNumber ? 1 : 0);
+
+      const items = groups.flat().sort((a, b) =>
+        a.blockNumber > b.blockNumber ? -1 : a.blockNumber < b.blockNumber ? 1 : 0
+      );
+      return { ...range, items };
+    },
+    getNextPageParam: (lastPage) => {
+      if (lastPage.fromBlock === 0n) return undefined;
+      const toBlock = lastPage.fromBlock - 1n;
+      const fromBlock = toBlock >= ACTIVITY_PAGE_BLOCKS - 1n
+        ? toBlock - (ACTIVITY_PAGE_BLOCKS - 1n)
+        : 0n;
+      return { fromBlock, toBlock };
     },
   });
 
@@ -241,38 +276,64 @@ function ActivityFeed({ vaults }: { vaults: ActivityVault[] }) {
     return (
       <section className="panel empty-state">
         <h3>No verified vaults selected</h3>
-        <p>Open My savings and select a vault owned by this wallet to see its recent activity.</p>
+        <p>Open My savings and select a vault owned by this wallet to see its on-chain activity.</p>
       </section>
     );
   }
-  if (activity.isLoading) return <section className="panel"><p className="muted">Loading recent activity…</p></section>;
+  if (activity.isLoading || !activity.data?.pages.length) {
+    return <section className="panel"><p className="muted">Loading on-chain activity…</p></section>;
+  }
   if (activity.error) {
     return <section className="panel"><p className="status-error">Activity could not be loaded: {activity.error.message}</p><button className="button button-secondary" onClick={() => activity.refetch()}>Try again</button></section>;
   }
-  if (!activity.data?.length) {
-    return <section className="panel empty-state"><h3>No recent activity</h3><p>No events were found for the selected vaults in the last 5,000 blocks.</p></section>;
-  }
+
+  const pages = activity.data.pages;
+  const items = pages.flatMap((page) => page.items);
+  const oldestBlock = pages[pages.length - 1]?.fromBlock ?? 0n;
 
   return (
     <section className="panel activity-panel">
       <div className="activity-panel-heading">
-        <div><span className="eyebrow">ON-CHAIN EVENTS</span><h3>Recent activity</h3></div>
-        <span className="muted">Last 5,000 blocks</span>
+        <div><span className="eyebrow">ON-CHAIN EVENTS</span><h3>Activity history</h3></div>
+        <span className="muted">Loaded through block {oldestBlock.toString()}</span>
       </div>
-      <div className="activity-list">
-        {activity.data.map((item, index) => (
-          <div className="activity-item" key={`${item.transactionHash ?? item.blockNumber}:${item.eventName}:${index}`}>
-            <span className="activity-mark">↗</span>
-            <div className="activity-copy">
-              <strong>{activityTitle(item.eventName)}</strong>
-              <small>{item.product} · Block {item.blockNumber.toString()}</small>
+      {items.length > 0 ? (
+        <div className="activity-list">
+          {items.map((item, index) => (
+            <div className="activity-item" key={`${item.transactionHash ?? item.blockNumber}:${item.product}:${item.eventName}:${index}`}>
+              <span className="activity-mark">↗</span>
+              <div className="activity-copy">
+                <strong>{activityTitle(item.eventName)}</strong>
+                <small>{item.product} · Block {item.blockNumber.toString()}</small>
+              </div>
+              <div className="activity-value">
+                {activityAmount(item.args) && <strong>{activityAmount(item.args)}</strong>}
+                {item.transactionHash && <a href={explorerTx(item.transactionHash)} target="_blank" rel="noreferrer">View transaction</a>}
+              </div>
             </div>
-            <div className="activity-value">
-              {activityAmount(item.args) && <strong>{activityAmount(item.args)}</strong>}
-              {item.transactionHash && <a href={explorerTx(item.transactionHash)} target="_blank" rel="noreferrer">View transaction</a>}
-            </div>
-          </div>
-        ))}
+          ))}
+        </div>
+      ) : (
+        <div className="empty-state activity-empty">
+          <h3>No activity in these blocks</h3>
+          <p>Continue loading older blocks to search the rest of this vault's history.</p>
+        </div>
+      )}
+      <div className="activity-pagination">
+        {activity.isFetchNextPageError && (
+          <p className="status-error">Older activity could not be loaded: {activity.error instanceof Error ? activity.error.message : "RPC request failed"}</p>
+        )}
+        {activity.hasNextPage ? (
+          <button
+            className="button button-secondary"
+            onClick={() => activity.fetchNextPage()}
+            disabled={activity.isFetchingNextPage}
+          >
+            {activity.isFetchingNextPage ? "Loading older activity…" : activity.isFetchNextPageError ? "Try loading again" : "Load older activity"}
+          </button>
+        ) : (
+          <p className="muted">You have reached the beginning of the available on-chain history.</p>
+        )}
       </div>
     </section>
   );

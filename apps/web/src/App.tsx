@@ -94,9 +94,9 @@ function amountWei(value: string) {
 
 function formatQor(value: unknown) {
   if (typeof value !== "bigint") return "—";
-  return Number(formatEther(value)).toLocaleString(undefined, {
-    maximumFractionDigits: 4,
-  });
+  const [whole, fraction = ""] = formatEther(value).split(".");
+  const decimals = fraction.slice(0, 6).replace(/0+$/, "");
+  return BigInt(whole).toLocaleString() + (decimals ? "." + decimals : "");
 }
 
 function formatDate(value: unknown) {
@@ -312,7 +312,7 @@ export function App() {
   const { data: balance } = useBalance({
     address,
     chainId: DIANA_CHAIN_ID,
-    query: { enabled: canTransact },
+    query: { enabled: canTransact, refetchInterval: 10_000 },
   });
   const { data: block } = useBlockNumber({ chainId: DIANA_CHAIN_ID, watch: true });
 
@@ -342,73 +342,73 @@ export function App() {
     address: flexAddress,
     abi: flexAbi.abi,
     functionName: "principal",
-    query: { enabled: canTransact && !!flexAddress },
+    query: { enabled: canTransact && !!flexAddress, refetchInterval: 10_000 },
   });
   const lockBal = useReadContract({
     address: lockAddress,
     abi: lockAbi.abi,
     functionName: "principal",
-    query: { enabled: canTransact && !!lockAddress },
+    query: { enabled: canTransact && !!lockAddress, refetchInterval: 10_000 },
   });
   const lockMaturity = useReadContract({
     address: lockAddress,
     abi: lockAbi.abi,
     functionName: "maturity",
-    query: { enabled: canTransact && !!lockAddress },
+    query: { enabled: canTransact && !!lockAddress, refetchInterval: 10_000 },
   });
   const goalBal = useReadContract({
     address: goalAddress,
     abi: goalAbi.abi,
     functionName: "principal",
-    query: { enabled: canTransact && !!goalAddress },
+    query: { enabled: canTransact && !!goalAddress, refetchInterval: 10_000 },
   });
   const goalProg = useReadContract({
     address: goalAddress,
     abi: goalAbi.abi,
     functionName: "progressBps",
-    query: { enabled: canTransact && !!goalAddress },
+    query: { enabled: canTransact && !!goalAddress, refetchInterval: 10_000 },
   });
   const goalReached = useReadContract({
     address: goalAddress,
     abi: GOAL_STATE_ABI,
     functionName: "goalReached",
-    query: { enabled: canTransact && !!goalAddress },
+    query: { enabled: canTransact && !!goalAddress, refetchInterval: 10_000 },
   });
   const saveBal = useReadContract({
     address: saveAddress,
     abi: saveAbi.abi,
     functionName: "prefundedBalance",
-    query: { enabled: canTransact && !!saveAddress },
+    query: { enabled: canTransact && !!saveAddress, refetchInterval: 10_000 },
   });
   const saveNextRun = useReadContract({
     address: saveAddress,
     abi: saveAbi.abi,
     functionName: "nextRun",
-    query: { enabled: canTransact && !!saveAddress },
+    query: { enabled: canTransact && !!saveAddress, refetchInterval: 10_000 },
   });
   const saveExecuted = useReadContract({
     address: saveAddress,
     abi: saveAbi.abi,
     functionName: "executedCycles",
-    query: { enabled: canTransact && !!saveAddress },
+    query: { enabled: canTransact && !!saveAddress, refetchInterval: 10_000 },
   });
   const saveMissed = useReadContract({
     address: saveAddress,
     abi: saveAbi.abi,
     functionName: "missedCycles",
-    query: { enabled: canTransact && !!saveAddress },
+    query: { enabled: canTransact && !!saveAddress, refetchInterval: 10_000 },
   });
   const savePaused = useReadContract({
     address: saveAddress,
     abi: saveAbi.abi,
     functionName: "paused",
-    query: { enabled: canTransact && !!saveAddress },
+    query: { enabled: canTransact && !!saveAddress, refetchInterval: 10_000 },
   });
   const saveCancelled = useReadContract({
     address: saveAddress,
     abi: SAVE_ADMIN_ABI,
     functionName: "cancelled",
-    query: { enabled: canTransact && !!saveAddress },
+    query: { enabled: canTransact && !!saveAddress, refetchInterval: 10_000 },
   });
 
   const flexWrite = useWriteContract();
@@ -520,6 +520,7 @@ export function App() {
                 <span className="eyebrow">A LITTLE PROGRESS ADDS UP</span>
                 <h3>Your goals deserve a plan.</h3>
                 <p>Choose a savings style that matches what you are working towards. Your wallet stays in your control.</p>
+                <a className="text-link" href={FAUCET} target="_blank" rel="noreferrer">Get test QOR from the faucet ↗</a><br /><br />
                 <button className="text-button" onClick={() => setActiveTab("savings")}>Explore savings <span>→</span></button>
               </div>
             </section>

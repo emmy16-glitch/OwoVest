@@ -19,7 +19,7 @@ OwoVest is an unaudited Diana testnet prototype. Use test QOR only. Do not depos
 
 - Financial writes and deployments explicitly target chain ID 9800.
 - The UI disables financial actions when the connected wallet is on another chain.
-- The UI checks vault ownership and expected contract reads before enabling product actions.
+- The UI checks vault ownership and expected contract reads before enabling product actions. For OwoSave, it also checks that the configured destination reports the connected wallet as owner and exposes the shared principal getter.
 - Vault owners are immutable.
 - Withdrawals are owner-only and use checks-effects-interactions with a reentrancy guard.
 - Pausing blocks deposits but does not block owner withdrawals from OwoFlex/OwoVault-derived products.

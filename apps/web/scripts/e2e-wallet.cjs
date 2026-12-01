@@ -1,5 +1,4 @@
 const assert = require("node:assert/strict");
-const { pathToFileURL } = require("node:url");
 const { chromium } = require("playwright");
 
 const baseUrl = process.env.OWOVEST_BASE_URL || "http://127.0.0.1:4173";
@@ -166,8 +165,7 @@ async function checkRejectedConnection(browser, createQorexMock) {
 }
 
 (async () => {
-  const modulePath = require.resolve("@qorechain/qorex-wallet-mock");
-  const { createQorexMock } = await import(pathToFileURL(modulePath).href);
+  const { createQorexMock } = require("@qorechain/qorex-wallet-mock");
   const browser = await chromium.launch({ headless: true });
 
   try {

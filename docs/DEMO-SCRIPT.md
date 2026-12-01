@@ -1,29 +1,20 @@
-# OwoVest — 3-minute testnet demo
+# OwoVest — testnet demo
 
-Use a wallet connected to QoreChain Diana testnet. Record real steps only.
-Test QOR has no monetary value; do not describe it as Naira or USD.
+**Duration:** approximately 3 minutes  
+**Network:** QoreChain Diana testnet, chain ID 9800  
+**Funds:** test QOR only; no monetary value
 
-1. **(0:00) Open OwoVest.** Show the responsive dashboard and product
-   overview without creating an account or connecting a wallet.
-2. **(0:25) Connect QoreX.** Confirm the Diana testnet network and show the
-   wallet balance in test QOR.
-3. **(0:45) Create OwoFlex.** Deploy from the app and show that its address is
-   saved to the browser dashboard.
-4. **(1:05) Demonstrate OwoLock.** Create a fixed-term vault, deposit test QOR
-   and show that an early withdrawal is rejected by the contract.
-5. **(1:30) Demonstrate OwoGoals.** Show the target progress and explain that
-   once reached, the goal remains unlocked after a partial withdrawal.
-6. **(1:55) Demonstrate OwoSave.** Create a schedule pointing to the
-   owner-controlled Flex vault, prefund it and execute a cycle when due. Show
-   the destination balance changing once. Demonstrate pause and cancellation
-   only if the required test state is available.
-7. **(2:25) Security.** Show the EVM authorization-window status and explain
-   that native hybrid signing and EVM transaction signing are different lanes.
-8. **(2:45) QoreSeal demo.** Encrypt and decrypt non-sensitive sample text.
-   State clearly that QoreSeal 0.1.0 is a draft and the keys are temporary.
-9. **(2:58) Close honestly.** Testnet only, no yield, no fiat rails, no real
-   funds, and no independent contract audit.
+1. **Overview:** Open OwoVest. Browse the four products without creating an account or connecting a wallet.
+2. **Connect:** Connect QoreX and confirm Diana testnet. Show the wallet balance.
+3. **Create vaults:** Deploy OwoFlex, OwoLock and OwoGoals. Show the new addresses in My savings.
+4. **OwoFlex:** Deposit test QOR and withdraw part of it.
+5. **OwoLock:** Show its maturity date and explain that early withdrawal is rejected.
+6. **OwoGoals:** Show the target, deadline and progress. Explain the target and deadline unlock rules.
+7. **OwoSave:** Create a schedule to the owner's OwoFlex vault, prefund it and execute a cycle when due. Show the destination balance change.
+8. **Activity:** Show recent events from the selected verified vaults and open a transaction in the explorer. State that the app queries the last 5,000 blocks; it is not a complete wallet history.
+9. **Security:** Show the EVM authorization-window status. Explain that native hybrid signing and EVM contract-call signing are different.
+10. **QoreSeal:** Seal and open non-sensitive sample text. State that the demo key is temporary and QoreSeal 0.1.0 is experimental.
 
-Do not imply that a transaction is confirmed until the explorer or wallet
-shows confirmation. Do not claim that the QoreSeal demo is persistent or
-production-ready.
+Close by stating the limits: testnet only, no real funds, no yield, no fiat rails, no independent contract audit and no production keeper.
+
+Never show a seed phrase or private key. Do not claim a transaction is confirmed until QoreX or the explorer confirms it.

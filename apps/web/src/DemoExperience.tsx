@@ -351,6 +351,7 @@ export default function DemoExperience() {
             </div>
           </div>
 
+          {error && <p className="status-error demo-global-error" role="alert">{error}</p>}
           <div className="demo-main-grid">
             <section className="panel demo-builder">
               {stage === "configure" && (
@@ -409,7 +410,6 @@ export default function DemoExperience() {
                     <button className="button button-primary" type="button" disabled={!canReview} onClick={reviewSave}>Review demo save <span>→</span></button>
                   </div>
                   {amountIsValid && selectedAmount > walletBalance && <p className="status-error">Your sample wallet has {formatQor(walletBalance)} QOR available.</p>}
-                  {error && <p className="status-error" role="alert">{error}</p>}
                 </>
               )}
 

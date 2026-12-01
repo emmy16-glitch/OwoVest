@@ -1,0 +1,67 @@
+# Security and limitations
+
+## Status
+
+OwoVest is an unaudited Diana testnet prototype. Use test QOR only. Do not deposit real assets, use production private keys or treat the app as a bank, investment product or source of yield.
+
+## Trust boundaries
+
+| Component | What it can do | What it cannot do |
+|---|---|---|
+| OwoVest frontend | Read public chain state, prepare transactions and display local vault addresses. | Access wallet private keys or recover a wallet. |
+| QoreX wallet | Hold keys and approve or reject transactions. | Be recovered by OwoVest. |
+| Vault contracts | Enforce ownership, accounting, pause and unlock rules on-chain. | Guarantee safety against undiscovered bugs or chain-level failures. |
+| Browser local storage | Remember vault addresses for each wallet in this browser. | Provide encrypted backup or cross-device sync. |
+| Activity reader | Read recent logs for selected verified vaults. | Provide complete wallet-wide history or a guaranteed archive. |
+| QoreSeal demo | Demonstrate a temporary seal/open operation. | Provide audited, persistent or production-grade private storage. |
+
+## Current safeguards
+
+- Financial writes and deployments explicitly target chain ID 9800.
+- The UI disables financial actions when the connected wallet is on another chain.
+- The UI checks vault ownership and expected contract reads before enabling product actions.
+- Vault owners are immutable.
+- Withdrawals are owner-only and use checks-effects-interactions with a reentrancy guard.
+- Pausing blocks deposits but does not block owner withdrawals from OwoFlex/OwoVault-derived products.
+- OwoSave fixes its destination and amount at construction, checks destination ownership and the shared vault accounting interface, and protects cycle execution and refunds against reentrancy.
+- The deployment script refuses to run unless the chain ID is 9800.
+- CI uses read-only repository permissions and checks that generated ABI/bytecode artifacts are committed.
+
+## Contract-specific behaviour
+
+- OwoFlex permits owner withdrawals at any time.
+- OwoLock rejects withdrawals before maturity.
+- OwoGoals permanently records the first time the target is reached. If it is never reached, withdrawals become available after the deadline.
+- OwoSave processes one cycle per call. An underfunded due cycle is recorded as missed. A paused or cancelled schedule cannot execute. The owner can cancel and recover remaining prefunding.
+
+## Known risks and limitations
+
+- No independent smart-contract audit, formal verification or external penetration test has been completed.
+- The frontend's ownership and interface checks are not a substitute for reviewing deployed bytecode and source. A malicious contract could imitate public getter functions.
+- RPC availability, node indexing limits and provider behaviour can affect reads and activity history.
+- Activity is limited to selected verified vaults and the last 5,000 blocks.
+- Browser local storage can be cleared, modified or unavailable. Keep your own records of deployed addresses.
+- OwoSave has no automated keeper. A due cycle executes only when someone submits the transaction.
+- QoreSeal 0.1.0 is an experimental draft. Temporary keys are lost when the page session ends; do not enter confidential information.
+- The app does not provide fiat rails, account recovery, persistent encrypted notes, notifications, yield or production monitoring.
+
+## Safe testing
+
+1. Create a separate QoreX testnet wallet.
+2. Enable QoreChain Diana testnet and obtain test QOR from the official faucet.
+3. Confirm the chain ID is 9800 before approving any transaction.
+4. Review the destination address, amount and contract action in QoreX.
+5. Verify deployments and transaction receipts in the QoreChain explorer.
+6. Never paste a seed phrase or private key into OwoVest, a website form, an issue or a chat.
+
+## Before any real-fund release
+
+A production release requires, at minimum:
+
+- Independent smart-contract audit and remediation of all findings.
+- A documented threat model and security review of the wallet and frontend integration.
+- Verified production network configuration and deployment addresses.
+- Monitoring, alerting, incident response and operational ownership.
+- A reviewed keeper design if automated OwoSave execution is required.
+- Legal and regulatory review for any custody, fiat, savings, payments or investment functionality.
+- A clear user-support and recovery process that does not require OwoVest to collect private keys.

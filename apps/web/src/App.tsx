@@ -561,6 +561,9 @@ function DeployPanel({
   const [saveInterval, setSaveInterval] = useState("7");
   const [kind, setKind] = useState<VaultKind | null>(null);
   const [previousHash, setPreviousHash] = useState<`0x${string}` | undefined>();
+  const [preparing, setPreparing] = useState(false);
+  const [preparationError, setPreparationError] = useState("");
+  const publicClient = usePublicClient({ chainId: DIANA_CHAIN_ID });
   const deploy = useDeployContract();
   const receipt = useWaitForTransactionReceipt({ hash: deploy.data, chainId: DIANA_CHAIN_ID });
 
@@ -604,11 +607,26 @@ function DeployPanel({
     destinationOwner.data.toLowerCase() === owner.toLowerCase() &&
     typeof destinationPrincipal.data === "bigint";
 
-  const startDeploy = (vaultKind: VaultKind, action: () => void) => {
-    if (!canTransact || deploy.isPending) return;
+  const startDeploy = async (
+    vaultKind: VaultKind,
+    action: (chainTimestamp: bigint) => void,
+  ) => {
+    if (!canTransact || deploy.isPending || preparing || !publicClient) return;
     setPreviousHash(deploy.data);
     setKind(vaultKind);
-    action();
+    setPreparationError("");
+    setPreparing(true);
+    try {
+      const latestBlock = await publicClient.getBlock({ blockTag: "latest" });
+      action(latestBlock.timestamp);
+    } catch (error) {
+      setKind(null);
+      setPreparationError(
+        error instanceof Error ? error.message : "Could not read the latest Diana block time.",
+      );
+    } finally {
+      setPreparing(false);
+    }
   };
 
   return (
@@ -626,7 +644,7 @@ function DeployPanel({
           <span className="product-icon icon-flex">↗</span>
           <h4>OwoFlex</h4>
           <p>Liquid savings you can withdraw at any time.</p>
-          <button className="button button-secondary" disabled={!canTransact || deploy.isPending} onClick={() => startDeploy("OwoFlex", () => deploy.deployContract({ chainId: DIANA_CHAIN_ID, abi: flexAbi.abi, bytecode: flexAbi.bytecode as `0x${string}`, args: [owner] }))}>
+          <button className="button button-secondary" disabled={!canTransact || !publicClient || deploy.isPending || preparing} onClick={() => startDeploy("OwoFlex", () => deploy.deployContract({ chainId: DIANA_CHAIN_ID, abi: flexAbi.abi, bytecode: flexAbi.bytecode as `0x${string}`, args: [owner] }))}>
             {kind === "OwoFlex" && deploy.isPending ? "Deploying…" : "Create OwoFlex"}
           </button>
         </div>
@@ -640,7 +658,7 @@ function DeployPanel({
           <label className="field-label">Lock duration (days)
             <input inputMode="numeric" value={lockDays} onChange={(e) => setLockDays(e.target.value)} />
           </label>
-          <button className="button button-secondary" disabled={!canTransact || deploy.isPending || !lockValid || !lockName.trim()} onClick={() => startDeploy("OwoLock", () => deploy.deployContract({ chainId: DIANA_CHAIN_ID, abi: lockAbi.abi, bytecode: lockAbi.bytecode as `0x${string}`, args: [owner, BigInt(Math.floor(Date.now() / 1000) + lockDaysNumber * 86400), lockName.trim()] }))}>
+          <button className="button button-secondary" disabled={!canTransact || !publicClient || deploy.isPending || preparing || !lockValid || !lockName.trim()} onClick={() => startDeploy("OwoLock", (chainTimestamp) => deploy.deployContract({ chainId: DIANA_CHAIN_ID, abi: lockAbi.abi, bytecode: lockAbi.bytecode as `0x${string}`, args: [owner, chainTimestamp + BigInt(lockDaysNumber) * 86_400n, lockName.trim()] }))}>
             Create OwoLock
           </button>
         </div>
@@ -659,7 +677,7 @@ function DeployPanel({
               <input inputMode="numeric" value={goalDays} onChange={(e) => setGoalDays(e.target.value)} />
             </label>
           </div>
-          <button className="button button-secondary" disabled={!canTransact || deploy.isPending || !goalValid || !goalAmountValid || !goalTitle.trim()} onClick={() => startDeploy("OwoGoal", () => deploy.deployContract({ chainId: DIANA_CHAIN_ID, abi: goalAbi.abi, bytecode: goalAbi.bytecode as `0x${string}`, args: [owner, amountWei(goalTarget), BigInt(Math.floor(Date.now() / 1000) + goalDaysNumber * 86400), goalTitle.trim()] }))}>
+          <button className="button button-secondary" disabled={!canTransact || !publicClient || deploy.isPending || preparing || !goalValid || !goalAmountValid || !goalTitle.trim()} onClick={() => startDeploy("OwoGoal", (chainTimestamp) => deploy.deployContract({ chainId: DIANA_CHAIN_ID, abi: goalAbi.abi, bytecode: goalAbi.bytecode as `0x${string}`, args: [owner, amountWei(goalTarget), chainTimestamp + BigInt(goalDaysNumber) * 86_400n, goalTitle.trim()] }))}>
             Create OwoGoals
           </button>
         </div>
@@ -678,7 +696,7 @@ function DeployPanel({
               <input inputMode="numeric" value={saveInterval} onChange={(e) => setSaveInterval(e.target.value)} />
             </label>
           </div>
-          <button className="button button-secondary" disabled={!canTransact || deploy.isPending || !destinationValid || !destinationVerified || !saveAmountValid || !saveIntervalValid} onClick={() => startDeploy("OwoSave", () => deploy.deployContract({ chainId: DIANA_CHAIN_ID, abi: saveAbi.abi, bytecode: saveAbi.bytecode as `0x${string}`, args: [owner, destination as `0x${string}`, amountWei(saveAmount), BigInt(intervalNumber * 86400), BigInt(Math.floor(Date.now() / 1000) + intervalNumber * 86400), 0n] }))}>
+          <button className="button button-secondary" disabled={!canTransact || !publicClient || deploy.isPending || preparing || !destinationValid || !destinationVerified || !saveAmountValid || !saveIntervalValid} onClick={() => startDeploy("OwoSave", (chainTimestamp) => deploy.deployContract({ chainId: DIANA_CHAIN_ID, abi: saveAbi.abi, bytecode: saveAbi.bytecode as `0x${string}`, args: [owner, destination as `0x${string}`, amountWei(saveAmount), BigInt(intervalNumber) * 86_400n, chainTimestamp + BigInt(intervalNumber) * 86_400n, 0n] }))}>
             Create OwoSave
           </button>
           <small className="muted">
@@ -690,6 +708,8 @@ function DeployPanel({
         </div>
       </div>
       {!canTransact && <p className="status-warning">Connect QoreX on Diana testnet to deploy a vault.</p>}
+      {preparing && <p className="muted">Reading the latest Diana block time before preparing deployment…</p>}
+      {preparationError && <p className="status-error">Deployment could not be prepared: {preparationError}</p>}
       <TxStatus hash={deploy.data} error={deploy.error} />
       {receipt.data?.contractAddress && (
         <div className="success-note">

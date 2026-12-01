@@ -1082,13 +1082,13 @@ export function App() {
           <span>owo<span>vest</span><small>Save with purpose</small></span>
         </a>
         <nav className="desktop-nav" aria-label="Main navigation">
-          <button className={activeTab === "overview" ? "nav-link active" : "nav-link"} onClick={() => setActiveTab("overview")}>Overview</button>
-          <button className={activeTab === "savings" ? "nav-link active" : "nav-link"} onClick={() => setActiveTab("savings")}>My savings</button>
-          <button className={activeTab === "activity" ? "nav-link active" : "nav-link"} onClick={() => setActiveTab("activity")}>Activity</button>
-          <button className={activeTab === "security" ? "nav-link active" : "nav-link"} onClick={() => setActiveTab("security")}>Security</button>
+          <button aria-current={activeTab === "overview" ? "page" : undefined} className={activeTab === "overview" ? "nav-link active" : "nav-link"} onClick={() => setActiveTab("overview")}>Overview</button>
+          <button aria-current={activeTab === "savings" ? "page" : undefined} className={activeTab === "savings" ? "nav-link active" : "nav-link"} onClick={() => setActiveTab("savings")}>My savings</button>
+          <button aria-current={activeTab === "activity" ? "page" : undefined} className={activeTab === "activity" ? "nav-link active" : "nav-link"} onClick={() => setActiveTab("activity")}>Activity</button>
+          <button aria-current={activeTab === "security" ? "page" : undefined} className={activeTab === "security" ? "nav-link active" : "nav-link"} onClick={() => setActiveTab("security")}>Security</button>
         </nav>
         <div className="topbar-actions">
-          <span className={wrongChain ? "network-indicator network-indicator-warning" : "network-indicator"}>
+          <span aria-live="polite" className={wrongChain ? "network-indicator network-indicator-warning" : "network-indicator"}>
             <i /> {wrongChain ? "Wrong network" : isConnected ? "Diana testnet" : "Testnet preview"}
           </span>
           <WalletEntry open={walletControlsOpen} connected={isConnected} onOpen={() => setWalletControlsOpen(true)} />
@@ -1120,9 +1120,9 @@ export function App() {
               <div className="balance-card">
                 {canTransact && (
                   <div className="balance-card-top">
-                    <span>Verified OwoVest vault balances</span>
+                    <span>Total savings · verified vaults</span>
                     <div className="balance-tools">
-                      <button className="visibility-toggle" type="button" onClick={() => setBalanceVisible((visible) => !visible)} aria-label={balanceVisible ? "Hide balances" : "Show balances"} title={balanceVisible ? "Hide balances" : "Show balances"}>{balanceVisible ? "◉" : "◎"}</button>
+                      <button className="visibility-toggle" type="button" onClick={() => setBalanceVisible((visible) => !visible)} aria-pressed={!balanceVisible} aria-label={balanceVisible ? "Hide balances" : "Show balances"} title={balanceVisible ? "Hide balances" : "Show balances"}>{balanceVisible ? "◉" : "◎"}</button>
                       <span className="balance-chip">TEST QOR</span>
                     </div>
                   </div>
@@ -1138,9 +1138,9 @@ export function App() {
                   </>
                 ) : (
                   <div className="public-balance-content">
-                    <span className="public-balance-kicker">PERSONAL SAVINGS</span>
-                    <h2>{wrongChain ? "Switch to Diana testnet." : isConnected ? "Loading your wallet." : "Connect your wallet."}</h2>
-                    <p>{wrongChain ? "Switch networks to open your savings workspace." : isConnected ? "Your saved vaults are being loaded." : "No OwoVest account or password is needed. Connect QoreX when you are ready."}</p>
+                    <span className="public-balance-kicker">YOUR SAVINGS, YOUR CONTROL</span>
+                    <h2>{wrongChain ? "Switch to Diana testnet." : isConnected ? "Preparing your workspace." : "A clearer way to save."}</h2>
+                    <p>{wrongChain ? "Switch networks to open your savings workspace." : isConnected ? "Your saved vaults are being loaded." : "Explore four simple savings tools, then connect QoreX when you are ready. No OwoVest account or password is required."}</p>
                     <div className="public-balance-actions">
                       <button className="button button-primary" onClick={() => setActiveTab("savings")}>Explore savings</button>
                       {!isConnected ? <button className="button button-primary wallet-connect-button" onClick={() => setWalletControlsOpen(true)}>Connect QoreX</button> : wrongChain ? <button className="button button-primary" onClick={() => switchChain.switchChain({ chainId: DIANA_CHAIN_ID })} disabled={switchChain.isPending}>{switchChain.isPending ? "Switching…" : "Switch to Diana"}</button> : <span className="loading-pulse">Loading your workspace…</span>}
@@ -1153,7 +1153,7 @@ export function App() {
                 <h3>Your wallet stays in control.</h3>
                 <p>QoreX holds your keys. Review and approve each transaction in your wallet.</p>
                 {canTransact && <a className="text-link" href={FAUCET} target="_blank" rel="noreferrer">Get test QOR ↗</a>}
-                {!canTransact && <span className="public-note">Browse products before connecting.</span>}
+                {!canTransact && <div className="trust-points"><span><i>✓</i> You keep your keys</span><span><i>✓</i> Approve actions in QoreX</span><span><i>✓</i> No OwoVest password</span></div>}
               </div>
             </section>
 
@@ -1186,6 +1186,17 @@ export function App() {
               </button>
             </section>
 
+            <section className="journey-section" aria-labelledby="journey-title">
+              <div className="journey-heading">
+                <div><span className="eyebrow">GETTING STARTED</span><h2 id="journey-title">Simple from the first step.</h2></div>
+                <p>OwoVest is designed around your wallet, not another account to manage.</p>
+              </div>
+              <div className="journey-grid">
+                <article className="journey-card"><span className="journey-step">01</span><span className="journey-symbol">◉</span><h3>Connect QoreX</h3><p>Connect when you are ready. Your wallet remains yours and OwoVest never asks for your recovery phrase.</p></article>
+                <article className="journey-card"><span className="journey-step">02</span><span className="journey-symbol">▤</span><h3>Choose a vault</h3><p>Pick flexible, fixed-term, goal-based or recurring savings to match the way you want to save.</p></article>
+                <article className="journey-card"><span className="journey-step">03</span><span className="journey-symbol">✓</span><h3>Approve every action</h3><p>Review transaction details in QoreX. OwoVest does not custody your keys or move funds without wallet approval.</p></article>
+              </div>
+            </section>
             <div className="info-strip"><span>ⓘ</span><p>OwoVest is currently a Diana testnet prototype. Test QOR has no monetary value. No interest, returns or fiat withdrawals are offered.</p></div>
           </>
         )}
@@ -1341,10 +1352,10 @@ export function App() {
       </main>
 
       <nav className="mobile-nav" aria-label="Mobile navigation">
-        <button className={activeTab === "overview" ? "active" : ""} onClick={() => setActiveTab("overview")}><span>⌂</span>Home</button>
-        <button className={activeTab === "savings" ? "active" : ""} onClick={() => setActiveTab("savings")}><span>◫</span>Savings</button>
-        <button className={activeTab === "activity" ? "active" : ""} onClick={() => setActiveTab("activity")}><span>↗</span>Activity</button>
-        <button className={activeTab === "security" ? "active" : ""} onClick={() => setActiveTab("security")}><span>⌑</span>Security</button>
+        <button aria-current={activeTab === "overview" ? "page" : undefined} className={activeTab === "overview" ? "active" : ""} onClick={() => setActiveTab("overview")}><span>⌂</span>Home</button>
+        <button aria-current={activeTab === "savings" ? "page" : undefined} className={activeTab === "savings" ? "active" : ""} onClick={() => setActiveTab("savings")}><span>◫</span>Savings</button>
+        <button aria-current={activeTab === "activity" ? "page" : undefined} className={activeTab === "activity" ? "active" : ""} onClick={() => setActiveTab("activity")}><span>↗</span>Activity</button>
+        <button aria-current={activeTab === "security" ? "page" : undefined} className={activeTab === "security" ? "active" : ""} onClick={() => setActiveTab("security")}><span>⌑</span>Security</button>
       </nav>
 
       <footer className="site-footer">

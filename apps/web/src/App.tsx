@@ -675,7 +675,7 @@ export function App() {
                 {canTransact ? (
                   <>
                     <div className="balance-number">{balanceVisible ? formatQor(totalVaultFunds) : "••••••"} <small>QOR</small></div>
-                    <p>Combined principal across verified vaults owned by this wallet.</p>
+                    <p>Combined principal across the selected, verified vaults owned by this wallet.</p>
                     <div className="balance-card-bottom">
                       <span>Wallet balance</span>
                       <strong>{balance ? `${formatQor(balance.value)} QOR` : "Loading…"}</strong>

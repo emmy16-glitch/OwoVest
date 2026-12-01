@@ -524,7 +524,7 @@ async function acquireLease() {
   return rows.length > 0;
 }
 
-async function loadBlockMetadata(logs) {
+async function loadBlockMetadata(logs, keepLeaseAlive = async () => true) {
   const blockNumbers = [...new Set(logs
     .map((item) => item.blockNumber)
     .filter((value) => value !== null && value !== undefined)
@@ -541,6 +541,9 @@ async function loadBlockMetadata(logs) {
       }];
     }));
     for (const [value, details] of blocks) metadata.set(value, details);
+    if (!(await keepLeaseAlive())) {
+      throw new Error("Indexer lease was lost while loading block metadata");
+    }
   }
   return metadata;
 }
@@ -563,7 +566,7 @@ async function indexVault(vault, safeHead) {
     fromBlock: range.fromBlock,
     toBlock: range.toBlock,
   });
-  const blockMetadata = await loadBlockMetadata(logs);
+  const blockMetadata = await loadBlockMetadata(logs, renewLease);
   const events = logs.flatMap((item) => {
     if (item.blockNumber === null || item.blockNumber === undefined ||
         !item.transactionHash || item.logIndex === null || item.logIndex === undefined) {
@@ -584,6 +587,17 @@ async function indexVault(vault, safeHead) {
   });
 
   await sql.begin(async (tx) => {
+    const lease = await tx`
+      SELECT owner_id
+      FROM indexer_leases
+      WHERE lease_name = ${LEASE_NAME}
+        AND owner_id = ${WORKER_ID}
+        AND expires_at > NOW()
+      FOR UPDATE
+    `;
+    if (!lease.length) {
+      throw new Error("Indexer lease was lost before committing vault events");
+    }
     if (range.toBlock < BigInt(vault.indexed_through_block ?? "-1")) {
       await tx`
         DELETE FROM indexed_events

@@ -12,6 +12,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: owovest-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   verify:
     name: Contracts and web build

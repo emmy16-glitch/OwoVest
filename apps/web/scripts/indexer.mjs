@@ -76,7 +76,7 @@ const migrationSql = process.env.MIGRATION_DATABASE_URL
       connect_timeout: 10,
       prepare: false,
     })
-  : sql;
+  : null;
 
 const chain = defineChain({
   id: INDEXER_CHAIN_ID,
@@ -160,9 +160,28 @@ function checkRegistrationRateLimit(request) {
 }
 
 async function runMigrations() {
-  const migration = await readFile(resolve(root, "../db/001_indexer.sql"), "utf8");
-  const statements = migration.split(";").map((value) => value.trim()).filter(Boolean);
-  for (const statement of statements) await migrationSql.unsafe(statement);
+  if (migrationSql) {
+    const migration = await readFile(resolve(root, "../db/001_indexer.sql"), "utf8");
+    const statements = migration.split(";").map((value) => value.trim()).filter(Boolean);
+    for (const statement of statements) await migrationSql.unsafe(statement);
+    return;
+  }
+
+  const schema = await sql`
+    SELECT
+      to_regclass('public.indexed_vaults') AS indexed_vaults,
+      to_regclass('public.indexed_events') AS indexed_events,
+      to_regclass('public.registration_nonces') AS registration_nonces,
+      to_regclass('public.indexer_leases') AS indexer_leases
+  `;
+  const missing = Object.entries(schema[0] || {})
+    .filter(([, table]) => !table)
+    .map(([name]) => name);
+  if (missing.length) {
+    throw new Error(
+      `Indexer schema is missing (${missing.join(", ")}). Apply apps/web/db/001_indexer.sql with an owner migration connection, then start the service.`,
+    );
+  }
 }
 
 async function registerVault(body) {
@@ -728,7 +747,7 @@ async function shutdown(signal) {
   } catch (error) {
     log("warn", "lease_release_failed", { message: error instanceof Error ? error.message : String(error) });
   }
-  if (migrationSql !== sql) await migrationSql.end({ timeout: 5 });
+  if (migrationSql) await migrationSql.end({ timeout: 5 });
   await sql.end({ timeout: 5 });
   process.exit(0);
 }
@@ -738,7 +757,7 @@ process.on("SIGTERM", () => void shutdown("SIGTERM"));
 
 async function main() {
   await runMigrations();
-  if (migrationSql !== sql) await migrationSql.end({ timeout: 5 });
+  if (migrationSql) await migrationSql.end({ timeout: 5 });
   const chainId = await client.getChainId();
   if (chainId !== INDEXER_CHAIN_ID) {
     throw new Error(`Wrong RPC network: expected ${INDEXER_CHAIN_ID}, received ${chainId}`);

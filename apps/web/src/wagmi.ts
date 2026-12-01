@@ -1,28 +1,33 @@
-import { connectorsForWallets } from "@rainbow-me/rainbowkit";
 import { qorechain, qorechainTestnet } from "@qorechain/evm";
 import { qorexWallet } from "@qorechain/qorex-rainbowkit";
 import { createConfig, http } from "wagmi";
 
-// QoreX is selected through its EIP-6963 identity, not window.ethereum.
-// Keep the connector list focused on the wallet this app is built for.
-const connectors = connectorsForWallets(
-  [
-    {
-      groupName: "QoreX",
-      wallets: [() => qorexWallet({ pollAccountsOnFocus: true })],
-    },
-  ],
-  {
-    appName: "OwoVest",
-    projectId: import.meta.env.VITE_WALLETCONNECT_PROJECT_ID ?? "unused",
-  },
-);
+const qorex = qorexWallet({ pollAccountsOnFocus: true });
 
-// The testnet is listed first. Transactions are still guarded in the app
-// and explicitly submitted to chain ID 9800.
+// Build the QoreX wagmi connector directly. RainbowKit is only used by the
+// lazily loaded connection UI, not by the app's initial wallet configuration.
+const qorexConnector = qorex.createConnector({
+  rkDetails: {
+    id: qorex.id,
+    name: qorex.name,
+    rdns: qorex.rdns,
+    iconUrl: qorex.iconUrl,
+    iconBackground: qorex.iconBackground,
+    installed: qorex.installed,
+    downloadUrls: qorex.downloadUrls,
+    extension: qorex.extension,
+    index: 0,
+    groupIndex: 0,
+    groupName: "QoreX",
+    isRainbowKitConnector: true,
+  },
+});
+
+// The testnet is listed first. App-level guards and transaction requests
+// explicitly target chain ID 9800.
 export const config = createConfig({
   chains: [qorechainTestnet, qorechain],
-  connectors,
+  connectors: [qorexConnector],
   transports: {
     [qorechainTestnet.id]: http(),
     [qorechain.id]: http(),

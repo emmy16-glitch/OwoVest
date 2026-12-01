@@ -16,7 +16,7 @@ The service uses 1,000-block batches by default and waits for six confirmations 
 
 ## Database
 
-The service applies `db/001_indexer.sql` at startup. In production, set `DATABASE_URL` to the restricted `owovest_indexer` role and `MIGRATION_DATABASE_URL` to the owner/migration role. The runtime role has read/write access to the indexer tables but does not have schema-creation privileges. It creates:
+The service applies `db/001_indexer.sql` at startup through `MIGRATION_DATABASE_URL` when provided. Set `DATABASE_URL` to the restricted `owovest_indexer` role and `MIGRATION_DATABASE_URL` to the `owovest_owner` migration role. The runtime role has read/write access to the indexer tables but does not have schema-creation privileges. It creates:
 
 - `indexed_vaults`: chain, vault address, product, owner, start block and indexing cursor.
 - `indexed_events`: decoded event name and arguments, block hash, transaction hash, log index and block timestamp.
@@ -72,7 +72,7 @@ The Activity screen registers selected verified vaults with one wallet signature
 
 The API verifies the signature, confirms the contract has bytecode, reads its on-chain owner and checks a product-specific interface before storing the registration. A stale message, reused nonce, wrong owner, wrong chain or unsupported product is rejected.
 
-The first frontend registration currently starts at block zero so historical events can be backfilled. For very old deployments, an operator may choose a known deployment block when registering through the API to reduce the initial scan. Registration is public metadata and can be repeated safely; the wallet signature proves ownership but does not authorize a financial transaction.
+For vaults deployed through OwoVest, the frontend records the deployment receipt block locally and includes it in the signed registration, so indexing starts at deployment rather than scanning from genesis. Imported vault addresses without saved deployment metadata default to block zero; users can provide a known deployment block when registering through the API to reduce the initial scan. The UI's `OwoGoals` label is normalized to the indexer's canonical `OwoGoal` product key. Registration is public metadata and can be repeated safely; the wallet signature proves ownership but does not authorize a financial transaction.
 
 ## API
 

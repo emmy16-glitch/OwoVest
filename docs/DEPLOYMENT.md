@@ -59,6 +59,20 @@ forge script script/Deploy.s.sol \
 
 Use a throwaway testnet account only. Do not commit the key or paste it into OwoVest. Record the printed contract addresses yourself; the script does not update browser local storage.
 
+## OwoSave keeper
+
+The optional worker is in `apps/web/scripts/keeper.mjs`. It is not deployed automatically. Read [Keeper setup and operations](KEEPER.md) before enabling it.
+
+From `apps/web`, install dependencies and run the policy tests:
+
+```bash
+pnpm install --frozen-lockfile
+pnpm run keeper:test
+node --check scripts/keeper.mjs
+```
+
+Set `OWOSAVE_ADDRESSES` to a comma-separated allowlist and run `pnpm run keeper` in the default dry-run mode first. Live execution requires `KEEPER_MODE=live` and a separate testnet-only `KEEPER_PRIVATE_KEY` stored in the host's secret manager. The keeper wallet pays gas. Do not commit secrets.
+
 ## Acceptance checks
 
 Run the Foundry tests first. Then verify the deployed contracts with a Diana testnet wallet:

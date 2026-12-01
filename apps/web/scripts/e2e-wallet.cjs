@@ -128,7 +128,7 @@ async function checkConnectedWallet(browser, createQorexMock) {
   await page.getByText(firstAddress, { exact: true }).waitFor({ timeout: 15_000 });
   assert.match(await page.locator(".network-indicator").innerText(), /Diana testnet/);
 
-  await page.evaluate(() => window.__qorexMock.switchNetwork(9801));
+  await page.evaluate(() => window.__qorexMock.switchNetwork("qorechain-vladi"));
   await page.getByText("Wrong network selected").waitFor({ timeout: 10_000 });
   await page.getByRole("button", { name: "Switch to Diana" }).click();
   await page.getByText("Wrong network selected").waitFor({ state: "hidden", timeout: 10_000 });

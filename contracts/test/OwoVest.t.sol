@@ -50,6 +50,23 @@ contract OwoVestTest is Test {
         flex.withdraw(2 ether);
     }
 
+    function testPauseBlocksDirectDepositsButNotWithdrawals() public {
+        vm.prank(owner);
+        OwoFlex flex = new OwoFlex(owner);
+        vm.prank(owner);
+        flex.deposit{value: 2 ether}();
+        vm.prank(owner);
+        flex.pause();
+
+        vm.prank(owner);
+        vm.expectRevert(OwoVault.IsPaused.selector);
+        payable(address(flex)).transfer(1 ether);
+
+        vm.prank(owner);
+        flex.withdraw(1 ether);
+        assertEq(flex.principal(), 1 ether);
+    }
+
     // ---- OwoLock ----
     function testLockEarlyWithdrawReverts() public {
         vm.prank(owner);
@@ -93,17 +110,48 @@ contract OwoVestTest is Test {
         goal.deposit{value: 4 ether}();
         assertEq(goal.progressBps(), 4000);
         assertFalse(goal.isReached());
-        // Not reached and not past deadline: withdraw reverts.
+
         vm.prank(owner);
         vm.expectRevert();
         goal.withdraw(1 ether);
+
         vm.prank(owner);
         goal.deposit{value: 6 ether}();
-        assertEq(goal.progressBps(), 10000);
+        assertEq(goal.progressBps(), 10_000);
         assertTrue(goal.isReached());
+
         vm.prank(owner);
         goal.withdraw(10 ether);
         assertEq(goal.principal(), 0);
+    }
+
+    function testGoalStaysUnlockedAfterPartialWithdrawal() public {
+        vm.prank(owner);
+        OwoGoal goal = new OwoGoal(owner, 10 ether, block.timestamp + 60 days, "Laptop");
+        vm.prank(owner);
+        goal.deposit{value: 10 ether}();
+
+        vm.prank(owner);
+        goal.withdraw(5 ether);
+
+        assertTrue(goal.goalReached());
+        assertTrue(goal.isReached());
+        assertEq(goal.progressBps(), 10_000);
+
+        vm.prank(owner);
+        goal.withdraw(5 ether);
+        assertEq(goal.principal(), 0);
+    }
+
+    function testDirectGoalTransferCountsTowardTarget() public {
+        vm.prank(owner);
+        OwoGoal goal = new OwoGoal(owner, 10 ether, block.timestamp + 60 days, "Trip");
+        vm.prank(owner);
+        payable(address(goal)).transfer(10 ether);
+
+        assertEq(goal.principal(), 10 ether);
+        assertTrue(goal.goalReached());
+        assertEq(goal.progressBps(), 10_000);
     }
 
     function testGoalWithdrawAfterDeadlineEvenIfTargetMissed() public {
@@ -130,18 +178,20 @@ contract OwoVestTest is Test {
         vm.prank(owner);
         OwoFlex dest = new OwoFlex(owner);
         OwoSave save = _makeSave(address(dest));
-        // Before due: keeper reverts.
+
         vm.expectRevert();
         save.executeCycle();
+
         vm.warp(block.timestamp + 7 days);
         bool ok = save.executeCycle();
         assertTrue(ok);
         assertEq(save.executedCycles(), 1);
         assertEq(save.cycleId(), 1);
         assertEq(dest.principal(), 1 ether);
-        // Same cycle cannot execute twice: next run is a week later.
+
         vm.expectRevert();
         save.executeCycle();
+
         vm.warp(block.timestamp + 7 days);
         assertTrue(save.executeCycle());
         assertEq(save.executedCycles(), 2);
@@ -155,8 +205,10 @@ contract OwoVestTest is Test {
         vm.prank(owner);
         save.pause();
         vm.warp(block.timestamp + 7 days);
+
         vm.expectRevert(OwoSave.IsPaused.selector);
         save.executeCycle();
+
         vm.prank(owner);
         save.resume();
         assertTrue(save.executeCycle());
@@ -169,13 +221,14 @@ contract OwoVestTest is Test {
         vm.prank(owner);
         OwoSave save = new OwoSave(owner, address(dest), 5 ether, 7 days, block.timestamp + 7 days, 0);
         vm.prank(owner);
-        save.prefund{value: 1 ether}(); // less than one cycle
+        save.prefund{value: 1 ether}();
         vm.warp(block.timestamp + 7 days);
+
         bool ok = save.executeCycle();
         assertFalse(ok);
         assertEq(save.missedCycles(), 1);
         assertEq(save.executedCycles(), 0);
-        assertEq(save.cycleId(), 1); // cycle was consumed, not retried as the same id
+        assertEq(save.cycleId(), 1);
         assertEq(dest.principal(), 0);
     }
 
@@ -183,16 +236,65 @@ contract OwoVestTest is Test {
         vm.prank(owner);
         OwoFlex dest = new OwoFlex(owner);
         OwoSave save = _makeSave(address(dest));
-        // Keeper is `stranger` here; executeCycle still only pays destination.
         vm.warp(block.timestamp + 7 days);
         vm.prank(stranger);
         save.executeCycle();
+
         assertEq(dest.principal(), 1 ether);
-        assertEq(stranger.balance, 100 ether); // keeper got nothing
-        // Only owner can pause.
+        assertEq(stranger.balance, 100 ether);
+
         vm.prank(stranger);
         vm.expectRevert(OwoSave.NotOwner.selector);
         save.pause();
+    }
+
+    function testSaveCancelRefundsRemainingPrefund() public {
+        vm.prank(owner);
+        OwoFlex dest = new OwoFlex(owner);
+        OwoSave save = _makeSave(address(dest));
+
+        vm.warp(block.timestamp + 7 days);
+        assertTrue(save.executeCycle());
+        assertEq(address(save).balance, 2 ether);
+
+        uint256 before = owner.balance;
+        vm.prank(owner);
+        save.cancelAndRefund();
+
+        assertTrue(save.cancelled());
+        assertEq(address(save).balance, 0);
+        assertEq(owner.balance, before + 2 ether);
+
+        vm.expectRevert(OwoSave.AlreadyCancelled.selector);
+        save.executeCycle();
+        vm.prank(owner);
+        vm.expectRevert(OwoSave.AlreadyCancelled.selector);
+        save.prefund{value: 1 ether}();
+    }
+
+    function testSaveRejectsDestinationOwnedByAnotherWallet() public {
+        vm.prank(stranger);
+        OwoFlex wrongOwnerVault = new OwoFlex(stranger);
+
+        vm.prank(owner);
+        vm.expectRevert(OwoSave.WrongDestinationOwner.selector);
+        new OwoSave(owner, address(wrongOwnerVault), 1 ether, 1 days, block.timestamp + 1 days, 0);
+    }
+
+    function testSaveRejectsExternallyOwnedDestination() public {
+        vm.prank(owner);
+        vm.expectRevert(OwoSave.BadDestination.selector);
+        new OwoSave(owner, stranger, 1 ether, 1 days, block.timestamp + 1 days, 0);
+    }
+
+    function testSaveRejectsEndTimeBeforeFirstRun() public {
+        vm.prank(owner);
+        OwoFlex dest = new OwoFlex(owner);
+        uint256 firstRun = block.timestamp + 2 days;
+
+        vm.prank(owner);
+        vm.expectRevert(OwoSave.BadEndTime.selector);
+        new OwoSave(owner, address(dest), 1 ether, 1 days, firstRun, firstRun - 1);
     }
 
     function testSaveFuzzAmounts(uint96 amount) public {
@@ -204,6 +306,7 @@ contract OwoVestTest is Test {
         vm.prank(owner);
         save.prefund{value: uint256(amount)}();
         vm.warp(block.timestamp + 1 days);
+
         assertTrue(save.executeCycle());
         assertEq(dest.principal(), uint256(amount));
     }

@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: owovest-indexer
+    runtime: node
+    plan: starter
+    rootDir: apps/web
+    buildCommand: corepack enable && corepack prepare pnpm@10 --activate && pnpm install --frozen-lockfile
+    startCommand: pnpm run indexer
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: MIGRATION_DATABASE_URL
+        sync: false
+      - key: QORE_RPC_URL
+        value: https://evm-testnet.qore.host
+      - key: INDEXER_ALLOWED_ORIGINS
+        sync: false
+      - key: TRUST_PROXY
+        value: "true"
+      - key: INDEXER_BATCH_SIZE
+        value: "1000"
+      - key: INDEXER_CONFIRMATIONS
+        value: "6"
+      - key: INDEXER_REORG_WINDOW
+        value: "12"
+      - key: INDEXER_POLL_INTERVAL_MS
+        value: "15000"
+      - key: INDEXER_MAX_REGISTRATIONS_PER_MINUTE
+        value: "20"

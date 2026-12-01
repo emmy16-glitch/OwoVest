@@ -136,7 +136,7 @@ function WindowStatus({ address, chainId }: { address: `0x${string}`; chainId: n
 }
 
 function TxStatus({ hash, error }: { hash?: `0x${string}`; error?: Error | null }) {
-  const { isSuccess, isLoading, isError, error: receiptError } = useWaitForTransactionReceipt({ hash });
+  const { isSuccess, isLoading, isError, error: receiptError } = useWaitForTransactionReceipt({ hash, chainId: DIANA_CHAIN_ID });
   if (error) return <p className="status-error">Transaction failed: {error.message.slice(0, 220)}</p>;
   if (!hash) return null;
   if (isError) return <p className="status-error">Receipt error: {receiptError?.message ?? "Unable to confirm transaction."}</p>;
@@ -224,6 +224,7 @@ function ActivityFeed({ vaults }: { vaults: ActivityVault[] }) {
     },
   });
 
+  if (!client) return <section className="panel"><p className="status-error">The Diana testnet connection is unavailable.</p></section>;
   if (vaults.length === 0) {
     return (
       <section className="panel empty-state">
@@ -299,7 +300,7 @@ function DeployPanel({
   const [kind, setKind] = useState<VaultKind | null>(null);
   const [previousHash, setPreviousHash] = useState<`0x${string}` | undefined>();
   const deploy = useDeployContract();
-  const receipt = useWaitForTransactionReceipt({ hash: deploy.data });
+  const receipt = useWaitForTransactionReceipt({ hash: deploy.data, chainId: DIANA_CHAIN_ID });
 
   useEffect(() => {
     if (
@@ -801,9 +802,9 @@ export function App() {
                   </>
                 ) : (
                   <div className="public-balance-content">
-                    <span className="public-balance-kicker">YOUR MONEY. YOUR PLAN.</span>
-                    <h2>Make room for the things that matter.</h2>
-                    <p>{wrongChain ? "Your wallet is connected to another network. Switch to Diana testnet to access your personal workspace." : isConnected ? "Your wallet is connected. OwoVest is preparing your personal workspace." : "Explore flexible savings, fixed-term vaults and personal goals. Connect QoreX only when you're ready to use your own wallet."}</p>
+                    <span className="public-balance-kicker">PERSONAL SAVINGS</span>
+                    <h2>{wrongChain ? "Switch to Diana testnet." : isConnected ? "Loading your wallet." : "Connect your wallet."}</h2>
+                    <p>{wrongChain ? "Switch networks to open your savings workspace." : isConnected ? "Your saved vaults are being loaded." : "No OwoVest account or password is needed. Connect QoreX when you are ready."}</p>
                     <div className="public-balance-actions">
                       <button className="button button-primary" onClick={() => setActiveTab("savings")}>Explore savings</button>
                       {!isConnected ? <ConnectButton /> : wrongChain ? <button className="button button-primary" onClick={() => switchChain.switchChain({ chainId: DIANA_CHAIN_ID })} disabled={switchChain.isPending}>{switchChain.isPending ? "Switching…" : "Switch to Diana"}</button> : <span className="loading-pulse">Loading your workspace…</span>}
@@ -826,15 +827,6 @@ export function App() {
               </div>
             </section>
 
-            {!canTransact && (
-              <section className="how-it-works">
-                <div><span className="eyebrow">A SIMPLE WAY TO BEGIN</span><h2>OwoVest works around your wallet.</h2><p>Explore openly. Connect only when you want to access personal balances or approve a transaction.</p></div>
-                <div className="how-step"><span>01</span><strong>Explore</strong><small>Learn about the savings products before connecting.</small></div>
-                <div className="how-step"><span>02</span><strong>Connect QoreX</strong><small>Your wallet address becomes your account identity.</small></div>
-                <div className="how-step"><span>03</span><strong>Stay in control</strong><small>Review each action and approve it in your wallet.</small></div>
-              </section>
-            )}
-
             {canTransact && <section className="quick-actions" aria-label="Quick actions">
               <button type="button" onClick={() => setActiveTab("savings")}><span className="quick-action-icon">＋</span><span><strong>Add savings</strong><small>Fund a vault</small></span></button>
               <button type="button" onClick={() => setActiveTab("savings")}><span className="quick-action-icon">⌑</span><span><strong>Lock money</strong><small>Choose a term</small></span></button>
@@ -851,7 +843,7 @@ export function App() {
               </section>
             )}
 
-            <SectionHeading eyebrow="SIMPLE WAYS TO SAVE" title="Your savings, your way" description="Choose a product to view its balance and manage your vault." />
+            <SectionHeading eyebrow="SIMPLE WAYS TO SAVE" title="Your savings, your way" description="Choose a product to view and manage your vault." />
             <section className="product-grid">
               <button className="product-card" onClick={() => setActiveTab("savings")}>
                 <span className="product-icon icon-flex">↗</span><span className="product-tag">Flexible</span>

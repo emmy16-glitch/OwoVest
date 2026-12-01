@@ -356,6 +356,12 @@ export function App() {
     functionName: "maturity",
     query: { enabled: canTransact && !!lockAddress, refetchInterval: 10_000 },
   });
+  const lockNameRead = useReadContract({
+    address: lockAddress,
+    abi: lockAbi.abi,
+    functionName: "name",
+    query: { enabled: canTransact && !!lockAddress, refetchInterval: 10_000 },
+  });
   const goalBal = useReadContract({
     address: goalAddress,
     abi: goalAbi.abi,
@@ -374,6 +380,24 @@ export function App() {
     functionName: "goalReached",
     query: { enabled: canTransact && !!goalAddress, refetchInterval: 10_000 },
   });
+  const goalTarget = useReadContract({
+    address: goalAddress,
+    abi: goalAbi.abi,
+    functionName: "targetAmount",
+    query: { enabled: canTransact && !!goalAddress, refetchInterval: 10_000 },
+  });
+  const goalDeadline = useReadContract({
+    address: goalAddress,
+    abi: goalAbi.abi,
+    functionName: "deadline",
+    query: { enabled: canTransact && !!goalAddress, refetchInterval: 10_000 },
+  });
+  const goalTitle = useReadContract({
+    address: goalAddress,
+    abi: goalAbi.abi,
+    functionName: "title",
+    query: { enabled: canTransact && !!goalAddress, refetchInterval: 10_000 },
+  });
   const saveBal = useReadContract({
     address: saveAddress,
     abi: saveAbi.abi,
@@ -384,6 +408,24 @@ export function App() {
     address: saveAddress,
     abi: saveAbi.abi,
     functionName: "nextRun",
+    query: { enabled: canTransact && !!saveAddress, refetchInterval: 10_000 },
+  });
+  const saveAmountPerCycle = useReadContract({
+    address: saveAddress,
+    abi: saveAbi.abi,
+    functionName: "amountPerCycle",
+    query: { enabled: canTransact && !!saveAddress, refetchInterval: 10_000 },
+  });
+  const saveInterval = useReadContract({
+    address: saveAddress,
+    abi: saveAbi.abi,
+    functionName: "interval",
+    query: { enabled: canTransact && !!saveAddress, refetchInterval: 10_000 },
+  });
+  const saveDestinationRead = useReadContract({
+    address: saveAddress,
+    abi: saveAbi.abi,
+    functionName: "destination",
     query: { enabled: canTransact && !!saveAddress, refetchInterval: 10_000 },
   });
   const saveExecuted = useReadContract({
@@ -583,6 +625,7 @@ export function App() {
                   <section className="panel vault-panel">
                     <div className="vault-heading"><span className="product-icon icon-lock">⌑</span><div><span className="eyebrow">FIXED TERM</span><h3>OwoLock</h3></div><span className="pill pill-soft">Maturity based</span></div>
                     <div className="vault-balance"><span>Vault principal</span><strong>{formatQor(lockBal.data)} <small>QOR</small></strong></div>
+                    <div className="detail-row"><span>Vault name</span><strong>{typeof lockNameRead.data === "string" ? lockNameRead.data : "—"}</strong></div>
                     <div className="detail-row"><span>Maturity date</span><strong>{formatDate(lockMaturity.data)}</strong></div>
                     <label className="field-label">Vault contract address<input value={lockAddr} onChange={(e) => setLockAddr(e.target.value)} placeholder="Paste your OwoLock address" /></label>
                     <label className="field-label">Amount (QOR)<input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
@@ -596,7 +639,9 @@ export function App() {
 
                   <section className="panel vault-panel">
                     <div className="vault-heading"><span className="product-icon icon-goal">◎</span><div><span className="eyebrow">TARGET SAVINGS</span><h3>OwoGoals</h3></div><span className={goalReached.data ? "pill pill-green" : "pill pill-soft"}>{goalReached.data ? "Target reached" : "In progress"}</span></div>
-                    <div className="vault-balance"><span>Goal principal</span><strong>{formatQor(goalBal.data)} <small>QOR</small></strong></div>
+                    <div className="vault-balance"><span>{typeof goalTitle.data === "string" ? goalTitle.data : "Goal principal"}</span><strong>{formatQor(goalBal.data)} <small>QOR</small></strong></div>
+                    <div className="detail-row"><span>Target</span><strong>{formatQor(goalTarget.data)} QOR</strong></div>
+                    <div className="detail-row"><span>Deadline</span><strong>{formatDate(goalDeadline.data)}</strong></div>
                     <div className="progress-track"><span style={{ width: `${Math.min(100, typeof goalProg.data === "bigint" ? Number(goalProg.data) / 100 : 0)}%` }} /></div>
                     <div className="detail-row"><span>Goal progress</span><strong>{typeof goalProg.data === "bigint" ? `${(Number(goalProg.data) / 100).toFixed(1)}%` : "—"}</strong></div>
                     <label className="field-label">Goal contract address<input value={goalAddr} onChange={(e) => setGoalAddr(e.target.value)} placeholder="Paste your OwoGoal address" /></label>
@@ -613,6 +658,9 @@ export function App() {
                     <div className="vault-heading"><span className="product-icon icon-save">↻</span><div><span className="eyebrow">RECURRING SAVINGS</span><h3>OwoSave</h3></div><span className={saveCancelled.data ? "pill pill-red" : savePaused.data ? "pill pill-soft" : "pill pill-green"}>{saveCancelled.data ? "Cancelled" : savePaused.data ? "Paused" : "Active"}</span></div>
                     <div className="vault-balance"><span>Prefunded balance</span><strong>{formatQor(saveBal.data)} <small>QOR</small></strong></div>
                     <div className="detail-grid">
+                      <div><span>Amount per cycle</span><strong>{formatQor(saveAmountPerCycle.data)} QOR</strong></div>
+                      <div><span>Frequency</span><strong>{typeof saveInterval.data === "bigint" ? (Number(saveInterval.data) / 86400).toFixed(0) + " days" : "—"}</strong></div>
+                      <div><span>Destination vault</span><strong>{typeof saveDestinationRead.data === "string" ? saveDestinationRead.data.slice(0, 8) + "…" + saveDestinationRead.data.slice(-6) : "—"}</strong></div>
                       <div><span>Next scheduled cycle</span><strong>{formatDate(saveNextRun.data)}</strong></div>
                       <div><span>Cycles completed</span><strong>{saveExecuted.data?.toString() ?? "—"}</strong></div>
                       <div><span>Missed cycles</span><strong>{saveMissed.data?.toString() ?? "—"}</strong></div>

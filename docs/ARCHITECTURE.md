@@ -2,7 +2,7 @@
 
 ## Overview
 
-OwoVest is a browser-based, non-custodial savings interface for QoreChain Diana testnet. The browser talks to QoreChain through the QoreX wallet and configured EVM RPC. There is no user-account server or database. An optional operator-run OwoSave keeper reads allowlisted schedules and submits permissionless due-cycle calls.
+OwoVest is a browser-based, non-custodial savings interface for QoreChain Diana testnet. The browser talks to QoreChain through the QoreX wallet and configured EVM RPC. There is no user-account server or custodial database. An optional PostgreSQL indexer stores public events for vaults registered by their on-chain owners; it does not store wallet credentials or user account profiles. The separate OwoSave keeper reads allowlisted schedules and submits permissionless due-cycle calls.
 
 ```text
 Browser
@@ -36,6 +36,8 @@ QoreChain Diana
 - `apps/web/src/config.ts` contains the chain ID, explorer, faucet and optional predeployed addresses. Product addresses are blank by default.
 - `apps/web/src/App.tsx` contains the overview, savings, activity and security screens, wallet-scoped address storage, contract reads, writes and deployment UI.
 - `apps/web/scripts/keeper.mjs` runs the optional OwoSave keeper; `keeper-policy.mjs` contains its pure due-cycle rules and `keeper-policy.test.mjs` tests them.
+- `apps/web/scripts/indexer.mjs` runs the optional HTTP API and Diana event-indexing loop; `indexer-policy.mjs` and `indexer-policy.test.mjs` cover its registration, cursor and block-range rules.
+- `apps/web/db/001_indexer.sql` creates the PostgreSQL tables and indexes used by the persistent history service.
 - `apps/web/src/WalletControls.tsx` contains the lazy-loaded RainbowKit provider and QoreX connect control.
 - `apps/web/src/QoreSealDemo.tsx` contains the lazy-loaded, temporary private-note demo; it is not part of the initial page bundle.
 - `apps/web/src/abi/` contains generated contract ABIs and deployment bytecode. Regenerate these files from Foundry artifacts; do not edit bytecode by hand.
@@ -63,9 +65,9 @@ OwoSave validates that the destination has contract code, exposes the shared own
 
 ## Activity
 
-The Activity screen reads logs directly from selected vault addresses after the app verifies their ownership and product interface. It uses TanStack Query infinite pagination with non-overlapping 1,000-block ranges. The first page starts at the latest block; each request for older activity moves backward until block zero.
+The Activity screen reads logs from selected vault addresses after the app verifies their ownership and product interface. When `VITE_INDEXER_API_URL` is configured and the owner registers a vault with a wallet signature, the screen reads persisted, timestamped events from the PostgreSQL indexer and paginates using per-vault cursors. Without the indexer, it falls back to TanStack Query direct-RPC pagination in non-overlapping 1,000-block ranges.
 
-This remains a client-side RPC reader, not a persistent indexer. It covers only selected vaults, and very old logs may be unavailable if the configured RPC provider does not retain or serve the requested history. The QoreChain explorer remains available for independent transaction inspection.
+The indexer stores public events only for explicitly registered vaults; it is not a wallet-wide index. Historical coverage depends on the RPC provider's log retention and limits. The QoreChain explorer remains available for independent transaction inspection.
 
 ## Persistent transaction indexer
 

@@ -559,11 +559,14 @@ export function App() {
     if (kind === "OwoSave") setSaveAddr(deployedAddress);
   };
 
+  // Only count balances after the connected wallet's ownership and vault
+  // interface have both been verified. Never aggregate untrusted addresses.
+  const flexVerifiedBalance = ownsFlex && typeof flexBal.data === "bigint" ? flexBal.data : 0n;
+  const lockVerifiedBalance = ownsLock && typeof lockBal.data === "bigint" ? lockBal.data : 0n;
+  const goalVerifiedBalance = ownsGoal && typeof goalBal.data === "bigint" ? goalBal.data : 0n;
+  const saveVerifiedBalance = ownsSave && typeof saveBal.data === "bigint" ? saveBal.data : 0n;
   const totalVaultFunds =
-    (typeof flexBal.data === "bigint" ? flexBal.data : 0n) +
-    (typeof lockBal.data === "bigint" ? lockBal.data : 0n) +
-    (typeof goalBal.data === "bigint" ? goalBal.data : 0n) +
-    (typeof saveBal.data === "bigint" ? saveBal.data : 0n);
+    flexVerifiedBalance + lockVerifiedBalance + goalVerifiedBalance + saveVerifiedBalance;
 
   return (
     <div className={balanceVisible ? "app-shell" : "app-shell balance-hidden"}>
@@ -579,7 +582,9 @@ export function App() {
           <button className={activeTab === "security" ? "nav-link active" : "nav-link"} onClick={() => setActiveTab("security")}>Security</button>
         </nav>
         <div className="topbar-actions">
-          <span className="network-indicator"><i /> Diana testnet</span>
+          <span className={wrongChain ? "network-indicator network-indicator-warning" : "network-indicator"}>
+            <i /> {wrongChain ? "Wrong network" : isConnected ? "Diana testnet" : "Testnet preview"}
+          </span>
           <ConnectButton />
         </div>
       </header>
@@ -614,54 +619,84 @@ export function App() {
                     <span className="balance-chip">TEST QOR</span>
                   </div>
                 </div>
-                <div className="balance-number">{canTransact ? (balanceVisible ? formatQor(totalVaultFunds) : "••••••") : "—"} <small>QOR</small></div>
-                <p>{canTransact ? "Combined balance across the vault addresses saved in this browser." : "Connect QoreX on Diana testnet to see your vault balances."}</p>
-                <div className="balance-card-bottom">
-                  <span>Wallet balance</span>
-                  <strong>{canTransact && balance ? `${formatQor(balance.value)} QOR` : "Connect wallet"}</strong>
-                </div>
+                {canTransact ? (
+                  <>
+                    <div className="balance-number">{balanceVisible ? formatQor(totalVaultFunds) : "••••••"} <small>QOR</small></div>
+                    <p>Combined principal across verified vaults owned by this wallet.</p>
+                    <div className="balance-card-bottom">
+                      <span>Wallet balance</span>
+                      <strong>{balance ? `${formatQor(balance.value)} QOR` : "Loading…"}</strong>
+                    </div>
+                  </>
+                ) : (
+                  <div className="public-balance-content">
+                    <span className="public-balance-kicker">YOUR MONEY. YOUR PLAN.</span>
+                    <h2>Make room for the things that matter.</h2>
+                    <p>Explore flexible savings, fixed-term vaults and personal goals. Connect QoreX only when you're ready to use your own wallet.</p>
+                    <div className="public-balance-actions">
+                      <button className="button button-primary" onClick={() => setActiveTab("savings")}>Explore savings</button>
+                      <ConnectButton />
+                    </div>
+                  </div>
+                )}
               </div>
               <div className="welcome-card">
                 <span className="welcome-icon">✦</span>
                 <span className="eyebrow">A LITTLE PROGRESS ADDS UP</span>
-                <h3>Your goals deserve a plan.</h3>
-                <p>Choose a savings style that matches what you are working towards. Your wallet stays in your control.</p>
-                <a className="text-link" href={FAUCET} target="_blank" rel="noreferrer">Get test QOR from the faucet ↗</a><br /><br />
+                <h3>{canTransact ? "Your goals deserve a plan." : "Start small. Stay consistent."}</h3>
+                <p>{canTransact ? "Choose a savings style that matches what you are working towards. Your wallet stays in your control." : "Give your plans a place to grow with savings tools designed around your goals and your control."}</p>
+                {canTransact ? (
+                  <a className="text-link" href={FAUCET} target="_blank" rel="noreferrer">Get test QOR from the faucet ↗</a>
+                ) : (
+                  <span className="public-note">No account or password required. Browse first, connect when you need your personal workspace.</span>
+                )}
+                <br /><br />
                 <button className="text-button" onClick={() => setActiveTab("savings")}>Explore savings <span>→</span></button>
               </div>
             </section>
 
-            <section className="quick-actions" aria-label="Quick actions">
+            {!canTransact && (
+              <section className="how-it-works">
+                <div><span className="eyebrow">A SIMPLE WAY TO BEGIN</span><h2>OwoVest works around your wallet.</h2><p>Explore openly. Connect only when you want to access personal balances or approve a transaction.</p></div>
+                <div className="how-step"><span>01</span><strong>Explore</strong><small>Learn about the savings products before connecting.</small></div>
+                <div className="how-step"><span>02</span><strong>Connect QoreX</strong><small>Your wallet address becomes your account identity.</small></div>
+                <div className="how-step"><span>03</span><strong>Stay in control</strong><small>Review each action and approve it in your wallet.</small></div>
+              </section>
+            )}
+
+            {canTransact && <section className="quick-actions" aria-label="Quick actions">
               <button type="button" onClick={() => setActiveTab("savings")}><span className="quick-action-icon">＋</span><span><strong>Add savings</strong><small>Fund a vault</small></span></button>
               <button type="button" onClick={() => setActiveTab("savings")}><span className="quick-action-icon">⌑</span><span><strong>Lock money</strong><small>Choose a term</small></span></button>
               <button type="button" onClick={() => setActiveTab("savings")}><span className="quick-action-icon">◎</span><span><strong>Set a goal</strong><small>Save towards it</small></span></button>
               <button type="button" onClick={() => setActiveTab("security")}><span className="quick-action-icon">✧</span><span><strong>Security</strong><small>Review protection</small></span></button>
-            </section>
+            </section>}
 
-            <section className="stats-grid">
-              <div className="stat-card"><span>OwoFlex balance</span><strong>{canTransact ? `${formatQor(flexBal.data)} QOR` : "—"}</strong><small>Available savings</small></div>
-              <div className="stat-card"><span>OwoLock balance</span><strong>{canTransact ? `${formatQor(lockBal.data)} QOR` : "—"}</strong><small>Time-locked savings</small></div>
-              <div className="stat-card"><span>OwoGoals progress</span><strong>{canTransact && typeof goalProg.data === "bigint" ? `${(Number(goalProg.data) / 100).toFixed(1)}%` : "—"}</strong><small>{goalReached.data ? "Target reached" : "Towards your target"}</small></div>
-              <div className="stat-card"><span>Latest Diana block</span><strong>{block?.toString() ?? "—"}</strong><small>Live network status</small></div>
-            </section>
+            {canTransact && (
+              <section className="stats-grid" aria-label="Verified savings balances">
+                <div className="stat-card"><span>OwoFlex · Available</span><strong>{canUseFlex ? `${formatQor(flexBal.data)} QOR` : "—"}</strong><small>{canUseFlex ? "Verified flexible balance" : "Vault not verified"}</small></div>
+                <div className="stat-card"><span>OwoLock · Locked</span><strong>{canUseLock ? `${formatQor(lockBal.data)} QOR` : "—"}</strong><small>{canUseLock ? "Verified fixed-term balance" : "Vault not verified"}</small></div>
+                <div className="stat-card"><span>OwoGoals · Goal-bound</span><strong>{canUseGoal ? `${formatQor(goalBal.data)} QOR` : "—"}</strong><small>{canUseGoal && goalReached.data ? "Target reached" : canUseGoal ? "Verified goal balance" : "Vault not verified"}</small></div>
+                <div className="stat-card"><span>OwoSave · Prefunded</span><strong>{canUseSave ? `${formatQor(saveBal.data)} QOR` : "—"}</strong><small>{canUseSave ? "Verified scheduled savings" : "Schedule not verified"}</small></div>
+              </section>
+            )}
 
             <SectionHeading eyebrow="SIMPLE WAYS TO SAVE" title="Your savings, your way" description="Choose a product to view its balance and manage your vault." />
             <section className="product-grid">
               <button className="product-card" onClick={() => setActiveTab("savings")}>
                 <span className="product-icon icon-flex">↗</span><span className="product-tag">Flexible</span>
-                <h3>OwoFlex</h3><p>Keep money accessible and withdraw whenever you need it.</p><strong>{canTransact ? `${formatQor(flexBal.data)} QOR` : "Connect wallet"}</strong><span className="card-arrow">→</span>
+                <h3>OwoFlex</h3><p>Keep money accessible and withdraw whenever you need it.</p><strong>{canUseFlex ? `${formatQor(flexBal.data)} QOR` : canTransact ? "Add verified vault" : "Explore with QoreX"}</strong><span className="card-arrow">→</span>
               </button>
               <button className="product-card" onClick={() => setActiveTab("savings")}>
                 <span className="product-icon icon-lock">⌑</span><span className="product-tag">Fixed term</span>
-                <h3>OwoLock</h3><p>Set a period and leave your savings untouched until maturity.</p><strong>{canTransact ? `${formatQor(lockBal.data)} QOR` : "Connect wallet"}</strong><span className="card-arrow">→</span>
+                <h3>OwoLock</h3><p>Set a period and leave your savings untouched until maturity.</p><strong>{canUseLock ? `${formatQor(lockBal.data)} QOR` : canTransact ? "Add verified vault" : "Explore with QoreX"}</strong><span className="card-arrow">→</span>
               </button>
               <button className="product-card" onClick={() => setActiveTab("savings")}>
                 <span className="product-icon icon-goal">◎</span><span className="product-tag">Target based</span>
-                <h3>OwoGoals</h3><p>Give a personal target an amount, a deadline and a clear progress bar.</p><strong>{canTransact && typeof goalProg.data === "bigint" ? `${(Number(goalProg.data) / 100).toFixed(1)}% complete` : "Start a goal"}</strong><span className="card-arrow">→</span>
+                <h3>OwoGoals</h3><p>Give a personal target an amount, a deadline and a clear progress bar.</p><strong>{canUseGoal && typeof goalProg.data === "bigint" ? `${(Number(goalProg.data) / 100).toFixed(1)}% complete` : "Explore with QoreX"}</strong><span className="card-arrow">→</span>
               </button>
               <button className="product-card" onClick={() => setActiveTab("savings")}>
                 <span className="product-icon icon-save">↻</span><span className="product-tag">Recurring</span>
-                <h3>OwoSave</h3><p>Prefund a schedule that moves a set amount into your own vault.</p><strong>{canTransact ? `${formatQor(saveBal.data)} QOR prefunded` : "Create a schedule"}</strong><span className="card-arrow">→</span>
+                <h3>OwoSave</h3><p>Prefund a schedule that moves a set amount into your own vault.</p><strong>{canUseSave ? `${formatQor(saveBal.data)} QOR prefunded` : "Explore with QoreX"}</strong><span className="card-arrow">→</span>
               </button>
             </section>
 

@@ -6,6 +6,7 @@ export function decideCycle({
   cancelled,
   prefundedBalance,
   amountPerCycle,
+  destinationPaused = false,
 }) {
   if (cancelled) return { action: "skip", reason: "cancelled" };
   if (paused) return { action: "skip", reason: "paused" };
@@ -16,9 +17,14 @@ export function decideCycle({
     return { action: "wait", reason: "not-due", secondsUntilDue: nextRun - nowSeconds };
   }
 
+  const outcome = prefundedBalance >= amountPerCycle ? "funded" : "missed";
+  if (outcome === "funded" && destinationPaused) {
+    return { action: "skip", reason: "destination-paused" };
+  }
+
   return {
     action: "execute",
-    outcome: prefundedBalance >= amountPerCycle ? "funded" : "missed",
-    reason: prefundedBalance >= amountPerCycle ? "cycle-due" : "underfunded-cycle-due",
+    outcome,
+    reason: outcome === "funded" ? "cycle-due" : "underfunded-cycle-due",
   };
 }

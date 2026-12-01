@@ -83,10 +83,13 @@ function readSavedAddresses(listKey: string, legacyKey: string, fallback: string
   }
 }
 
+const MAX_UINT256 = (1n << 256n) - 1n;
+
 function validAmount(value: string) {
   if (!/^\d+(\.\d{1,18})?$/.test(value.trim())) return false;
   try {
-    return parseEther(value.trim()) > 0n;
+    const parsed = parseEther(value.trim());
+    return parsed > 0n && parsed <= MAX_UINT256;
   } catch {
     return false;
   }
@@ -251,6 +254,7 @@ function ActivityFeed({ vaults }: { vaults: ActivityVault[] }) {
   const registrationRows = registrations.data;
   const persistentReady = Boolean(
     indexerUrl &&
+    !registrations.isError &&
     registrationRows &&
     registrationRows.length === vaults.length &&
     registrationRows.every((item) => item.registered)
@@ -314,9 +318,13 @@ function ActivityFeed({ vaults }: { vaults: ActivityVault[] }) {
         : undefined,
   });
 
+  const indexerFailed = indexedActivity.isError ||
+    indexedActivity.isFetchNextPageError ||
+    indexedActivity.isRefetchError;
+
   const activity = useInfiniteQuery({
     queryKey: ["owovest-activity", addresses],
-    enabled: !!client && vaults.length > 0 && !persistentReady,
+    enabled: !!client && vaults.length > 0 && (!persistentReady || indexerFailed),
     initialPageParam: null as ActivityBlockRange | null,
     queryFn: async ({ pageParam }): Promise<ActivityPage> => {
       if (!client) throw new Error("The Diana testnet connection is unavailable.");
@@ -376,6 +384,8 @@ function ActivityFeed({ vaults }: { vaults: ActivityVault[] }) {
       return { fromBlock, toBlock };
     },
   });
+
+  const useIndexedActivity = persistentReady && !indexerFailed;
 
   const registerMissingVaults = async () => {
     if (!walletAddress || !indexerUrl || !registrations.data) return;
@@ -438,21 +448,21 @@ function ActivityFeed({ vaults }: { vaults: ActivityVault[] }) {
     );
   }
 
-  const activeQuery = persistentReady ? indexedActivity : activity;
-  const isLoading = persistentReady ? indexedActivity.isLoading : activity.isLoading;
-  const isError = persistentReady ? indexedActivity.isLoadingError : activity.isLoadingError;
-  const errorMessage = persistentReady
+  const activeQuery = useIndexedActivity ? indexedActivity : activity;
+  const isLoading = useIndexedActivity ? indexedActivity.isLoading : activity.isLoading;
+  const isError = useIndexedActivity ? indexedActivity.isLoadingError : activity.isLoadingError;
+  const errorMessage = useIndexedActivity
     ? indexedActivity.error?.message
     : activity.error?.message;
-  const pages = persistentReady ? indexedActivity.data?.pages : activity.data?.pages;
+  const pages = useIndexedActivity ? indexedActivity.data?.pages : activity.data?.pages;
   const items: ActivityItem[] = pages?.flatMap((page) => page.items) ?? [];
   const missingCount = registrations.data
     ? registrations.data.filter((item) => !item.registered).length
     : 0;
-  const hasOlder = persistentReady ? indexedActivity.hasNextPage : activity.hasNextPage;
-  const loadingOlder = persistentReady ? indexedActivity.isFetchingNextPage : activity.isFetchingNextPage;
-  const olderError = persistentReady ? indexedActivity.isFetchNextPageError : activity.isFetchNextPageError;
-  const loadOlder = () => persistentReady
+  const hasOlder = useIndexedActivity ? indexedActivity.hasNextPage : activity.hasNextPage;
+  const loadingOlder = useIndexedActivity ? indexedActivity.isFetchingNextPage : activity.isFetchingNextPage;
+  const olderError = useIndexedActivity ? indexedActivity.isFetchNextPageError : activity.isFetchNextPageError;
+  const loadOlder = () => useIndexedActivity
     ? indexedActivity.fetchNextPage()
     : activity.fetchNextPage();
 
@@ -472,9 +482,9 @@ function ActivityFeed({ vaults }: { vaults: ActivityVault[] }) {
     <section className="panel activity-panel">
       <div className="activity-panel-heading">
         <div><span className="eyebrow">ON-CHAIN EVENTS</span><h3>Activity history</h3></div>
-        <span className="muted">{persistentReady ? "Persistent indexed history" : "Direct RPC history"}</span>
+        <span className="muted">{useIndexedActivity ? "Persistent indexed history" : "Direct RPC history"}</span>
       </div>
-      {indexerUrl && !persistentReady && registrations.data && missingCount > 0 && (
+      {indexerUrl && !registrations.isError && !persistentReady && registrations.data && missingCount > 0 && (
         <div className="activity-indexer-prompt">
           <div>
             <strong>Enable persistent history</strong>
@@ -485,7 +495,7 @@ function ActivityFeed({ vaults }: { vaults: ActivityVault[] }) {
           </button>
         </div>
       )}
-      {indexerUrl && registrations.isError && (
+      {indexerUrl && (registrations.isError || indexerFailed) && (
         <div className="activity-indexer-prompt">
           <p>The persistent indexer is unavailable. Showing direct RPC history instead.</p>
         </div>
@@ -614,10 +624,17 @@ function DeployPanel({
     functionName: "principal",
     query: { enabled: canTransact && destinationValid },
   });
+  const destinationPaused = useReadContract({
+    address: destinationValid ? destination as `0x${string}` : undefined,
+    abi: flexAbi.abi,
+    functionName: "paused",
+    query: { enabled: canTransact && destinationValid },
+  });
   const destinationVerified =
     typeof destinationOwner.data === "string" &&
     destinationOwner.data.toLowerCase() === owner.toLowerCase() &&
-    typeof destinationPrincipal.data === "bigint";
+    typeof destinationPrincipal.data === "bigint" &&
+    typeof destinationPaused.data === "boolean";
 
   const startDeploy = async (
     vaultKind: VaultKind,
@@ -714,7 +731,7 @@ function DeployPanel({
           </button>
           <small className="muted">
               {!destinationValid ? "Choose a deployed OwoVest vault address first." :
-                destinationOwner.isLoading || destinationPrincipal.isLoading ? "Verifying destination vault…" :
+                destinationOwner.isLoading || destinationPrincipal.isLoading || destinationPaused.isLoading ? "Verifying destination vault…" :
                 destinationVerified ? "Verified: compatible vault owned by your connected wallet." :
                 "This address is not a compatible OwoVest vault owned by your connected wallet."}
             </small>
@@ -831,7 +848,7 @@ export function App() {
   const flexBal = useReadContract({
     address: flexAddress,
     abi: flexAbi.abi,
-    functionName: "principal",
+    functionName: "balance",
     query: { enabled: canTransact && !!flexAddress, refetchInterval: 10_000 },
   });
   const flexPaused = useReadContract({
@@ -1004,7 +1021,8 @@ export function App() {
     typeof savePaused.data === "boolean" && typeof saveCancelled.data === "boolean" &&
     typeof saveDestinationOwner.data === "string" &&
     saveDestinationOwner.data.toLowerCase() === address?.toLowerCase() &&
-    typeof saveDestinationPrincipal.data === "bigint";
+    typeof saveDestinationPrincipal.data === "bigint" &&
+    typeof saveDestinationPaused.data === "boolean";
 
   const flexWrite = useWriteContract();
   const lockWrite = useWriteContract();

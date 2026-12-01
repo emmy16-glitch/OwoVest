@@ -22,6 +22,7 @@ import {
   encodeActivityCursor,
   INDEXER_CHAIN_ID,
   INDEXER_PRODUCTS,
+  INDEXER_PRODUCT_MARKERS,
   isFreshRegistrationTimestamp,
   normalizeIndexerProduct,
   stringifyBigInts,
@@ -30,10 +31,10 @@ import {
 const require = createRequire(import.meta.url);
 const root = dirname(fileURLToPath(import.meta.url));
 const productConfig = {
-  OwoFlex: { abi: require("../src/abi/OwoFlex.json").abi, marker: "principal" },
-  OwoLock: { abi: require("../src/abi/OwoLock.json").abi, marker: "maturity" },
-  OwoGoal: { abi: require("../src/abi/OwoGoal.json").abi, marker: "targetAmount" },
-  OwoSave: { abi: require("../src/abi/OwoSave.json").abi, marker: "destination" },
+  OwoFlex: { abi: require("../src/abi/OwoFlex.json").abi, marker: INDEXER_PRODUCT_MARKERS.OwoFlex },
+  OwoLock: { abi: require("../src/abi/OwoLock.json").abi, marker: INDEXER_PRODUCT_MARKERS.OwoLock },
+  OwoGoal: { abi: require("../src/abi/OwoGoal.json").abi, marker: INDEXER_PRODUCT_MARKERS.OwoGoal },
+  OwoSave: { abi: require("../src/abi/OwoSave.json").abi, marker: INDEXER_PRODUCT_MARKERS.OwoSave },
 };
 
 const DATABASE_URL = process.env.DATABASE_URL;

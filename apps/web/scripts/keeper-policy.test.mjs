@@ -58,3 +58,20 @@ test("supports schedules without an end timestamp", () => {
   const result = decideCycle({ ...base, endTime: 0n });
   assert.equal(result.action, "execute");
 });
+
+test("skips a funded cycle while the destination vault is paused", () => {
+  assert.deepEqual(decideCycle({ ...base, destinationPaused: true }), {
+    action: "skip",
+    reason: "destination-paused",
+  });
+});
+
+test("still records an underfunded missed cycle when the destination is paused", () => {
+  const result = decideCycle({
+    ...base,
+    prefundedBalance: 4n,
+    destinationPaused: true,
+  });
+  assert.equal(result.action, "execute");
+  assert.equal(result.outcome, "missed");
+});

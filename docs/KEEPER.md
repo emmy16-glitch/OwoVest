@@ -10,7 +10,8 @@ It is a small operator-run worker, not an OwoVest backend. It does not deploy co
 - Live mode requires `KEEPER_MODE=live` and a `KEEPER_PRIVATE_KEY` supplied through the hosting provider's secret manager.
 - The worker checks the RPC chain ID is exactly `9800`.
 - It only touches addresses explicitly listed in `OWOSAVE_ADDRESSES`.
-- It verifies schedule bytecode, destination bytecode and that the destination owner matches the schedule owner before considering a cycle.
+- It verifies schedule bytecode, destination bytecode, destination owner and the destination's pause state before considering a cycle.
+- A funded due cycle is skipped while the destination vault is paused, avoiding repeated reverting transactions. An underfunded due cycle is still submitted so the contract can record it as missed.
 - The schedule contract fixes the amount and destination. The keeper cannot redirect the scheduled transfer.
 - The keeper wallet pays transaction gas. It does not use the schedule's prefunded balance for gas.
 - Never use a production wallet key. Use a separate Diana testnet account funded only with test QOR.

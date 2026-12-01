@@ -7,6 +7,7 @@ import {
   decodeActivityCursor,
   encodeActivityCursor,
   isFreshRegistrationTimestamp,
+  INDEXER_PRODUCT_MARKERS,
   normalizeIndexerProduct,
 } from "./indexer-policy.mjs";
 
@@ -128,4 +129,13 @@ test("OwoGoals frontend product name maps to the canonical indexer product", () 
   assert.equal(normalizeIndexerProduct("OwoGoals"), "OwoGoal");
   assert.equal(normalizeIndexerProduct("OwoFlex"), "OwoFlex");
   assert.equal(normalizeIndexerProduct("unknown"), "unknown");
+});
+
+test("indexer uses a product-specific marker for each vault type", () => {
+  assert.deepEqual(INDEXER_PRODUCT_MARKERS, {
+    OwoFlex: "balance",
+    OwoLock: "maturity",
+    OwoGoal: "targetAmount",
+    OwoSave: "destination",
+  });
 });

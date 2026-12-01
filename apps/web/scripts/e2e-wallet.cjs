@@ -146,7 +146,9 @@ async function checkConnectedWallet(browser, createQorexMock) {
   assert.ok(secondAddress && secondAddress.toLowerCase() !== firstAddress.toLowerCase());
   await page.getByText(secondAddress, { exact: true }).waitFor({ timeout: 10_000 });
 
+  // The mock clears eth_accounts; the QoreX connector detects that on focus.
   await page.evaluate(() => window.__qorexMock.disconnect());
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await page.getByText("Not connected", { exact: true }).waitFor({ timeout: 10_000 });
   await context.close();
 }

@@ -16,6 +16,7 @@ const { abi } = require("../src/abi/OwoSave.json");
 const destinationAbi = [
   { type: "function", name: "owner", stateMutability: "view", inputs: [], outputs: [{ type: "address" }] },
   { type: "function", name: "principal", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "paused", stateMutability: "view", inputs: [], outputs: [{ type: "bool" }] },
 ];
 
 const CHAIN_ID = 9800;
@@ -126,7 +127,7 @@ async function inspectAndExecute(address, nowSeconds) {
     if (!destinationCode || destinationCode === "0x") {
       throw new Error("Schedule destination has no contract bytecode");
     }
-    const [destinationOwner] = await Promise.all([
+    const destinationChecks = await Promise.all([
       publicClient.readContract({
         address: state.destination,
         abi: destinationAbi,
@@ -137,12 +138,19 @@ async function inspectAndExecute(address, nowSeconds) {
         abi: destinationAbi,
         functionName: "principal",
       }),
+      publicClient.readContract({
+        address: state.destination,
+        abi: destinationAbi,
+        functionName: "paused",
+      }),
     ]);
+    const destinationOwner = destinationChecks[0];
+    const destinationPaused = destinationChecks[2];
     if (getAddress(destinationOwner) !== getAddress(state.owner)) {
       throw new Error("Schedule destination is not owned by the schedule owner");
     }
 
-    const decision = decideCycle({ ...state, nowSeconds });
+    const decision = decideCycle({ ...state, nowSeconds, destinationPaused });
 
     if (decision.action !== "execute") {
       log("info", "schedule_checked", {

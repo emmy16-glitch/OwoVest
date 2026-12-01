@@ -130,9 +130,9 @@ export default function DemoExperience() {
       setFlexBalance((current) => current + value);
       detail = "Added to your flexible vault. You can withdraw it at any time.";
     } else if (selectedProduct === "lock") {
-      const maturity = demoNow + lockDaysNumber * DAY;
+      const maturity = lockMaturityAt ?? demoNow + lockDaysNumber * DAY;
       setLockBalance((current) => current + value);
-      setLockMaturityAt(maturity);
+      if (lockMaturityAt === null) setLockMaturityAt(maturity);
       detail = `Locked until ${formatDate(maturity)}. Early withdrawal is unavailable.`;
     } else if (selectedProduct === "goal") {
       const target = goalCreated ? goalTarget : goalTargetNumber;
@@ -390,7 +390,7 @@ export default function DemoExperience() {
                         <input aria-label="Amount to set aside" type="number" min="0.01" step="0.01" inputMode="decimal" value={prefundAmount} onChange={(event) => setPrefundAmount(event.target.value)} />
                       </label>
                     )}
-                    {selectedProduct === "lock" && <label className="field-label">Lock duration (days)<input aria-label="Lock duration" type="number" min="1" max="3650" step="1" value={lockDays} onChange={(event) => setLockDays(event.target.value)} /></label>}
+                    {selectedProduct === "lock" && <label className="field-label">Lock duration (days)<input aria-label="Lock duration" type="number" min="1" max="3650" step="1" value={lockDays} onChange={(event) => setLockDays(event.target.value)} disabled={lockMaturityAt !== null} /></label>}
                     {selectedProduct === "goal" && <>
                       <label className="field-label">Savings target (QOR)<input aria-label="Savings target" type="number" min="0.01" step="0.01" value={goalTargetInput} onChange={(event) => setGoalTargetInput(event.target.value)} disabled={goalCreated} /></label>
                       <label className="field-label">Goal deadline (days)<input aria-label="Goal deadline" type="number" min="1" max="3650" step="1" value={goalDays} onChange={(event) => setGoalDays(event.target.value)} disabled={goalCreated} /></label>
@@ -401,6 +401,7 @@ export default function DemoExperience() {
                     </>}
                   </div>
 
+                  {selectedProduct === "lock" && lockMaturityAt !== null && <p className="demo-inline-note">This demo vault's maturity is fixed at creation. Additional deposits do not extend the lock.</p>}
                   {selectedProduct === "goal" && goalCreated && <p className="demo-inline-note">Your goal is already set to {formatQor(goalTarget)} QOR with a deadline of {formatDate(goalDeadlineAt)}. New saves will add to this goal.</p>}
                   {selectedProduct === "save" && scheduleCreated && !scheduleCancelled && <p className="demo-inline-note">Your schedule is already set to {formatQor(scheduleCycleAmount)} QOR every {scheduleIntervalDays} days. This save will add more prefunding to it.</p>}
                   {selectedProduct === "save" && <p className="demo-inline-note">OwoSave keeps the prefunded amount in its schedule until a cycle is due, then sends the fixed cycle amount to your OwoFlex vault.</p>}
@@ -421,7 +422,7 @@ export default function DemoExperience() {
                   <div className="demo-review-amount"><span>Amount to save</span><strong>{formatQor(selectedAmount)} <small>QOR</small></strong></div>
                   <div className="demo-review-rows">
                     <div><span>Savings product</span><strong>{selectedProductInfo.name}</strong></div>
-                    {selectedProduct === "lock" && <div><span>Lock period</span><strong>{lockDaysNumber} days</strong></div>}
+                    {selectedProduct === "lock" && <div><span>Maturity date</span><strong>{lockMaturityAt !== null ? formatDate(lockMaturityAt) : `${lockDaysNumber} days from now`}</strong></div>}
                     {selectedProduct === "goal" && <><div><span>Goal target</span><strong>{formatQor(goalCreated ? goalTarget : goalTargetNumber)} QOR</strong></div><div><span>Deadline</span><strong>{goalCreated ? formatDate(goalDeadlineAt) : `${goalDaysNumber} days from now`}</strong></div></>}
                     {selectedProduct === "save" && <><div><span>Amount per cycle</span><strong>{formatQor(scheduleCreated && !scheduleCancelled ? scheduleCycleAmount : cycleAmountNumber)} QOR</strong></div><div><span>Frequency</span><strong>Every {scheduleCreated && !scheduleCancelled ? scheduleIntervalDays : cycleDaysNumber} days</strong></div><div><span>Destination</span><strong>Your OwoFlex demo vault</strong></div></>}
                     <div><span>Wallet balance before</span><strong>{formatQor(walletBalance)} QOR</strong></div>

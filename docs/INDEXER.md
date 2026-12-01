@@ -70,7 +70,7 @@ The Activity screen registers selected verified vaults with one wallet signature
 - Start block
 - Issue timestamp and one-time random nonce
 
-The API verifies the signature, confirms the contract has bytecode, reads its on-chain owner and checks a product-specific interface before storing the registration. A stale message, reused nonce, wrong owner, wrong chain or unsupported product is rejected.
+The API verifies the signature, confirms the contract has bytecode, reads its on-chain owner and checks a product-specific interface before storing the registration. OwoFlex uses its unique `balance()` getter; OwoLock uses `maturity()`; OwoGoal uses `targetAmount()`; and OwoSave uses `destination()`. This prevents a different OwoVault product from being registered under the OwoFlex label. A stale message, reused nonce, wrong owner, wrong chain or unsupported product is rejected.
 
 For vaults deployed through OwoVest, the frontend records the deployment receipt block locally and includes it in the signed registration, so indexing starts at deployment rather than scanning from genesis. Imported vault addresses without saved deployment metadata default to block zero; users can provide a known deployment block when registering through the API to reduce the initial scan. The UI's `OwoGoals` label is normalized to the indexer's canonical `OwoGoal` product key. Registration is public metadata and can be repeated safely; the wallet signature proves ownership but does not authorize a financial transaction.
 

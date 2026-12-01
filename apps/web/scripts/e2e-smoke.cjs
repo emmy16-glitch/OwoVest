@@ -65,10 +65,30 @@ async function checkDemoFlow(page) {
   await page.getByRole("button", { name: /Review demo save/ }).click();
   await page.getByRole("button", { name: /Confirm demo save/ }).click();
   await page.getByRole("heading", { name: "OwoLock save simulated" }).waitFor();
+  const lockCard = page.locator(".demo-vault-card").filter({
+    has: page.getByRole("heading", { name: "OwoLock" }),
+  });
+  const maturityBeforeTopUp = await lockCard.locator(".demo-vault-detail strong").innerText();
+
+  // A top-up must not extend the immutable maturity date of an existing vault.
   await page.getByRole("button", { name: "Make another demo action" }).click();
+  await page.locator(".demo-product-options").getByRole("button", { name: /OwoLock/ }).click();
+  assert.equal(await page.getByLabel("Lock duration").isDisabled(), true);
+  await page.getByLabel("Amount to save").fill("5");
+  await page.getByRole("button", { name: /Review demo save/ }).click();
+  await page.getByRole("button", { name: /Confirm demo save/ }).click();
+  await page.getByRole("heading", { name: "OwoLock save simulated" }).waitFor();
+  assert.equal(
+    await lockCard.locator(".demo-vault-detail strong").innerText(),
+    maturityBeforeTopUp,
+  );
+
+  await page.getByRole("button", { name: "Make another demo action" }).click();
+  await page.getByLabel("OwoFlex withdrawal amount").fill("15");
   await page.getByRole("button", { name: "Fast-forward to unlock" }).click();
   await page.getByRole("button", { name: "Withdraw from OwoLock" }).click();
   await page.getByRole("heading", { name: "OwoLock withdrawal simulated" }).waitFor();
+  await page.getByLabel("OwoFlex withdrawal amount").fill("10");
 
   // OwoGoals: reaching the target unlocks the goal before its deadline.
   await page.getByRole("button", { name: "Make another demo action" }).click();

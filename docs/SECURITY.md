@@ -21,13 +21,14 @@ OwoVest is an unaudited Diana testnet prototype. Use test QOR only. Do not depos
 
 - Financial writes and deployments explicitly target chain ID 9800.
 - The UI disables financial actions when the connected wallet is on another chain.
-- The UI checks vault ownership and expected contract reads before enabling product actions. For OwoSave, it also checks that the configured destination reports the connected wallet as owner and exposes the shared principal getter.
+- The UI checks vault ownership and product-specific reads before enabling product actions. OwoFlex is identified through its unique `balance()` getter rather than the shared `principal()` getter.
+- For OwoSave, the UI also checks that the configured destination reports the connected wallet as owner and exposes the shared owner/principal/paused vault interface. These are compatibility checks, not proof of contract provenance.
 - Vault owners are immutable.
 - Withdrawals are owner-only and use checks-effects-interactions with a reentrancy guard.
 - Pausing blocks deposits but does not block owner withdrawals from OwoFlex/OwoVault-derived products.
 
 - The dashboard exposes owner pause/resume controls, disables new deposits or contributions while a vault is paused, and keeps eligible withdrawals available.
-- OwoSave cycle execution is disabled in the dashboard while its destination vault is paused; schedule cancellation and refunds remain available.
+- OwoSave cycle execution is disabled in the dashboard while its destination vault is paused; schedule cancellation and refunds remain available. The keeper skips funded cycles while the destination is paused, avoiding repeated reverting transactions, but still records an underfunded due cycle as missed.
 - Lock, goal and recurring-schedule deadlines are calculated from the latest Diana block timestamp rather than the browser clock.
 - Deployment addresses and block metadata are saved under the wallet that initiated deployment, even if the connected account changes before the receipt arrives.
 - OwoSave fixes its destination and amount at construction, checks destination ownership and the shared vault accounting interface, and protects cycle execution and refunds against reentrancy.
@@ -50,7 +51,7 @@ OwoVest is an unaudited Diana testnet prototype. Use test QOR only. Do not depos
 - Indexed activity is limited to selected registered vaults. Historical coverage depends on RPC log retention, request limits and provider availability. The indexer uses a confirmation delay and rolling reorg window, but it is not an independently audited archive.
 - Browser local storage can be cleared, modified or unavailable. Keep your own records of deployed addresses.
 - A compromised keeper key can spend the keeper wallet's gas balance and trigger due cycles for allowlisted schedules. It cannot change the immutable schedule destination or amount. A misconfigured allowlist can cause unintended schedules to be monitored.
-- The optional OwoSave keeper is not hosted or configured by default. In live mode its operator key pays gas. If the schedule is underfunded at the due time, the worker intentionally calls `executeCycle()` so the contract records the cycle as missed.
+- The optional OwoSave keeper is not hosted or configured by default. In live mode its operator key pays gas. If the schedule is underfunded at the due time, the worker intentionally calls `executeCycle()` so the contract records the cycle as missed. A funded cycle is held until its destination vault is unpaused.
 - QoreSeal 0.1.0 is an experimental draft. Temporary keys are lost when the page session ends; do not enter confidential information.
 - The app does not provide fiat rails, account recovery, persistent encrypted notes, notifications, yield or production monitoring.
 

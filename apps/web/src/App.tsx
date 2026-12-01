@@ -634,10 +634,10 @@ export function App() {
                   <div className="public-balance-content">
                     <span className="public-balance-kicker">YOUR MONEY. YOUR PLAN.</span>
                     <h2>Make room for the things that matter.</h2>
-                    <p>Explore flexible savings, fixed-term vaults and personal goals. Connect QoreX only when you're ready to use your own wallet.</p>
+                    <p>{isConnected ? "Your wallet is connected to another network. Switch to Diana testnet to access your personal workspace." : "Explore flexible savings, fixed-term vaults and personal goals. Connect QoreX only when you're ready to use your own wallet."}</p>
                     <div className="public-balance-actions">
                       <button className="button button-primary" onClick={() => setActiveTab("savings")}>Explore savings</button>
-                      <ConnectButton />
+                      {!isConnected ? <ConnectButton /> : <button className="button button-primary" onClick={() => switchChain.switchChain({ chainId: DIANA_CHAIN_ID })} disabled={switchChain.isPending}>{switchChain.isPending ? "Switching…" : "Switch to Diana"}</button>}
                     </div>
                   </div>
                 )}
@@ -646,11 +646,11 @@ export function App() {
                 <span className="welcome-icon">✦</span>
                 <span className="eyebrow">A LITTLE PROGRESS ADDS UP</span>
                 <h3>{canTransact ? "Your goals deserve a plan." : "Start small. Stay consistent."}</h3>
-                <p>{canTransact ? "Choose a savings style that matches what you are working towards. Your wallet stays in your control." : "Give your plans a place to grow with savings tools designed around your goals and your control."}</p>
+                <p>{canTransact ? "Choose a savings style that matches what you are working towards. Your wallet stays in your control." : isConnected ? "Your wallet is connected. Switch to Diana testnet to unlock your personal workspace." : "Give your plans a place to grow with savings tools designed around your goals and your control."}</p>
                 {canTransact ? (
                   <a className="text-link" href={FAUCET} target="_blank" rel="noreferrer">Get test QOR from the faucet ↗</a>
                 ) : (
-                  <span className="public-note">No account or password required. Browse first, connect when you need your personal workspace.</span>
+                  <span className="public-note">{isConnected ? "Your wallet address remains your identity. No OwoVest password is needed." : "No account or password required. Browse first, connect when you need your personal workspace."}</span>
                 )}
                 <br /><br />
                 <button className="text-button" onClick={() => setActiveTab("savings")}>Explore savings <span>→</span></button>

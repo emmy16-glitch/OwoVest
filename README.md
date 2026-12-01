@@ -12,11 +12,11 @@ OwoVest is a wallet-first savings dApp prototype built for QoreChain Diana testn
 |---|---|
 | Public overview | Browse the four savings products without connecting a wallet. |
 | QoreX connection | Connect a wallet and restrict financial actions to Diana testnet (EVM chain ID 9800). |
-| OwoFlex | Deposit and withdraw at any time. |
-| OwoLock | Lock funds until a chosen maturity date. Early withdrawals revert. |
-| OwoGoals | Save toward a target and deadline. Reaching the target unlocks the vault; otherwise it unlocks at the deadline. |
-| OwoSave | Prefund a fixed recurring schedule to an owner-controlled OwoVest vault. Anyone can execute a due cycle; the destination and amount cannot be changed. |
-| Vault management | Deploy vaults, save multiple addresses per product per wallet, switch between them, and verify ownership before enabling actions. |
+| OwoFlex | Deposit and withdraw at any time. Owners can pause or resume deposits without blocking withdrawals. |
+| OwoLock | Lock funds until a chosen maturity date. Early withdrawals revert. Owners can pause or resume deposits; withdrawals remain subject to maturity. |
+| OwoGoals | Save toward a target and deadline. Reaching the target unlocks the vault; otherwise it unlocks at the deadline. Owners can pause or resume contributions. |
+| OwoSave | Prefund a fixed recurring schedule to an owner-controlled OwoVest vault. Anyone can execute a due cycle; the destination and amount cannot be changed. Execution is blocked while the destination vault is paused. |
+| Vault management | Deploy vaults, save multiple addresses per product per wallet, switch between them, verify ownership, and pause or resume deposits from the dashboard. |
 | Activity | Read persisted public events from the optional indexer, or use direct RPC pagination when the indexer is not configured. |
 | Security view | Show wallet/network details, EVM authorization-window status and a temporary QoreSeal demonstration. |
 

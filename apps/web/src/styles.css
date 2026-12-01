@@ -603,3 +603,20 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   font-weight: 750;
   white-space: nowrap;
 }
+
+.field-label select {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #dfe8ea;
+  border-radius: 10px;
+  background: #fbfcfc;
+  color: #203b49;
+  padding: 11px 12px;
+  font: inherit;
+  font-size: 11px;
+}
+.field-label select:focus {
+  outline: none;
+  border-color: #70b8ae;
+  box-shadow: 0 0 0 3px rgba(8,127,120,.09);
+}

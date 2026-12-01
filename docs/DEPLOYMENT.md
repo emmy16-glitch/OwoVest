@@ -85,7 +85,7 @@ Run the Foundry tests first. Then verify the deployed contracts with a Diana tes
 - **OwoGoals:** test progress, target completion, partial withdrawal after reaching the target, and deadline unlock when the target is missed. Confirm pause blocks new deposits but not an eligible withdrawal.
 - **OwoSave:** prefund, confirm execution before due time reverts, execute a due cycle, test pause/resume, test underfunded missed cycles, and cancel to recover remaining prefunding.
 - **OwoSave destination:** confirm construction rejects an EOA, a vault owned by another wallet and a contract that exposes only an `owner()` getter.
-- **Activity:** select verified vaults, confirm recent events appear, then use **Load older activity** to page backward in 1,000-block ranges. Confirm the final page stops at block zero. Historical coverage still depends on RPC provider retention and limits.
+- **Activity:** with the indexer configured, register a selected vault using its owner wallet, confirm the worker indexes events and check timestamped transaction links. Test older-event pagination. Without the indexer URL, verify the direct-RPC fallback. Historical coverage still depends on RPC provider retention and limits.
 - **Security:** inspect the EVM authorization-window status. For a native QOR transfer, verify the chain's `pqc_hybrid_verify` event and `verified` status in the explorer/REST.
 - **QoreSeal:** run the seal/open demonstration with non-sensitive sample text only.
 

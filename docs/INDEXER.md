@@ -85,7 +85,7 @@ The event endpoint defaults to 50 records and caps each page at 100. Cursors pre
 
 ## Hosting
 
-Run `pnpm run indexer` as a long-running Node.js 22 service with a public HTTP endpoint for the frontend. Set `DATABASE_URL` to the restricted runtime role, plus `QORE_RPC_URL`, `INDEXER_ALLOWED_ORIGINS` and `PORT`. Add `MIGRATION_DATABASE_URL` only for a schema migration, then remove it from the running service. Set `VITE_INDEXER_API_URL` at frontend build time and redeploy the static app.
+Run `pnpm run indexer` as a long-running Node.js 22 service with a public HTTP endpoint for the frontend. A Render blueprint is provided at the repository root; it uses an always-on Starter web service because a sleeping instance cannot reliably poll the chain. Review the plan's current price before creating it. Set `DATABASE_URL` to the restricted runtime role, plus `QORE_RPC_URL`, `INDEXER_ALLOWED_ORIGINS` and `PORT`. Add `MIGRATION_DATABASE_URL` only for a schema migration, then remove it from the running service. Set `VITE_INDEXER_API_URL` at frontend build time and redeploy the static app.
 
 The API must be reachable from the browser, but it does not need wallet keys or write access to QoreChain. Keep the Neon database URL in the server's secret manager. Start with a testnet-only database and verify `/healthz`, owner registration, event backfill and cursor pagination before enabling it for users.
 

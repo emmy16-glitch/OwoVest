@@ -1,104 +1,255 @@
-# Architecture
+# OwoVest architecture
 
-## Overview
+**Document status:** Describes the current repository implementation as of 2 December 2026.
 
-OwoVest is a browser-based, non-custodial savings interface for QoreChain Diana testnet. The browser talks to QoreChain through the QoreX wallet and configured EVM RPC. There is no user-account server or custodial database. An optional PostgreSQL indexer stores public events for vaults registered by their on-chain owners; it does not store wallet credentials or user account profiles. The separate OwoSave keeper reads allowlisted schedules and submits permissionless due-cycle calls.
+## 1. System overview
 
-```text
-Browser
-  React / TypeScript / Vite
-      |
-      +-- wagmi / viem / RainbowKit
-      |       |
-      |       +-- QoreX wallet
-      |       +-- QoreChain Diana EVM RPC
-      |
-      +-- QoreChain REST proxy
-      |       +-- EVM authorization-window status
-      |
-      +-- QoreSeal demo (temporary browser memory)
+OwoVest is a browser-based, wallet-first savings application for QoreChain Diana testnet. The React frontend connects to QoreX, reads the Diana EVM chain and prepares wallet-approved transactions against four Solidity contract types.
 
-Optional indexer service
-  Node.js / viem HTTP API + indexer
-      +-- Diana EVM RPC (read-only)
-      +-- Neon PostgreSQL (public vault events)
+There is no central OwoVest account service and no custodial wallet database. The connected wallet address is the user's identity. The contracts hold the product state and enforce the savings rules.
 
-Optional operator process
-  Node.js / viem OwoSave keeper
-      +-- Diana EVM RPC (read + executeCycle)
+Two optional services extend the core application:
 
-QoreChain Diana
-  OwoFlex
-  OwoLock
-  OwoGoals
-  OwoSave
-```
+- **Indexer:** a Node.js HTTP API and worker that stores public events for selected vaults after their owners register them with a wallet signature.
+- **Keeper:** a separate Node.js worker that reads an explicit list of OwoSave schedules and can submit due-cycle transactions.
 
-## Frontend
+The QoreSeal component is a separate temporary browser demonstration. It is not part of the vault contracts or a persistent note-storage system.
 
-- `apps/web/src/main.tsx` mounts React, wagmi and TanStack Query. RainbowKit is lazy-loaded by the wallet controls.
-- `apps/web/src/wagmi.ts` configures the QoreX EIP-6963 connector with Diana testnet listed first.
-- `apps/web/src/config.ts` contains the chain ID, explorer, faucet and optional predeployed addresses. Product addresses are blank by default.
-- `apps/web/src/App.tsx` contains the overview, savings, activity and security screens, wallet-scoped address storage, contract reads, writes and deployment UI.
-- `apps/web/scripts/keeper.mjs` runs the optional OwoSave keeper; `keeper-policy.mjs` contains its pure due-cycle rules and `keeper-policy.test.mjs` tests them.
-- `apps/web/scripts/indexer.mjs` runs the optional HTTP API and Diana event-indexing loop; `indexer-policy.mjs` and `indexer-policy.test.mjs` cover its registration, cursor and block-range rules.
-- `apps/web/db/001_indexer.sql` creates the PostgreSQL tables and indexes used by the persistent history service.
-- `apps/web/src/WalletControls.tsx` contains the lazy-loaded RainbowKit provider and QoreX connect control.
-- `apps/web/src/QoreSealDemo.tsx` contains the lazy-loaded, temporary private-note demo; it is not part of the initial page bundle.
-- `apps/web/src/abi/` contains generated contract ABIs and deployment bytecode. Regenerate these files from Foundry artifacts; do not edit bytecode by hand.
+## 2. Context and component diagram
 
-## Wallet identity and local state
+~~~mermaid
+flowchart TD
+  User[User] --> Wallet[QoreX wallet]
+  Wallet --> App[OwoVest React / TypeScript app]
+  App -->|EVM reads and wallet-approved writes| EVM[QoreChain Diana EVM RPC]
+  EVM --> Flex[OwoFlex]
+  EVM --> Lock[OwoLock]
+  EVM --> Goal[OwoGoal]
+  EVM --> Save[OwoSave]
+  App -->|Optional owner-signed registration / event reads| API[Node.js indexer API]
+  API --> DB[(PostgreSQL)]
+  API -->|Read-only logs and block metadata| EVM
+  Keeper[Optional OwoSave keeper] -->|Read schedules / executeCycle| EVM
+  App -.->|Temporary browser-memory experiment| Seal[QoreSeal demo]
+~~~
 
-The connected wallet address is the user's identity. There is no separate OwoVest registration or password.
+### Trust boundaries
 
-Vault addresses are stored in browser local storage under keys scoped to the lower-case wallet address. The app stores a selected address and a list of saved addresses for each product type. A different connected wallet loads a different address list.
-
-Local storage is a convenience, not a source of truth. The app reads the contract's `owner()` and product-specific state before displaying a vault as verified or enabling writes. Clearing local storage does not delete deployed contracts or funds; it only removes the browser's saved address list.
-
-## Contract model
-
-`OwoVault` provides immutable ownership, principal accounting, pause controls, deposit/withdraw events and withdrawal reentrancy protection.
-
-| Contract | Purpose | Important rules |
+| Boundary | Responsibility | Trust assumption |
 |---|---|---|
-| OwoFlex | Liquid savings | Owner can withdraw at any time. |
-| OwoLock | Fixed-term savings | Owner can withdraw only after maturity. |
-| OwoGoals | Target savings | First target completion permanently unlocks the vault; otherwise deadline unlocks it. |
-| OwoSave | Recurring schedule | Holds prefunding and transfers a fixed amount to a fixed owner-controlled vault when due. |
+| Browser and frontend | UI, wallet connection, contract reads, transaction preparation, local vault-address list | The user must use the intended frontend and inspect wallet requests. A compromised frontend can mislead a user. |
+| QoreX | Holds the user's wallet keys and requests transaction/signature approval | The wallet provider is responsible for key protection and signing behaviour. |
+| QoreChain Diana | Executes EVM contracts and exposes RPC/REST data | Chain consensus, RPC availability and network rules are external dependencies. |
+| Vault contracts | Enforce owner, principal, pause, maturity, goal and schedule rules | Contract source and deployed bytecode must be reviewed; there is no independent audit yet. |
+| Indexer and database | Store public events for registered vaults | Operator controls service configuration, database permissions, backups and availability. |
+| Keeper process | Optionally submits due-cycle calls | Operator protects its separate testnet key and maintains the schedule allowlist. |
 
-OwoSave validates that the destination has contract code, exposes the shared owner and principal interface, and belongs to the same owner. It does not allow a keeper to choose a destination or amount. Execution is permissionless, but the schedule parameters are immutable. The optional worker in `apps/web/scripts/keeper.mjs` scans only operator-configured addresses and checks destination ownership before submitting.
+## 3. Frontend components
 
-## Activity
+### Application entry point
 
-The Activity screen reads logs from selected vault addresses after the app verifies their ownership and product interface. When `VITE_INDEXER_API_URL` is configured and the owner registers a vault with a wallet signature, the screen reads persisted, timestamped events from the PostgreSQL indexer and paginates using per-vault cursors. Without the indexer, it falls back to TanStack Query direct-RPC pagination in non-overlapping 1,000-block ranges.
+<code>apps/web/src/main.tsx</code> mounts:
 
-The indexer stores public events only for explicitly registered vaults; it is not a wallet-wide index. Historical coverage depends on the RPC provider's log retention and limits. The QoreChain explorer remains available for independent transaction inspection.
+- React.
+- <code>WagmiProvider</code> with the configuration from <code>src/wagmi.ts</code>.
+- <code>QueryClientProvider</code> with TanStack Query.
+- The main <code>App</code> component.
 
-## Persistent transaction indexer
+### Main application
 
-The optional Node.js indexer exposes a small HTTP API and polls registered Diana vaults into PostgreSQL. Vault registration requires an owner-signed message bound to chain ID 9800, vault address, product, start block, timestamp and nonce. The service independently verifies the signature and on-chain owner before accepting the address. The indexer stores decoded public events and block timestamps, uses bounded block batches, waits for confirmations, and rechecks a rolling reorganization window. See [Indexer operations](INDEXER.md).
+<code>apps/web/src/App.tsx</code> contains:
 
-## OwoSave keeper
+- Home, Demo, Savings, Activity and Security navigation.
+- Wallet/account and chain state.
+- Diana-only transaction guards.
+- Reads for product state and balances.
+- Contract write and deployment flows.
+- Wallet-scoped local-storage handling for vault addresses and deployment start-block metadata.
+- Direct-RPC and optional indexed activity.
+- EVM authorization-window status display.
 
-The optional Node.js worker uses viem to read schedule state from Diana and call `executeCycle()` when due. Dry-run is the default. Live execution requires an explicit mode switch and an operator-held testnet key. The keeper has no database, public API or user-key access; see [Keeper operations](KEEPER.md). The transaction indexer is a separate optional service and does not share the keeper's operator key.
+The QoreX connect UI is lazy-loaded from <code>WalletControls.tsx</code>. The QoreSeal experiment is lazy-loaded from <code>QoreSealDemo.tsx</code>. The local demo is isolated in <code>DemoExperience.tsx</code>.
 
-## QoreSeal demonstration
+### Wallet and chain configuration
 
-The Security screen includes a QoreSeal 0.1.0 seal/open round trip using ML-KEM-1024 and a temporary keypair generated in the browser. The note, ciphertext and key material are not persisted or synced. This is a demonstration only and must not be used for sensitive or permanent data.
+<code>src/wagmi.ts</code> configures QoreX through the EIP-6963 connector. Multi-injected-provider discovery is disabled to avoid duplicate connections from multiple provider announcements for the same wallet.
 
-## Chain and transaction flow
+The configured chain list includes Diana and QoreChain mainnet, but application-level financial actions require EVM chain ID 9800. The app's <code>canTransact</code> guard also requires a connected address and completed wallet-scoped storage hydration.
+
+<code>src/config.ts</code> defines:
+
+- Diana chain ID 9800 and network name.
+- QoreChain explorer and faucet URLs.
+- Optional predeployed product addresses.
+
+The four product addresses are blank by default. The user must deploy a vault or import a known address.
+
+## 4. Wallet identity and local state
+
+OwoVest does not create a user profile. The connected wallet address is the application identity.
+
+The frontend stores the selected vault address and list of saved vault addresses per product, scoped to the lower-case wallet address. It also stores the local deployment receipt block for newly deployed vaults so the optional indexer can begin indexing at the deployment block.
+
+Local storage is not a source of truth:
+
+- It does not prove that a contract belongs to the wallet.
+- It can be cleared or modified by the browser user.
+- It is not an encrypted backup or cross-device sync.
+- Clearing it does not delete deployed contracts or on-chain balances.
+
+Before enabling product actions, the app reads the contract owner and product-specific state from Diana. A saved address is only a convenience pointer.
+
+## 5. Contract architecture
+
+### Shared OwoVault primitive
+
+<code>contracts/src/OwoVault.sol</code> provides:
+
+- Immutable <code>owner</code>.
+- Recorded <code>principal</code>.
+- Deposit and withdrawal events.
+- Owner-only pause and unpause.
+- A pause rule that blocks deposits and direct transfers.
+- A guarded withdrawal primitive.
+- Checks-effects-interactions ordering for withdrawals.
+
+The vault's native receive path treats direct QOR transfers as deposits and updates principal. Deposits are not owner-only; withdrawals are.
+
+### Product contracts
+
+| Contract | Main state | Main rule |
+|---|---|---|
+| OwoFlex | Shared principal | Owner can withdraw any positive amount up to principal at any time. A <code>balance()</code> getter is exposed. |
+| OwoLock | Immutable maturity and name | Owner withdrawals revert before maturity. |
+| OwoGoal | Immutable target, deadline, title and goalReached flag | First target completion permanently unlocks the vault; otherwise deadline unlocks it. |
+| OwoSave | Immutable owner, destination, amount, interval and end time; mutable nextRun/cycle counters and pause/cancel state | Anyone can execute a due cycle. The schedule sends only the fixed amount to the fixed destination. |
+
+### OwoSave destination model
+
+At construction, OwoSave checks that the destination:
+
+- Has deployed bytecode.
+- Exposes an <code>owner()</code> function returning the schedule owner.
+- Exposes the shared <code>principal()</code> accounting interface.
+
+These are interface and ownership checks. They do not prove that the destination is an authentic OwoVest deployment or that its source code is the expected source.
+
+The optional keeper performs additional runtime checks for destination bytecode, owner, principal interface and pause state. The destination and amount cannot be changed after the OwoSave schedule is deployed.
+
+### Product state and pause behaviour
+
+- OwoFlex, OwoLock and OwoGoal pause controls block new deposits/contributions.
+- An otherwise eligible owner withdrawal remains available while those vaults are paused.
+- OwoLock unlocks by the latest chain timestamp reaching maturity.
+- OwoGoal unlocks when the target is first reached or when the deadline passes.
+- OwoSave pause blocks cycle execution. The owner can resume or cancel/refund.
+- If a due OwoSave cycle is executed while underfunded, it is recorded as missed and the schedule advances.
+- If a funded OwoSave destination is paused, the keeper skips the cycle to avoid repeated reverts. A direct call may revert when the destination rejects the incoming transfer.
+
+## 6. Live transaction flow
 
 1. The user connects QoreX.
-2. The app checks that the active chain is Diana testnet (EVM chain ID 9800).
-3. Read calls load the selected contract's owner and product state.
-4. The app enables actions only when the connected wallet owns a compatible contract and required reads succeed.
-5. A write or deployment is submitted through the wallet with chain ID 9800.
-6. The UI waits for the Diana transaction receipt and links to the explorer.
+2. The app reads the active chain and checks for Diana EVM chain ID 9800.
+3. The app loads the wallet-scoped vault-address list.
+4. It reads the selected contract's bytecode/interface and owner/product state.
+5. The UI enables only actions supported by the verified product state.
+6. The user enters an amount or schedule.
+7. The frontend prepares a contract call with the Diana chain ID.
+8. QoreX presents the request for wallet approval.
+9. The EVM RPC submits the transaction.
+10. The app waits for the transaction receipt and links to the QoreChain explorer.
 
-QoreChain native transactions use hybrid verification. EVM contract calls are classically signed and depend on the chain's bounded EVM authorization window. The UI reports the window status; it does not claim that an EVM call itself contains an ML-DSA-87 signature.
+A connected wallet alone is not sufficient to enable an action. The chain, owner and relevant contract state must also be valid.
 
-## Build and generated artifacts
+## 7. QoreChain signing and authorization
 
-Foundry compiles the Solidity contracts. `scripts/sync-contract-artifacts.mjs` copies each contract's ABI and deployment bytecode into `apps/web/src/abi/`. The CI workflow regenerates the files and fails if the committed artifacts differ.
+The OwoVest contracts run on QoreChain's EVM lane. QoreChain distinguishes the native and EVM transaction paths:
 
-The frontend production build runs TypeScript checking before Vite bundling.
+- Native-lane transactions use hybrid secp256k1 plus ML-DSA-87 signing.
+- EVM transactions remain standard secp256k1-signed transactions.
+- The chain requires the EVM account to have a registered ML-DSA-87 key and a live bounded EVM authorization window opened through a hybrid-signed native-lane message.
+
+The Security screen calls the <code>evmWindowStatus</code> helper from <code>@qorechain/evm</code> through a same-origin REST proxy. It refreshes the status periodically and displays remaining blocks, transaction count and value when available.
+
+OwoVest does not generate the user's ML-DSA key, register that key or open the authorization window. The screen reads status; it does not prove that a particular transaction was hybrid-signed.
+
+Official references:
+- [QoreChain EVM development](https://docs.qorechain.io/developer-guide/evm-development/)
+- [EVM wallets: authorization window](https://docs.qorechain.io/qoresign/guides/evm-quantum-ready/)
+- [Post-quantum signing](https://docs.qorechain.io/developer-guide/post-quantum-signing/)
+
+## 8. Activity architecture
+
+The Activity screen reads events from selected vaults after the app verifies their owner and product interface.
+
+### Direct-RPC mode
+
+When <code>VITE_INDEXER_API_URL</code> is not configured, the frontend queries Diana RPC directly:
+
+- The initial range is the latest 1,000 blocks.
+- Older history is loaded in non-overlapping 1,000-block ranges.
+- Events are sorted by block number and log index.
+- Coverage depends on the RPC provider's historical log retention and limits.
+
+### Persistent indexer mode
+
+When the indexer URL is configured:
+
+1. The frontend checks which selected vaults are registered.
+2. The owner signs a message binding chain ID, vault, owner, product, start block, issue time and nonce.
+3. The indexer verifies the signature, message freshness, one-time nonce and on-chain owner.
+4. The indexer verifies contract bytecode and a product-specific marker before registering the vault.
+5. The indexer worker reads logs in bounded block batches and stores decoded events and timestamps in PostgreSQL.
+6. The frontend reads pages of up to 50 events per vault using opaque block/log cursors.
+
+The indexer waits for six confirmations by default and rechecks a 12-block rolling window. A database lease prevents multiple worker instances from indexing the same chain at the same time.
+
+The indexer stores public events only for explicitly registered vaults. It is not a complete wallet-wide transaction index. See [Indexer operations](INDEXER.md).
+
+## 9. OwoSave keeper architecture
+
+The keeper in <code>apps/web/scripts/keeper.mjs</code> is independent of the frontend and indexer.
+
+- It reads an explicit <code>OWOSAVE_ADDRESSES</code> allowlist.
+- It checks that the RPC reports chain ID 9800.
+- It reads schedule state and destination contract state.
+- It uses the latest Diana block timestamp for due-cycle decisions.
+- It defaults to dry-run and logs intended actions.
+- In live mode, it uses an operator-held testnet key from <code>KEEPER_PRIVATE_KEY</code>, submits <code>executeCycle()</code>, and waits for a receipt.
+
+The keeper does not deploy contracts, change schedule parameters, choose a destination, hold user keys, use the indexer database or expose a public HTTP API. It is not hosted by default. See [Keeper operations](KEEPER.md).
+
+## 10. QoreSeal demonstration
+
+The Security screen lazy-loads <code>QoreSealDemo.tsx</code>. It uses QoreSeal 0.1.0 for a temporary ML-KEM-1024 seal/open round trip.
+
+The generated keypair, sample note and encrypted envelope remain in component memory. They are not stored in local storage, persisted in PostgreSQL or synced to a server. This is an experimental demonstration, not a persistent private-note feature.
+
+## 11. Build, deployment and generated artifacts
+
+Foundry compiles the Solidity contracts. <code>scripts/sync-contract-artifacts.mjs</code> copies the ABI and deployment bytecode for the four product contracts into <code>apps/web/src/abi/</code>.
+
+GitHub Actions:
+
+- Builds and tests contracts.
+- Regenerates and checks committed frontend ABI/bytecode.
+- Tests keeper and indexer policy modules.
+- Typechecks and builds the web app.
+- Runs Playwright desktop/mobile and QoreX mock tests.
+
+The frontend is configured for Vercel static hosting. The optional indexer has a Render blueprint. The keeper must be provisioned separately as a private worker. These configuration files do not mean the optional services are currently deployed.
+
+## 12. Important architectural limits
+
+- The application is testnet-only.
+- Contract addresses are blank by default.
+- There is no account service, custody layer or recovery mechanism.
+- Browser local storage is not a backup.
+- Activity is limited to selected vaults.
+- The indexer depends on RPC historical logs and its PostgreSQL service.
+- The keeper is optional and not hosted by default.
+- QoreSeal is temporary and experimental.
+- There is no fiat rail, yield source, lending system, group-savings ownership model or production monitoring.
+- The contracts have not been independently audited.
+
+See [Security](SECURITY.md) and [Roadmap](ROADMAP.md) before planning a production release.

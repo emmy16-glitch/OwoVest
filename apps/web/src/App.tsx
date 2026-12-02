@@ -282,6 +282,9 @@ function transactionErrorMessage(error: Error) {
   if (isWalletRequestRejected(detail)) {
     return "You cancelled the request in QoreX. No transaction was submitted. You can try again when ready.";
   }
+  if (/qorex:\s*evm method .* not yet supported/.test(detail)) {
+    return "This QoreX version does not support the EVM signing method required for this action yet. No transaction was submitted; your vault is unchanged.";
+  }
   if (/insufficientbalance|insufficient balance/.test(detail)) {
     return "The amount is greater than the available vault balance. Reduce it and try again.";
   }
@@ -590,8 +593,13 @@ function ActivityFeed({ vaults }: { vaults: ActivityVault[] }) {
       }
       await registrations.refetch();
       setRegistrationNotice("History enabled. Events will appear here shortly.");
-    } catch {
-      setRegistrationNotice("Could not enable history. Please try again.");
+    } catch (error) {
+      const detail = errorDetails(error);
+      setRegistrationNotice(
+        /qorex:\s*evm method personal_sign not yet supported/.test(detail)
+          ? "This QoreX version does not support EVM message signing yet, so activity history cannot be enabled from this wallet."
+          : "Could not enable history. Please try again.",
+      );
     } finally {
       setRegistering(false);
     }

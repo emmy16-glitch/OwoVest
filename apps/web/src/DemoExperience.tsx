@@ -432,7 +432,7 @@ export default function DemoExperience() {
                   </div>
                   <div className="demo-review-actions">
                     <button className="button button-quiet" type="button" onClick={() => setStage("configure")}>Back to edit</button>
-                    <button className="button button-primary" type="button" onClick={confirmDemoSave}>Confirm demo save <span>✓</span></button>
+                    <button className="button button-primary" type="button" onClick={confirmDemoSave}>Confirm demo save <Icon name="check" size={14} className="inline-icon" /></button>
                   </div>
                   <p className="demo-no-chain-note">This button changes only the sample balances shown in this demo. It does not call QoreX or submit a transaction.</p>
                 </div>
@@ -440,7 +440,7 @@ export default function DemoExperience() {
 
               {stage === "success" && receipt && (
                 <div className="demo-success-screen" role="status">
-                  <div className="demo-success-mark">✓</div>
+                  <div className="demo-success-mark"><Icon name="check-circle" size={36} /></div>
                   <span className="eyebrow">DEMO ACTION COMPLETE</span>
                   <h2>{receipt.title}</h2>
                   <strong className="demo-success-amount">{formatQor(receipt.amount)} <small>QOR</small></strong>

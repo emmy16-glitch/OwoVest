@@ -182,6 +182,8 @@ type WorkspaceEmptyStateProps = {
   note: string;
   onConnect: () => void;
   onDemo: () => void;
+  primaryActionLabel?: string;
+  primaryActionDisabled?: boolean;
 };
 
 function WorkspaceEmptyState({
@@ -192,6 +194,8 @@ function WorkspaceEmptyState({
   note,
   onConnect,
   onDemo,
+  primaryActionLabel = "Connect QoreX",
+  primaryActionDisabled = false,
 }: WorkspaceEmptyStateProps) {
   return (
     <section className="panel workspace-empty-state">
@@ -201,7 +205,7 @@ function WorkspaceEmptyState({
         <p>{description}</p>
         <p className="workspace-empty-support">{supporting}</p>
         <div className="workspace-empty-actions">
-          <button className="button button-primary" type="button" onClick={onConnect}>Connect QoreX</button>
+          <button className="button button-primary" type="button" onClick={onConnect} disabled={primaryActionDisabled}>{primaryActionLabel}</button>
           <button className="button button-secondary" type="button" onClick={onDemo}>Try the demo</button>
         </div>
         <small>{note}</small>
@@ -1412,7 +1416,7 @@ export function App() {
       )}
 
       <main className="page-container">
-        {wrongChain && activeTab !== "demo" && (
+        {wrongChain && activeTab !== "demo" && activeTab !== "savings" && activeTab !== "activity" && (
           <div className="network-alert" role="alert">
             <div><strong>Wrong network selected</strong><span>OwoVest is currently restricted to QoreChain Diana testnet (chain ID 9800).</span></div>
             <button className="button button-primary" onClick={() => switchChain.switchChain({ chainId: DIANA_CHAIN_ID })} disabled={switchChain.isPending}>
@@ -1514,6 +1518,17 @@ export function App() {
               note="Diana testnet only · Test QOR has no monetary value."
               onConnect={connectWallet}
               onDemo={() => setActiveTab("demo")}
+            />}
+            {wrongChain && <WorkspaceEmptyState
+              icon="layers"
+              title="Switch to Diana testnet to load your vaults."
+              description="Your wallet is connected to a different network. Switch to QoreChain Diana testnet to view and manage your verified savings vaults."
+              supporting="Your keys stay in QoreX. OwoVest never asks for your recovery phrase."
+              note="Diana testnet only · Test QOR has no monetary value."
+              onConnect={() => switchChain.switchChain({ chainId: DIANA_CHAIN_ID })}
+              onDemo={() => setActiveTab("demo")}
+              primaryActionLabel={switchChain.isPending ? "Switching…" : "Switch to Diana"}
+              primaryActionDisabled={switchChain.isPending}
             />}
             {isConnected && isDiana && !walletStorageReady && <div className="connect-banner"><div><strong>Loading your savings</strong><span>Fetching your saved vaults.</span></div><span className="loading-pulse">Please wait…</span></div>}
             {canTransact && (
@@ -1728,7 +1743,7 @@ export function App() {
               onConnect={connectWallet}
               onDemo={() => setActiveTab("demo")}
             />}
-            {wrongChain && <div className="network-alert" role="alert"><div><strong>Switch to Diana testnet</strong><span>Activity is available on the OwoVest test network.</span></div><button className="button button-primary" onClick={() => switchChain.switchChain({ chainId: DIANA_CHAIN_ID })} disabled={switchChain.isPending}>Switch network</button></div>}
+            {wrongChain && <div className="network-alert" role="alert"><div><strong>Switch to Diana testnet</strong><span>Activity is available on the OwoVest test network.</span></div><button className="button button-primary" onClick={() => switchChain.switchChain({ chainId: DIANA_CHAIN_ID })} disabled={switchChain.isPending}>{switchChain.isPending ? "Switching…" : "Switch to Diana"}</button></div>}
             {isConnected && isDiana && !walletStorageReady && <section className="panel"><p className="muted">Loading your wallet workspace…</p></section>}
             {canTransact && <ActivityFeed vaults={[
               ...(canUseFlex && flexAddress ? [{ product: "OwoFlex", address: flexAddress, abi: flexAbi.abi as Abi, startBlock: readSavedStartBlock(address, "OwoFlex", flexAddress) }] : []),

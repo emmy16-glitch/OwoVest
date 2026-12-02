@@ -55,6 +55,8 @@ These controls do not protect a user from a malicious or compromised frontend, f
 The shared OwoVault contract provides:
 
 - An immutable owner address set at deployment.
+- No central administrator or privileged upgrade key in the current contract sources.
+- Direct deployment without a proxy upgrade path; deployed contract logic cannot be patched through OwoVest.
 - Recorded principal accounting.
 - Owner-only pause and unpause.
 - Deposit paths that reject zero-value deposits.

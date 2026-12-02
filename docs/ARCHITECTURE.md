@@ -136,6 +136,8 @@ These are interface and ownership checks. They do not prove that the destination
 
 The optional keeper performs additional runtime checks for destination bytecode, owner, principal interface and pause state. The destination and amount cannot be changed after the OwoSave schedule is deployed.
 
+The current contracts are deployed directly and do not use a proxy or upgrade administrator. There is no central protocol admin role that can rewrite a deployed vault's logic. A future contract revision requires a new deployment; existing vaults continue to run their original code.
+
 ### Product state and pause behaviour
 
 - OwoFlex, OwoLock and OwoGoal pause controls block new deposits/contributions.

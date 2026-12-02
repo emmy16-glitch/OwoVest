@@ -203,6 +203,10 @@ The Activity screen shows events from selected verified vaults. It can query rec
 
 Clearing browser storage removes the saved address list, not the deployed contracts. OwoVest cannot recover a wallet or restore a user's private keys.
 
+### Contract upgrade model
+
+The current contracts are deployed directly; the repository does not use a proxy or privileged upgrade administrator. Deployed contract logic is not upgradeable through OwoVest. A future contract revision would require a new deployment and a documented migration path. Existing vaults would continue to follow the rules of the code with which they were deployed.
+
 ## 9. Fees, returns and economics
 
 The current contracts do not charge an OwoVest platform fee and do not generate interest or yield. EVM transactions still require network gas, which is paid by the wallet submitting the transaction. The optional keeper pays its own gas from its operator wallet.

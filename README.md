@@ -36,6 +36,7 @@ The names are product labels. The goal contract is named <code>OwoGoal</code> in
 - Pausing a vault blocks new deposits or contributions. It does not block an otherwise valid owner withdrawal.
 - OwoSave is not an automatic bank standing order. A due cycle must be executed by a person or an optional keeper. If a cycle is due but underfunded when executed, it is recorded as missed.
 - OwoVest contracts do not generate interest, yield, rewards, or investment returns. Network transaction gas still applies.
+- Contracts are deployed directly and have no proxy upgrade path in the current source. A new contract version requires a new deployment; existing vault logic does not silently change.
 
 Read the [Product overview](docs/PRODUCT-OVERVIEW.md) for user journeys, use cases, current boundaries and potential future applications.
 

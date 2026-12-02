@@ -79,10 +79,10 @@ async function checkDemoFlow(page) {
   assert.match(await page.locator(".demo-wallet-balance").innerText(), /220 QOR/);
   await page.getByRole("button", { name: "Make another demo action" }).click();
   await page.getByLabel("OwoFlex withdrawal amount").fill("10");
-  await page.getByRole("button", { name: "Withdraw", exact: true }).click();
-  await page.getByRole("heading", { name: "OwoFlex withdrawal simulated" }).waitFor();
   const withdrawTarget = await page.locator(".demo-withdraw-row .button").boundingBox();
   assert.ok(withdrawTarget && withdrawTarget.height >= 44, "demo withdrawal button should meet the 44px touch target");
+  await page.getByRole("button", { name: "Withdraw", exact: true }).click();
+  await page.getByRole("heading", { name: "OwoFlex withdrawal simulated" }).waitFor();
 
   // OwoLock: funds remain locked until the demo clock reaches maturity.
   await page.getByRole("button", { name: "Make another demo action" }).click();
@@ -139,9 +139,9 @@ async function checkDemoFlow(page) {
   await page.getByRole("button", { name: /Review demo save/ }).click();
   await page.getByRole("button", { name: /Confirm demo save/ }).click();
   await page.getByRole("heading", { name: "OwoSave save simulated" }).waitFor();
+  await page.getByRole("button", { name: "Make another demo action" }).click();
   const scheduleTargetHeights = await page.locator(".demo-schedule-actions .button").evaluateAll((items) => items.map((item) => item.getBoundingClientRect().height));
   assert.ok(scheduleTargetHeights.length >= 3 && scheduleTargetHeights.every((height) => height >= 44), "OwoSave actions should meet the 44px touch target");
-  await page.getByRole("button", { name: "Make another demo action" }).click();
   await page.getByRole("button", { name: "Advance 7 days" }).click();
   await page.getByRole("button", { name: "Run due cycle" }).click();
   await page.getByRole("heading", { name: "Recurring transfer simulated" }).waitFor();

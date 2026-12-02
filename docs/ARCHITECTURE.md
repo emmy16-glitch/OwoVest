@@ -153,7 +153,7 @@ The current contracts are deployed directly and do not use a proxy or upgrade ad
 1. The user connects QoreX.
 2. The app reads the active chain and checks for Diana EVM chain ID 9800.
 3. The app loads the wallet-scoped vault-address list.
-4. It reads the selected contract's bytecode/interface and owner/product state.
+4. It reads the selected contract's owner and product-specific getters (for example balance, maturity, target and destination state). Incompatible addresses fail those reads; this is not a bytecode or source-provenance check.
 5. The UI enables only actions supported by the verified product state.
 6. The user enters an amount or schedule.
 7. The frontend prepares a contract call with the Diana chain ID.

@@ -2177,3 +2177,9 @@ h1, h2, h3, .balance-number, .product-card > strong {
     padding: 18px 16px;
   }
 }
+
+
+@media (max-width: 700px) {
+  .vault-panel { padding: 16px; }
+  .vault-panel .vault-heading { margin: -16px -16px 16px; }
+}

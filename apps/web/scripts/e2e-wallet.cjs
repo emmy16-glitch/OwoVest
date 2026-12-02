@@ -173,6 +173,8 @@ async function checkConnectedWallet(browser, createQorexMock) {
   assert.equal(await flexAmount.getAttribute("aria-invalid"), "true");
   await flexAmount.fill("10");
 
+  await page.locator(".desktop-nav").getByRole("button", { name: "Security" }).click();
+  await page.getByRole("heading", { name: "Security", exact: true }).waitFor();
   await page.evaluate(() => window.__qorexMock.switchNetwork("qorechain-vladi"));
   await page.getByText("Wrong network selected").waitFor({ timeout: 10_000 });
   await page.getByRole("button", { name: "Switch to Diana" }).waitFor();

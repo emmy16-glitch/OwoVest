@@ -136,9 +136,12 @@ async function checkConnectedWallet(browser, createQorexMock) {
   await page.getByRole("heading", { name: "A clearer way to save." }).waitFor();
   await connectQorexWallet(page);
 
+  await page.getByTestId("rk-account-button").waitFor({ timeout: 15_000 });
   await page.locator(".topbar-actions").getByText(/Diana testnet/).waitFor({ timeout: 15_000 });
   await page.locator(".desktop-nav").getByRole("button", { name: "Security" }).click();
-  await page.getByText(firstAddress, { exact: true }).waitFor({ timeout: 15_000 });
+  const connectedAddress = page.locator(".security-grid .detail-row").filter({ hasText: "Connected wallet" }).locator("strong");
+  await connectedAddress.waitFor({ timeout: 15_000 });
+  assert.equal((await connectedAddress.innerText()).trim().toLowerCase(), firstAddress.toLowerCase());
   assert.match(await page.locator(".network-indicator").innerText(), /Diana testnet/);
 
   await page.locator(".desktop-nav").getByRole("button", { name: "Savings" }).click();

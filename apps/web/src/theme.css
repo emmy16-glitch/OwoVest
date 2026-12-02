@@ -221,7 +221,7 @@ button:disabled{cursor:not-allowed}
 
 
 /* Wallet-first empty states and quiet loading placeholders. */
-.workspace-empty-state{display:grid;grid-template-columns:56px minmax(0,1fr);align-items:start;gap:20px;width:100%;margin:18px 0;padding:28px}
+.workspace-empty-state{display:grid;grid-template-columns:56px minmax(0,1fr);align-items:start;gap:20px;width:100%;max-width:1040px;margin:18px auto;padding:28px}
 .workspace-empty-icon{display:grid;place-items:center;width:54px;height:54px;border-radius:16px;background:rgba(112,37,200,.12);color:var(--owv-purple)}
 .workspace-empty-copy h2{margin:0;color:#171b27;font-size:20px;letter-spacing:-.45px}
 .workspace-empty-copy p{max-width:650px;margin:8px 0 0;color:#596273;font-size:12px;line-height:1.65}

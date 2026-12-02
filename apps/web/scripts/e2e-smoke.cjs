@@ -183,8 +183,11 @@ async function checkDesktop(browser) {
 
   await page.locator(".desktop-nav").getByRole("button", { name: "Savings" }).click();
   await page.getByRole("heading", { name: "Your savings", exact: true }).waitFor();
-  await page.locator(".workspace-empty-state").getByRole("heading", { name: "Connect to load your vaults." }).waitFor();
-  assert.equal(await page.locator(".workspace-empty-state").getByRole("button", { name: "Connect QoreX" }).count(), 1);
+  const savingsEmptyState = page.locator(".workspace-empty-state");
+  await savingsEmptyState.getByRole("heading", { name: "Connect to load your vaults." }).waitFor();
+  const savingsEmptyStateWidth = await savingsEmptyState.evaluate((element) => element.getBoundingClientRect().width);
+  assert.ok(savingsEmptyStateWidth <= 1041, "desktop empty states should stay centered and avoid full-width blank space");
+  assert.equal(await savingsEmptyState.getByRole("button", { name: "Connect QoreX" }).count(), 1);
   assert.equal(await page.locator(".workspace-empty-state").getByRole("button", { name: "Try the demo" }).count(), 1);
   await captureUi(page, "desktop-savings");
   await page.locator(".workspace-empty-state").getByRole("button", { name: "Try the demo" }).click();
@@ -193,8 +196,11 @@ async function checkDesktop(browser) {
 
   await page.locator(".desktop-nav").getByRole("button", { name: "Activity" }).click();
   await page.getByRole("heading", { name: "Activity", exact: true }).waitFor();
-  await page.locator(".workspace-empty-state").getByRole("heading", { name: "Connect to load your history." }).waitFor();
-  assert.equal(await page.locator(".workspace-empty-state").getByRole("button", { name: "Try the demo" }).count(), 1);
+  const activityEmptyState = page.locator(".workspace-empty-state");
+  await activityEmptyState.getByRole("heading", { name: "Connect to load your history." }).waitFor();
+  const activityEmptyStateWidth = await activityEmptyState.evaluate((element) => element.getBoundingClientRect().width);
+  assert.ok(activityEmptyStateWidth <= 1041, "activity empty state should use the same centered width as savings");
+  assert.equal(await activityEmptyState.getByRole("button", { name: "Try the demo" }).count(), 1);
   await captureUi(page, "desktop-activity");
 
   await page.locator(".desktop-nav").getByRole("button", { name: "Security" }).click();

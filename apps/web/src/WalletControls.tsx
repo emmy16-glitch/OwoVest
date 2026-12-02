@@ -1,13 +1,14 @@
 import "@rainbow-me/rainbowkit/styles.css";
 
-import { ConnectButton, RainbowKitProvider, useConnectModal, lightTheme } from "@rainbow-me/rainbowkit";
+import { ConnectButton, RainbowKitProvider, useConnectModal, darkTheme } from "@rainbow-me/rainbowkit";
 import { useEffect, useRef } from "react";
 
-const owovestWalletTheme = lightTheme({
+const owovestWalletTheme = darkTheme({
   accentColor: "#7025c8",
   accentColorForeground: "#ffffff",
   borderRadius: "large",
   fontStack: "system",
+  overlayBlur: "small",
 });
 
 function OpenConnectModal({ autoOpen }: { autoOpen: boolean }) {

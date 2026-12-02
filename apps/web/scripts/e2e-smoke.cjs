@@ -165,6 +165,14 @@ async function checkDesktop(browser) {
   await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
   await page.getByRole("heading", { name: "A clearer way to save." }).waitFor();
   assert.match(await page.title(), /OwoVest/);
+  const typefaces = await page.evaluate(() => ({
+    body: getComputedStyle(document.body).fontFamily,
+    heading: getComputedStyle(document.querySelector("h1")).fontFamily,
+    button: getComputedStyle(document.querySelector(".button-primary")).fontFamily,
+  }));
+  assert.match(typefaces.body, /Inter/, "body copy should use the approved Inter typeface");
+  assert.match(typefaces.heading, /Poppins/, "headings should use the approved Poppins typeface");
+  assert.match(typefaces.button, /DM Sans/, "controls should use the approved DM Sans typeface");
   assert.match(await page.locator(".network-indicator").innerText(), /Testnet preview/);
   assert.equal(await page.locator("input, textarea").count(), 0, "public overview should not ask for account details");
   assert.equal(await page.locator(".stats-grid").count(), 0, "product balances should not be repeated above the product tiles");
@@ -204,6 +212,14 @@ async function checkDesktop(browser) {
   await page.getByRole("heading", { name: "Your savings", exact: true }).waitFor();
   await page.locator(".topbar").getByRole("button", { name: "Connect QoreX" }).click();
   await page.getByRole("button", { name: "Connect Wallet" }).waitFor({ timeout: 10_000 });
+  const walletDialog = page.getByRole("dialog");
+  await walletDialog.waitFor({ timeout: 10_000 });
+  const dialogColors = await walletDialog.evaluate((element) => ({
+    background: getComputedStyle(element).backgroundColor,
+    color: getComputedStyle(element).color,
+  }));
+  assert.ok(!/255,\s*255,\s*255/.test(dialogColors.background), "wallet modal should use the dark OwoVest surface");
+  assert.ok(!/0,\s*0,\s*0/.test(dialogColors.color), "wallet modal text should remain light on the dark surface");
   await captureUi(page, "desktop-wallet-connect");
 
   await context.close();

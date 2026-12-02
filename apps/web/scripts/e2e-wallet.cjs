@@ -138,6 +138,12 @@ async function checkConnectedWallet(browser, createQorexMock) {
   await connectQorexWallet(page);
 
   await page.getByTestId("rk-account-button").waitFor({ timeout: 15_000 });
+  const accountButtonColor = await page.getByTestId("rk-account-button").evaluate((element) => ({
+    background: getComputedStyle(element).backgroundColor,
+    color: getComputedStyle(element).color,
+  }));
+  assert.ok(!/255,\s*255,\s*255/.test(accountButtonColor.background), "connected wallet control should use the dark theme");
+  assert.ok(!/0,\s*0,\s*0/.test(accountButtonColor.color), "connected wallet control text should remain readable on the dark theme");
   await page.locator(".topbar-actions").getByText(/Diana testnet/).waitFor({ timeout: 15_000 });
   await page.locator(".desktop-nav").getByRole("button", { name: "Security" }).click();
   const connectedAddress = page.locator(".security-grid .detail-row").filter({ hasText: "Connected wallet" }).locator("strong");

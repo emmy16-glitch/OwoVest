@@ -136,7 +136,7 @@ function WindowStatus({ address, chainId }: { address: `0x${string}`; chainId: n
   }
   if (!rest) return <p className="muted">Authorization status is unavailable on this network.</p>;
   if (isLoading) return <p className="muted">Checking EVM authorization window…</p>;
-  if (error) return <p className="status-error" role="alert">Could not read authorization status: {error.message}</p>;
+  if (error) return <p className="status-error" role="alert">Could not read the authorization status. Refresh and try again.</p>;
   if (!data?.found) {
     return <p className="status-warning" role="status">No EVM authorization window is currently open. QoreX may ask you to open one when you approve an EVM transaction.</p>;
   }
@@ -210,11 +210,57 @@ function WorkspaceEmptyState({
   );
 }
 
-function TxStatus({ hash, error }: { hash?: `0x${string}`; error?: Error | null }) {
-  const { isSuccess, isLoading, isError, error: receiptError } = useWaitForTransactionReceipt({ hash, chainId: DIANA_CHAIN_ID });
-  if (error) return <p className="status-error" role="alert">Transaction failed: {error.message.slice(0, 220)}</p>;
-  if (!hash) return null;
-  if (isError) return <p className="status-error" role="alert">Receipt error: {receiptError?.message ?? "Unable to confirm transaction."}</p>;
+function transactionErrorMessage(error: Error) {
+  const detail = error.message.toLowerCase();
+
+  if (/user rejected|user denied|rejected the request|request rejected/.test(detail)) {
+    return "You cancelled the request in QoreX. No transaction was submitted. You can try again when ready.";
+  }
+  if (/insufficientbalance|insufficient balance/.test(detail)) {
+    return "The amount is greater than the available vault balance. Reduce it and try again.";
+  }
+  if (/tooearly|goalnotready|notdue/.test(detail)) {
+    return "This action is not available yet. Refresh the vault status and try again when it is due or unlocked.";
+  }
+  if (/ispaused|paused/.test(detail)) {
+    return "This vault or schedule is paused. Resume it before trying again.";
+  }
+  if (/insufficient funds/.test(detail)) {
+    return "Your wallet does not have enough test QOR to cover this amount and the network fee.";
+  }
+
+  return "The transaction could not be submitted. Check QoreX and your Diana testnet connection, then try again.";
+}
+
+function TxStatus({
+  hash,
+  error,
+  pending = false,
+}: {
+  hash?: `0x${string}`;
+  error?: Error | null;
+  pending?: boolean;
+}) {
+  const { isSuccess, isLoading, isError } = useWaitForTransactionReceipt({
+    hash,
+    chainId: DIANA_CHAIN_ID,
+  });
+
+  if (error) return <p className="status-error" role="alert">{transactionErrorMessage(error)}</p>;
+  if (!hash) {
+    return pending
+      ? <p className="tx-status" role="status" aria-live="polite">Waiting for approval in QoreX…</p>
+      : null;
+  }
+  if (isError) {
+    return (
+      <p className="status-error" role="alert">
+        We could not confirm this transaction. Check its status in the explorer before trying again.{" "}
+        <a href={explorerTx(hash)} target="_blank" rel="noreferrer">Check transaction status</a>
+      </p>
+    );
+  }
+
   return (
     <p className="tx-status" role="status" aria-live="polite">
       <a href={explorerTx(hash)} target="_blank" rel="noreferrer">View transaction {hash.slice(0, 10)}…</a>
@@ -744,7 +790,7 @@ function DeployPanel({
             <input inputMode="numeric" value={lockDays} onChange={(e) => setLockDays(e.target.value)} />
           </label>
           <button className="button button-secondary" disabled={!canTransact || !publicClient || deploy.isPending || preparing || !lockValid || !lockName.trim()} onClick={() => startDeploy("OwoLock", (chainTimestamp) => deploy.deployContract({ chainId: DIANA_CHAIN_ID, abi: lockAbi.abi, bytecode: lockAbi.bytecode as `0x${string}`, args: [owner, chainTimestamp + BigInt(lockDaysNumber) * 86_400n, lockName.trim()] }))}>
-            Create OwoLock
+            {kind === "OwoLock" && deploy.isPending ? "Deploying…" : "Create OwoLock"}
           </button>
         </div>
         <div className="deploy-option">
@@ -763,7 +809,7 @@ function DeployPanel({
             </label>
           </div>
           <button className="button button-secondary" disabled={!canTransact || !publicClient || deploy.isPending || preparing || !goalValid || !goalAmountValid || !goalTitle.trim()} onClick={() => startDeploy("OwoGoal", (chainTimestamp) => deploy.deployContract({ chainId: DIANA_CHAIN_ID, abi: goalAbi.abi, bytecode: goalAbi.bytecode as `0x${string}`, args: [owner, amountWei(goalTarget), chainTimestamp + BigInt(goalDaysNumber) * 86_400n, goalTitle.trim()] }))}>
-            Create OwoGoals
+            {kind === "OwoGoal" && deploy.isPending ? "Deploying…" : "Create OwoGoals"}
           </button>
         </div>
         <div className="deploy-option">
@@ -782,7 +828,7 @@ function DeployPanel({
             </label>
           </div>
           <button className="button button-secondary" disabled={!canTransact || !publicClient || deploy.isPending || preparing || !destinationValid || !destinationVerified || !saveAmountValid || !saveIntervalValid} onClick={() => startDeploy("OwoSave", (chainTimestamp) => deploy.deployContract({ chainId: DIANA_CHAIN_ID, abi: saveAbi.abi, bytecode: saveAbi.bytecode as `0x${string}`, args: [owner, destination as `0x${string}`, amountWei(saveAmount), BigInt(intervalNumber) * 86_400n, chainTimestamp + BigInt(intervalNumber) * 86_400n, 0n] }))}>
-            Create OwoSave
+            {kind === "OwoSave" && deploy.isPending ? "Deploying…" : "Create OwoSave"}
           </button>
           <small className="muted">
               {!destinationValid ? "Choose a deployed OwoVest vault address first." :
@@ -794,7 +840,7 @@ function DeployPanel({
       </div>
       {preparing && <p className="muted" role="status" aria-live="polite">Reading the latest Diana block time before preparing deployment…</p>}
       {preparationError && <p className="status-error" role="alert">Deployment could not be prepared: {preparationError}</p>}
-      <TxStatus hash={deploy.data} error={deploy.error} />
+      <TxStatus hash={deploy.data} error={deploy.error} pending={deploy.isPending} />
       {receipt.data?.contractAddress && (
         <div className="success-note">
           <strong>Vault deployed successfully</strong>
@@ -822,6 +868,18 @@ export function App() {
     address,
     chainId: DIANA_CHAIN_ID,
     query: { enabled: canTransact, refetchInterval: 10_000 },
+  });
+  const chainClient = usePublicClient({ chainId: DIANA_CHAIN_ID });
+  const chainClock = useQuery({
+    queryKey: ["owovest-diana-block-time", DIANA_CHAIN_ID],
+    enabled: canTransact && !!chainClient,
+    queryFn: async () => {
+      if (!chainClient) throw new Error("Diana network client is unavailable.");
+      const block = await chainClient.getBlock({ blockTag: "latest" });
+      return block.timestamp;
+    },
+    refetchInterval: 10_000,
+    staleTime: 5_000,
   });
 
   const [activeTab, setActiveTab] = useState<Tab>("overview");
@@ -1058,6 +1116,12 @@ export function App() {
     functionName: "nextRun",
     query: { enabled: canTransact && !!saveAddress, refetchInterval: 10_000 },
   });
+  const saveEndTime = useReadContract({
+    address: saveAddress,
+    abi: saveAbi.abi,
+    functionName: "endTime",
+    query: { enabled: canTransact && !!saveAddress, refetchInterval: 30_000 },
+  });
   const saveAmountPerCycle = useReadContract({
     address: saveAddress,
     abi: saveAbi.abi,
@@ -1138,7 +1202,8 @@ export function App() {
     typeof goalReached.data === "boolean";
   const canUseSave =
     canTransact && ownsSave && typeof saveBal.data === "bigint" &&
-    typeof saveNextRun.data === "bigint" && typeof saveDestinationRead.data === "string" &&
+    typeof saveNextRun.data === "bigint" && typeof saveEndTime.data === "bigint" &&
+    typeof saveDestinationRead.data === "string" &&
     typeof saveAmountPerCycle.data === "bigint" && typeof saveInterval.data === "bigint" &&
     typeof saveExecuted.data === "bigint" && typeof saveMissed.data === "bigint" &&
     typeof savePaused.data === "boolean" && typeof saveCancelled.data === "boolean" &&
@@ -1159,6 +1224,54 @@ export function App() {
   const lockDepositAmountValue = amountWei(lockDepositAmount);
   const goalContributionAmountValue = amountWei(goalContributionAmount);
   const savePrefundAmountValue = amountWei(savePrefundAmount);
+  const chainTimestamp = chainClock.data;
+
+  const lockMatured =
+    canUseLock &&
+    typeof lockMaturity.data === "bigint" &&
+    typeof chainTimestamp === "bigint" &&
+    chainTimestamp >= lockMaturity.data;
+  const goalDeadlineReached =
+    canUseGoal &&
+    typeof goalDeadline.data === "bigint" &&
+    typeof chainTimestamp === "bigint" &&
+    chainTimestamp >= goalDeadline.data;
+  const goalUnlocked = canUseGoal && (goalReached.data === true || goalDeadlineReached);
+
+  const saveScheduleHasEnd = typeof saveEndTime.data === "bigint" && saveEndTime.data > 0n;
+  const saveScheduleExpired =
+    canUseSave &&
+    saveScheduleHasEnd &&
+    typeof chainTimestamp === "bigint" &&
+    chainTimestamp > saveEndTime.data;
+  const saveCycleDue =
+    canUseSave &&
+    typeof saveNextRun.data === "bigint" &&
+    typeof chainTimestamp === "bigint" &&
+    chainTimestamp >= saveNextRun.data;
+  const saveCycleCanExecute =
+    saveCycleDue &&
+    savePaused.data === false &&
+    saveCancelled.data === false &&
+    saveDestinationPaused.data === false &&
+    !saveScheduleExpired;
+  const saveCanPrefund =
+    canUseSave &&
+    saveCancelled.data === false &&
+    (!saveScheduleHasEnd || (typeof chainTimestamp === "bigint" && !saveScheduleExpired));
+
+  const flexWithdrawAmountValid =
+    flexDepositAmountValid &&
+    typeof flexBal.data === "bigint" &&
+    flexDepositAmountValue <= flexBal.data;
+  const lockWithdrawAmountValid =
+    lockDepositAmountValid &&
+    typeof lockBal.data === "bigint" &&
+    lockDepositAmountValue <= lockBal.data;
+  const goalWithdrawAmountValid =
+    goalContributionAmountValid &&
+    typeof goalBal.data === "bigint" &&
+    goalContributionAmountValue <= goalBal.data;
 
   const onDeployed = (
     kind: VaultKind,
@@ -1383,20 +1496,21 @@ export function App() {
     <input id="flex-deposit-amount" inputMode="decimal" value={flexDepositAmount} onChange={(e) => setFlexDepositAmount(e.target.value)} aria-invalid={!flexDepositAmountValid} aria-describedby={!flexDepositAmountValid ? "flex-deposit-amount-error" : undefined} />
   </label>
   {!flexDepositAmountValid && <small id="flex-deposit-amount-error" className="status-error amount-error" role="status" aria-live="polite">Enter an amount greater than zero, with up to 18 decimal places.</small>}
+  {flexDepositAmountValid && canUseFlex && !flexWithdrawAmountValid && <small className="status-warning amount-error" role="status">Withdrawals are limited to the {formatQor(flexBal.data)} QOR currently in this vault.</small>}
   <div className="button-row">
     <button className="button button-primary" disabled={!canUseFlex || !flexAddress || !flexDepositAmountValid || flexWrite.isPending || flexPaused.data !== false} onClick={() => flexWrite.writeContract({ chainId: DIANA_CHAIN_ID, address: flexAddress!, abi: flexAbi.abi, functionName: "deposit", value: flexDepositAmountValue })}>{flexWrite.isPending ? "Confirm in wallet…" : "Deposit"}</button>
-    <button className="button button-secondary" disabled={!canUseFlex || !flexAddress || !flexDepositAmountValid || flexWrite.isPending} onClick={() => flexWrite.writeContract({ chainId: DIANA_CHAIN_ID, address: flexAddress!, abi: flexAbi.abi, functionName: "withdraw", args: [flexDepositAmountValue] })}>Withdraw</button>
+    <button className="button button-secondary" disabled={!canUseFlex || !flexAddress || !flexWithdrawAmountValid || flexWrite.isPending} onClick={() => flexWrite.writeContract({ chainId: DIANA_CHAIN_ID, address: flexAddress!, abi: flexAbi.abi, functionName: "withdraw", args: [flexDepositAmountValue] })}>Withdraw</button>
     <button className="button button-quiet" disabled={!canUseFlex || !flexAddress || flexWrite.isPending || typeof flexPaused.data !== "boolean"} onClick={() => flexWrite.writeContract({ chainId: DIANA_CHAIN_ID, address: flexAddress!, abi: flexAbi.abi, functionName: flexPaused.data ? "unpause" : "pause" })}>{flexPaused.data ? "Resume deposits" : "Pause deposits"}</button>
   </div>
                       </>
                     ) : (
                       <VaultSetupHint product="OwoFlex" address={flexAddr} verifying={flexOwner.isLoading || flexBal.isLoading || flexPaused.isLoading} />
                     )}
-                    <TxStatus hash={flexWrite.data} error={flexWrite.error} />
+                    <TxStatus hash={flexWrite.data} error={flexWrite.error} pending={flexWrite.isPending} />
                   </section>
 
                   <section className="panel vault-panel vault-panel-lock">
-                    <div className="vault-heading"><span className="product-icon icon-lock"><Icon name="lock" size={20} /></span><div><h2>OwoLock</h2></div><span className={canUseLock && lockPaused.data === true ? "pill pill-red" : canUseLock && lockPaused.data === false ? "pill pill-green" : "pill pill-soft"}>{lockPaused.isLoading ? "Checking…" : !canUseLock ? "Not verified" : lockPaused.data === true ? "Deposits paused" : lockPaused.data === false ? "Active" : "Status unavailable"}</span></div>
+                    <div className="vault-heading"><span className="product-icon icon-lock"><Icon name="lock" size={20} /></span><div><h2>OwoLock</h2></div><span className={canUseLock && lockPaused.data === true ? "pill pill-red" : canUseLock && lockPaused.data === false && lockMatured ? "pill pill-green" : "pill pill-soft"}>{lockPaused.isLoading ? "Checking…" : !canUseLock ? "Not verified" : lockPaused.data === true ? "Deposits paused" : lockPaused.data === false ? typeof chainTimestamp !== "bigint" ? "Checking unlock" : lockMatured ? "Matured" : "Locked" : "Status unavailable"}</span></div>
                     <div className="vault-balance"><span>Vault principal</span><strong>{canUseLock ? formatQor(lockBal.data) : "—"} <small>QOR</small></strong></div>
                     {canUseLock && (
                       <>
@@ -1418,21 +1532,22 @@ export function App() {
     <input id="lock-deposit-amount" inputMode="decimal" value={lockDepositAmount} onChange={(e) => setLockDepositAmount(e.target.value)} aria-invalid={!lockDepositAmountValid} aria-describedby={!lockDepositAmountValid ? "lock-deposit-amount-error" : undefined} />
   </label>
   {!lockDepositAmountValid && <small id="lock-deposit-amount-error" className="status-error amount-error" role="status" aria-live="polite">Enter an amount greater than zero, with up to 18 decimal places.</small>}
-  <p className="muted">Withdrawals unlock at maturity.</p>
+  <p className="muted">{lockMatured ? "This vault has matured. Withdrawals are available." : chainClock.isError ? "Could not verify Diana network time. Refresh to check the unlock status." : typeof chainTimestamp === "bigint" ? "Withdrawals unlock on " + formatDate(lockMaturity.data) + "." : "Checking Diana block time before enabling withdrawals."}</p>
+  {lockMatured && lockDepositAmountValid && !lockWithdrawAmountValid && <small className="status-warning amount-error" role="status">Withdrawals are limited to the {formatQor(lockBal.data)} QOR currently in this vault.</small>}
   <div className="button-row">
     <button className="button button-primary" disabled={!canUseLock || !lockAddress || !lockDepositAmountValid || lockWrite.isPending || lockPaused.data !== false} onClick={() => lockWrite.writeContract({ chainId: DIANA_CHAIN_ID, address: lockAddress!, abi: lockAbi.abi, functionName: "deposit", value: lockDepositAmountValue })}>Deposit</button>
-    <button className="button button-secondary" disabled={!canUseLock || !lockAddress || !lockDepositAmountValid || lockWrite.isPending} onClick={() => lockWrite.writeContract({ chainId: DIANA_CHAIN_ID, address: lockAddress!, abi: lockAbi.abi, functionName: "withdraw", args: [lockDepositAmountValue] })}>Withdraw</button>
+    <button className="button button-secondary" disabled={!canUseLock || !lockAddress || !lockWithdrawAmountValid || !lockMatured || lockWrite.isPending} onClick={() => lockWrite.writeContract({ chainId: DIANA_CHAIN_ID, address: lockAddress!, abi: lockAbi.abi, functionName: "withdraw", args: [lockDepositAmountValue] })}>Withdraw</button>
     <button className="button button-quiet" disabled={!canUseLock || !lockAddress || lockWrite.isPending || typeof lockPaused.data !== "boolean"} onClick={() => lockWrite.writeContract({ chainId: DIANA_CHAIN_ID, address: lockAddress!, abi: lockAbi.abi, functionName: lockPaused.data ? "unpause" : "pause" })}>{lockPaused.data ? "Resume deposits" : "Pause deposits"}</button>
   </div>
                       </>
                     ) : (
                       <VaultSetupHint product="OwoLock" address={lockAddr} verifying={lockOwner.isLoading || lockBal.isLoading || lockMaturity.isLoading || lockNameRead.isLoading || lockPaused.isLoading} />
                     )}
-                    <TxStatus hash={lockWrite.data} error={lockWrite.error} />
+                    <TxStatus hash={lockWrite.data} error={lockWrite.error} pending={lockWrite.isPending} />
                   </section>
 
                   <section className="panel vault-panel vault-panel-goal">
-                    <div className="vault-heading"><span className="product-icon icon-goal"><Icon name="target" size={20} /></span><div><h2>OwoGoals</h2></div><span className={goalPaused.data === true ? "pill pill-red" : canUseGoal && goalReached.data ? "pill pill-green" : "pill pill-soft"}>{goalPaused.isLoading ? "Checking…" : goalPaused.data === true ? "Deposits paused" : canUseGoal ? goalReached.data ? "Target reached" : "In progress" : "Not verified"}</span></div>
+                    <div className="vault-heading"><span className="product-icon icon-goal"><Icon name="target" size={20} /></span><div><h2>OwoGoals</h2></div><span className={goalPaused.data === true ? "pill pill-red" : canUseGoal && goalUnlocked ? "pill pill-green" : "pill pill-soft"}>{goalPaused.isLoading ? "Checking…" : !canUseGoal ? "Not verified" : goalPaused.data === true ? "Contributions paused" : goalReached.data ? "Target reached" : goalDeadlineReached ? "Deadline reached" : typeof chainTimestamp !== "bigint" ? "Checking unlock" : "In progress"}</span></div>
                     <div className="vault-balance"><span>{canUseGoal && typeof goalTitle.data === "string" ? goalTitle.data : "Goal principal"}</span><strong>{canUseGoal ? formatQor(goalBal.data) : "—"} <small>QOR</small></strong></div>
                     {canUseGoal && (
                       <>
@@ -1456,21 +1571,22 @@ export function App() {
     <input id="goal-contribution-amount" inputMode="decimal" value={goalContributionAmount} onChange={(e) => setGoalContributionAmount(e.target.value)} aria-invalid={!goalContributionAmountValid} aria-describedby={!goalContributionAmountValid ? "goal-contribution-amount-error" : undefined} />
   </label>
   {!goalContributionAmountValid && <small id="goal-contribution-amount-error" className="status-error amount-error" role="status" aria-live="polite">Enter an amount greater than zero, with up to 18 decimal places.</small>}
-  <p className="muted">Unlocks when the target is reached or the deadline arrives.</p>
+  <p className="muted">{goalReached.data === true ? "Target reached. Withdrawals are available." : goalDeadlineReached ? "Deadline reached. Withdrawals are available." : chainClock.isError ? "Could not verify Diana network time. Refresh to check the unlock status." : typeof chainTimestamp === "bigint" ? "Withdrawals unlock when you reach " + formatQor(goalTarget.data) + " QOR or on " + formatDate(goalDeadline.data) + "." : "Checking Diana block time before enabling withdrawals."}</p>
+  {goalUnlocked && goalContributionAmountValid && !goalWithdrawAmountValid && <small className="status-warning amount-error" role="status">Withdrawals are limited to the {formatQor(goalBal.data)} QOR currently in this vault.</small>}
   <div className="button-row">
     <button className="button button-primary" disabled={!canUseGoal || !goalAddress || !goalContributionAmountValid || goalWrite.isPending || goalPaused.data !== false} onClick={() => goalWrite.writeContract({ chainId: DIANA_CHAIN_ID, address: goalAddress!, abi: goalAbi.abi, functionName: "deposit", value: goalContributionAmountValue })}>Contribute</button>
-    <button className="button button-secondary" disabled={!canUseGoal || !goalAddress || !goalContributionAmountValid || goalWrite.isPending} onClick={() => goalWrite.writeContract({ chainId: DIANA_CHAIN_ID, address: goalAddress!, abi: goalAbi.abi, functionName: "withdraw", args: [goalContributionAmountValue] })}>Withdraw</button>
+    <button className="button button-secondary" disabled={!canUseGoal || !goalAddress || !goalWithdrawAmountValid || !goalUnlocked || goalWrite.isPending} onClick={() => goalWrite.writeContract({ chainId: DIANA_CHAIN_ID, address: goalAddress!, abi: goalAbi.abi, functionName: "withdraw", args: [goalContributionAmountValue] })}>Withdraw</button>
     <button className="button button-quiet" disabled={!canUseGoal || !goalAddress || goalWrite.isPending || typeof goalPaused.data !== "boolean"} onClick={() => goalWrite.writeContract({ chainId: DIANA_CHAIN_ID, address: goalAddress!, abi: goalAbi.abi, functionName: goalPaused.data ? "unpause" : "pause" })}>{goalPaused.data ? "Resume contributions" : "Pause contributions"}</button>
   </div>
                       </>
                     ) : (
                       <VaultSetupHint product="OwoGoals" address={goalAddr} verifying={goalOwner.isLoading || goalBal.isLoading || goalTarget.isLoading || goalDeadline.isLoading || goalTitle.isLoading || goalProg.isLoading || goalReached.isLoading || goalPaused.isLoading} />
                     )}
-                    <TxStatus hash={goalWrite.data} error={goalWrite.error} />
+                    <TxStatus hash={goalWrite.data} error={goalWrite.error} pending={goalWrite.isPending} />
                   </section>
 
                   <section className="panel vault-panel vault-panel-save">
-                    <div className="vault-heading"><span className="product-icon icon-save"><Icon name="repeat" size={20} /></span><div><h2>OwoSave</h2></div><span className={!canUseSave ? "pill pill-soft" : saveCancelled.data ? "pill pill-red" : savePaused.data ? "pill pill-soft" : "pill pill-green"}>{!canUseSave ? "Not verified" : saveCancelled.data ? "Cancelled" : savePaused.data ? "Paused" : "Active"}</span></div>
+                    <div className="vault-heading"><span className="product-icon icon-save"><Icon name="repeat" size={20} /></span><div><h2>OwoSave</h2></div><span className={!canUseSave ? "pill pill-soft" : saveCancelled.data ? "pill pill-red" : saveScheduleExpired ? "pill pill-soft" : savePaused.data ? "pill pill-soft" : "pill pill-green"}>{!canUseSave ? "Not verified" : saveCancelled.data ? "Cancelled" : saveScheduleExpired ? "Past end date" : savePaused.data ? "Paused" : "Active"}</span></div>
                     <div className="vault-balance"><span>Prefunded balance</span><strong>{canUseSave ? formatQor(saveBal.data) : "—"} <small>QOR</small></strong></div>
                     {canUseSave && (
                       <>
@@ -1481,6 +1597,7 @@ export function App() {
                         <div><span>Next scheduled cycle</span><strong>{canUseSave ? formatDate(saveNextRun.data) : "Not verified"}</strong></div>
                         <div><span>Cycles completed</span><strong>{canUseSave ? saveExecuted.data?.toString() ?? "—" : "—"}</strong></div>
                         <div><span>Missed cycles</span><strong>{canUseSave ? saveMissed.data?.toString() ?? "—" : "—"}</strong></div>
+                        {typeof saveEndTime.data === "bigint" && saveEndTime.data > 0n && <div><span>End date</span><strong>{formatDate(saveEndTime.data)}</strong></div>}
                       </div>
                       </>
                     )}
@@ -1499,9 +1616,15 @@ export function App() {
   </label>
   {!savePrefundAmountValid && <small id="save-prefund-amount-error" className="status-error amount-error" role="status" aria-live="polite">Enter an amount greater than zero, with up to 18 decimal places.</small>}
   <p className="muted">Fixed amount and destination. Underfunded cycles are skipped, not charged later.</p>
+  {saveScheduleExpired && <p className="status-warning" role="status">This schedule is past its end date. Cancel it to return any remaining prefunding.</p>}
+  {saveScheduleHasEnd && typeof chainTimestamp !== "bigint" && <p className="muted" role="status">Checking the schedule end date before allowing more prefunding.</p>}
+  {!saveScheduleExpired && savePaused.data === true && <p className="muted" role="status">Resume this schedule before a cycle can run.</p>}
+  {!saveScheduleExpired && savePaused.data === false && !saveCycleDue && typeof saveNextRun.data === "bigint" && <p className="muted" role="status">The next cycle is due on {formatDate(saveNextRun.data)}.</p>}
+  {saveCycleCanExecute && typeof saveBal.data === "bigint" && typeof saveAmountPerCycle.data === "bigint" && saveBal.data < saveAmountPerCycle.data && <p className="status-warning" role="status">This cycle is due but underfunded. Executing it will record a missed cycle; add prefunding first to complete it.</p>}
+  {chainClock.isError && <p className="status-warning" role="alert">Could not verify Diana network time. Refresh before executing a cycle.</p>}
   <div className="button-row button-row-wrap">
-    <button className="button button-primary" disabled={!canUseSave || !saveAddress || !savePrefundAmountValid || saveWrite.isPending || !!saveCancelled.data} onClick={() => saveWrite.writeContract({ chainId: DIANA_CHAIN_ID, address: saveAddress!, abi: saveAbi.abi, functionName: "prefund", value: savePrefundAmountValue })}>Add prefunding</button>
-    <button className="button button-secondary" disabled={!canUseSave || !saveAddress || saveWrite.isPending || !!saveCancelled.data || saveDestinationPaused.data !== false} onClick={() => saveWrite.writeContract({ chainId: DIANA_CHAIN_ID, address: saveAddress!, abi: saveAbi.abi, functionName: "executeCycle" })}>Execute due cycle</button>
+    <button className="button button-primary" disabled={!canUseSave || !saveAddress || !savePrefundAmountValid || saveWrite.isPending || !saveCanPrefund} onClick={() => saveWrite.writeContract({ chainId: DIANA_CHAIN_ID, address: saveAddress!, abi: saveAbi.abi, functionName: "prefund", value: savePrefundAmountValue })}>Add prefunding</button>
+    <button className="button button-secondary" disabled={!canUseSave || !saveAddress || saveWrite.isPending || !saveCycleCanExecute} onClick={() => saveWrite.writeContract({ chainId: DIANA_CHAIN_ID, address: saveAddress!, abi: saveAbi.abi, functionName: "executeCycle" })}>Execute due cycle</button>
     {savePaused.data === false && <button className="button button-quiet" disabled={!canUseSave || !saveAddress || saveWrite.isPending || !!saveCancelled.data} onClick={() => saveWrite.writeContract({ chainId: DIANA_CHAIN_ID, address: saveAddress!, abi: saveAbi.abi, functionName: "pause" })}>Pause</button>}
     {savePaused.data === true && <button className="button button-quiet" disabled={!canUseSave || !saveAddress || saveWrite.isPending || !!saveCancelled.data} onClick={() => saveWrite.writeContract({ chainId: DIANA_CHAIN_ID, address: saveAddress!, abi: saveAbi.abi, functionName: "resume" })}>Resume</button>}
     <button className="button button-danger" disabled={!canUseSave || !saveAddress || saveWrite.isPending || !!saveCancelled.data} onClick={() => { if (window.confirm("Cancel this savings schedule and refund all remaining prefunding to your wallet?")) saveWrite.writeContract({ chainId: DIANA_CHAIN_ID, address: saveAddress!, abi: saveAbi.abi, functionName: "cancelAndRefund" }); }}>Cancel & refund</button>
@@ -1510,7 +1633,7 @@ export function App() {
                     ) : (
                       <VaultSetupHint product="OwoSave schedule" address={saveAddr} verifying={saveOwner.isLoading || saveBal.isLoading || saveNextRun.isLoading || saveDestinationRead.isLoading || saveDestinationOwner.isLoading || saveDestinationPrincipal.isLoading || saveDestinationPaused.isLoading} />
                     )}
-                    <TxStatus hash={saveWrite.data} error={saveWrite.error} />
+                    <TxStatus hash={saveWrite.data} error={saveWrite.error} pending={saveWrite.isPending} />
                   </section>
                 </div>
                 <DeployPanel owner={address!} flexAddress={flexAddr} canTransact={canTransact} onDeployed={onDeployed} />

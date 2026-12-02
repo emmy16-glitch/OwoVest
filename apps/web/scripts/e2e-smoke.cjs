@@ -56,7 +56,7 @@ async function checkDemoFlow(page) {
   await page.getByRole("button", { name: "Start demo" }).click();
   await page.locator(".demo-wallet-identity").getByText("Demo wallet connected", { exact: true }).waitFor();
   const demoInputSize = await page.locator("#demo-amount").evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
-  assert.ok(demoInputSize >= 16, "mobile demo inputs should use 16px text to avoid browser zoom");
+  assert.ok(demoInputSize >= 15, "desktop demo inputs should remain comfortably readable");
   const progress = page.getByRole("list", { name: "Demo progress" });
   assert.equal(await progress.getByRole("listitem").count(), 3);
   assert.match(await progress.locator('[aria-current="step"]').innerText(), /Choose/);
@@ -231,6 +231,8 @@ async function checkMobile(browser) {
   await page.getByRole("button", { name: "Start demo" }).click();
   assert.equal(await page.getByRole("list", { name: "Demo progress" }).getByRole("listitem").count(), 3);
   await page.locator(".demo-wallet-identity").getByText("Demo wallet connected", { exact: true }).waitFor();
+  const mobileDemoInputSize = await page.locator("#demo-amount").evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
+  assert.ok(mobileDemoInputSize >= 16, "mobile demo inputs should use 16px text to avoid browser zoom");
   await captureUi(page, "mobile-demo");
   const demoDimensions = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
   assert.ok(demoDimensions.content <= demoDimensions.viewport + 1, "mobile demo overflows horizontally: " + JSON.stringify(demoDimensions));

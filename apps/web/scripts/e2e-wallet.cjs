@@ -172,6 +172,12 @@ async function checkConnectedWallet(browser, createQorexMock) {
   await page.getByText("Wrong network selected").waitFor({ timeout: 10_000 });
   await page.getByRole("button", { name: "Switch to Diana" }).waitFor();
 
+  await page.locator(".desktop-nav").getByRole("button", { name: "Home" }).click();
+  await page.getByRole("heading", { name: "Switch to Diana testnet." }).waitFor();
+  assert.equal(await page.locator(".network-alert").count(), 0, "Home should use its hero switch action without a duplicate banner");
+  await page.locator(".desktop-nav").getByRole("button", { name: "Security" }).click();
+  await page.getByText("Wrong network selected").waitFor({ timeout: 10_000 });
+
   await page.locator(".desktop-nav").getByRole("button", { name: "Savings" }).click();
   await page.getByRole("heading", { name: "Switch to Diana testnet to load your vaults." }).waitFor();
   assert.equal(await page.locator(".network-alert").count(), 0, "Savings should use its page-level wrong-network state without a duplicate banner");

@@ -1416,7 +1416,7 @@ export function App() {
       )}
 
       <main className="page-container">
-        {wrongChain && activeTab !== "demo" && activeTab !== "savings" && activeTab !== "activity" && (
+        {wrongChain && activeTab === "security" && (
           <div className="network-alert" role="alert">
             <div><strong>Wrong network selected</strong><span>OwoVest is currently restricted to QoreChain Diana testnet (chain ID 9800).</span></div>
             <button className="button button-primary" onClick={() => switchChain.switchChain({ chainId: DIANA_CHAIN_ID })} disabled={switchChain.isPending}>

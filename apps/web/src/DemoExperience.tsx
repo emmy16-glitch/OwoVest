@@ -366,23 +366,28 @@ export default function DemoExperience() {
                     {selectedProduct !== "save" ? (
                       <label className="field-label">
                         {selectedProduct === "goal" ? "Contribution amount (QOR)" : "Amount to save (QOR)"}
-                        <input aria-label={selectedProduct === "goal" ? "Contribution amount" : "Amount to save"} type="number" min="0.01" step="0.01" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} />
+                        <input id="demo-amount" aria-label={selectedProduct === "goal" ? "Contribution amount" : "Amount to save"} type="number" min="0.01" step="0.01" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} aria-invalid={!amountIsValid || selectedAmount > walletBalance} aria-describedby={!amountIsValid || selectedAmount > walletBalance ? "demo-amount-error" : undefined} />
                       </label>
                     ) : (
                       <label className="field-label">Amount to set aside (QOR)
-                        <input aria-label="Amount to set aside" type="number" min="0.01" step="0.01" inputMode="decimal" value={prefundAmount} onChange={(event) => setPrefundAmount(event.target.value)} />
+                        <input id="demo-amount" aria-label="Amount to set aside" type="number" min="0.01" step="0.01" inputMode="decimal" value={prefundAmount} onChange={(event) => setPrefundAmount(event.target.value)} aria-invalid={!amountIsValid || selectedAmount > walletBalance} aria-describedby={!amountIsValid || selectedAmount > walletBalance ? "demo-amount-error" : undefined} />
                       </label>
                     )}
-                    {selectedProduct === "lock" && <label className="field-label">Lock duration (days)<input aria-label="Lock duration" type="number" min="1" max="3650" step="1" value={lockDays} onChange={(event) => setLockDays(event.target.value)} disabled={lockMaturityAt !== null} /></label>}
+                    {selectedProduct === "lock" && <label className="field-label">Lock duration (days)<input aria-label="Lock duration" type="number" min="1" max="3650" step="1" value={lockDays} onChange={(event) => setLockDays(event.target.value)} disabled={lockMaturityAt !== null} aria-invalid={!lockValid} aria-describedby={!lockValid ? "demo-lock-error" : undefined} /></label>}
                     {selectedProduct === "goal" && <>
-                      <label className="field-label">Savings target (QOR)<input aria-label="Savings target" type="number" min="0.01" step="0.01" value={goalTargetInput} onChange={(event) => setGoalTargetInput(event.target.value)} disabled={goalCreated} /></label>
-                      <label className="field-label">Goal deadline (days)<input aria-label="Goal deadline" type="number" min="1" max="3650" step="1" value={goalDays} onChange={(event) => setGoalDays(event.target.value)} disabled={goalCreated} /></label>
+                      <label className="field-label">Savings target (QOR)<input aria-label="Savings target" type="number" min="0.01" step="0.01" value={goalTargetInput} onChange={(event) => setGoalTargetInput(event.target.value)} disabled={goalCreated} aria-invalid={!goalValid} aria-describedby={!goalValid ? "demo-goal-error" : undefined} /></label>
+                      <label className="field-label">Goal deadline (days)<input aria-label="Goal deadline" type="number" min="1" max="3650" step="1" value={goalDays} onChange={(event) => setGoalDays(event.target.value)} disabled={goalCreated} aria-invalid={!goalValid} aria-describedby={!goalValid ? "demo-goal-error" : undefined} /></label>
                     </>}
                     {selectedProduct === "save" && <>
-                      <label className="field-label">Amount per cycle (QOR)<input aria-label="Amount per cycle" type="number" min="0.01" step="0.01" value={cycleAmount} onChange={(event) => setCycleAmount(event.target.value)} disabled={scheduleCreated && !scheduleCancelled} /></label>
-                      <label className="field-label">Transfer frequency (days)<input aria-label="Transfer frequency" type="number" min="1" max="3650" step="1" value={cycleDays} onChange={(event) => setCycleDays(event.target.value)} disabled={scheduleCreated && !scheduleCancelled} /></label>
+                      <label className="field-label">Amount per cycle (QOR)<input aria-label="Amount per cycle" type="number" min="0.01" step="0.01" value={cycleAmount} onChange={(event) => setCycleAmount(event.target.value)} disabled={scheduleCreated && !scheduleCancelled} aria-invalid={!saveValid} aria-describedby={!saveValid ? "demo-save-error" : undefined} /></label>
+                      <label className="field-label">Transfer frequency (days)<input aria-label="Transfer frequency" type="number" min="1" max="3650" step="1" value={cycleDays} onChange={(event) => setCycleDays(event.target.value)} disabled={scheduleCreated && !scheduleCancelled} aria-invalid={!saveValid} aria-describedby={!saveValid ? "demo-save-error" : undefined} /></label>
                     </>}
                   </div>
+
+                  {(!amountIsValid || selectedAmount > walletBalance) && <p id="demo-amount-error" className="status-error demo-validation-message" role="alert">{!amountIsValid ? "Enter an amount greater than zero." : `Your sample wallet has ${formatQor(walletBalance)} QOR available.`}</p>}
+                  {selectedProduct === "lock" && !lockValid && <p id="demo-lock-error" className="status-error demo-validation-message" role="alert">Choose a lock period between 1 and 3,650 days.</p>}
+                  {selectedProduct === "goal" && !goalValid && <p id="demo-goal-error" className="status-error demo-validation-message" role="alert">Enter a goal target greater than zero and a deadline between 1 and 3,650 days.</p>}
+                  {selectedProduct === "save" && !saveValid && <p id="demo-save-error" className="status-error demo-validation-message" role="alert">Use a positive cycle amount and a frequency between 1 and 3,650 days. Prefunding must cover at least one cycle.</p>}
 
                   {selectedProduct === "lock" && lockMaturityAt !== null && <p className="demo-inline-note">This demo vault's maturity is fixed at creation. Additional deposits do not extend the lock.</p>}
                   {selectedProduct === "goal" && goalCreated && <p className="demo-inline-note">Your goal is already set to {formatQor(goalTarget)} QOR with a deadline of {formatDate(goalDeadlineAt)}. New saves will add to this goal.</p>}
@@ -393,7 +398,6 @@ export default function DemoExperience() {
                     <span>Wallet available after save <strong>{amountIsValid ? `${formatQor(walletBalance - selectedAmount)} QOR` : "—"}</strong></span>
                     <button className="button button-primary" type="button" disabled={!canReview} onClick={reviewSave}>Review demo save <Icon name="arrow-right" size={14} className="inline-icon" /></button>
                   </div>
-                  {amountIsValid && selectedAmount > walletBalance && <p className="status-error">Your sample wallet has {formatQor(walletBalance)} QOR available.</p>}
                 </>
               )}
 
@@ -433,7 +437,7 @@ export default function DemoExperience() {
 
             <aside className="demo-dashboard">
               <section className="panel demo-summary-card">
-                <div className="demo-summary-top"><span className="eyebrow">DEMO PORTFOLIO</span><span className="demo-live-dot">Live simulation</span></div>
+                <div className="demo-summary-top"><span className="eyebrow">DEMO PORTFOLIO</span><span className="demo-live-dot">Simulation active</span></div>
                 <strong>{formatQor(flexBalance + lockBalance + goalBalance + scheduleBalance)} <small>QOR</small></strong>
                 <div className="demo-summary-breakdown">
                   <div><span>Available in wallet</span><strong>{formatQor(walletBalance)} QOR</strong></div>

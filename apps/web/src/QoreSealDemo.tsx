@@ -56,12 +56,12 @@ export default function QoreSealDemo() {
       <div className="notice notice-warning">Experimental and unaudited. Keys are temporary. Do not use sensitive or permanent records.</div>
       <label className="field-label">Sample note<textarea rows={3} value={note} onChange={(event) => setNote(event.target.value)} /></label>
       <div className="button-row">
-        <button className="button button-primary" onClick={encrypt}>Encrypt</button>
-        <button className="button button-secondary" disabled={!envelope} onClick={decrypt}>Decrypt</button>
+        <button className="button button-primary" type="button" onClick={encrypt}>Encrypt</button>
+        <button className="button button-secondary" type="button" disabled={!envelope} onClick={decrypt}>Decrypt</button>
       </div>
-      {error && <p className="status-error">{error}</p>}
+      {error && <p className="status-error" role="alert">{error}</p>}
       {envelope && <div className="ciphertext-box"><strong>Encrypted envelope</strong><code>{envelope.slice(0, 150)}…</code><small>{envelope.length} characters · browser session only</small></div>}
-      {decrypted && <div className="success-note"><strong>Decrypted note</strong><span>{decrypted}</span></div>}
+      {decrypted && <div className="success-note" role="status" aria-live="polite"><strong>Decrypted note</strong><span>{decrypted}</span></div>}
     </section>
   );
 }

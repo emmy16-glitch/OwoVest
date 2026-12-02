@@ -11,6 +11,7 @@ const pageErrors = [];
 async function captureUi(page, name) {
   await page.screenshot({
     path: path.join(screenshotDir, `${name}.png`),
+    fullPage: true,
     animations: "disabled",
   });
 }

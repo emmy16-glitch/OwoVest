@@ -384,10 +384,10 @@ export default function DemoExperience() {
                     </>}
                   </div>
 
-                  {(!amountIsValid || selectedAmount > walletBalance) && <p id="demo-amount-error" className="status-error demo-validation-message" role="alert">{!amountIsValid ? "Enter an amount greater than zero." : `Your sample wallet has ${formatQor(walletBalance)} QOR available.`}</p>}
-                  {selectedProduct === "lock" && !lockValid && <p id="demo-lock-error" className="status-error demo-validation-message" role="alert">Choose a lock period between 1 and 3,650 days.</p>}
-                  {selectedProduct === "goal" && !goalValid && <p id="demo-goal-error" className="status-error demo-validation-message" role="alert">Enter a goal target greater than zero and a deadline between 1 and 3,650 days.</p>}
-                  {selectedProduct === "save" && !saveValid && <p id="demo-save-error" className="status-error demo-validation-message" role="alert">Use a positive cycle amount and a frequency between 1 and 3,650 days. Prefunding must cover at least one cycle.</p>}
+                  {(!amountIsValid || selectedAmount > walletBalance) && <p id="demo-amount-error" className="status-error demo-validation-message" role="status" aria-live="polite">{!amountIsValid ? "Enter an amount greater than zero." : `Your sample wallet has ${formatQor(walletBalance)} QOR available.`}</p>}
+                  {selectedProduct === "lock" && !lockValid && <p id="demo-lock-error" className="status-error demo-validation-message" role="status" aria-live="polite">Choose a lock period between 1 and 3,650 days.</p>}
+                  {selectedProduct === "goal" && !goalValid && <p id="demo-goal-error" className="status-error demo-validation-message" role="status" aria-live="polite">Enter a goal target greater than zero and a deadline between 1 and 3,650 days.</p>}
+                  {selectedProduct === "save" && !saveValid && <p id="demo-save-error" className="status-error demo-validation-message" role="status" aria-live="polite">Use a positive cycle amount and a frequency between 1 and 3,650 days. Prefunding must cover at least one cycle.</p>}
 
                   {selectedProduct === "lock" && lockMaturityAt !== null && <p className="demo-inline-note">This demo vault's maturity is fixed at creation. Additional deposits do not extend the lock.</p>}
                   {selectedProduct === "goal" && goalCreated && <p className="demo-inline-note">Your goal is already set to {formatQor(goalTarget)} QOR with a deadline of {formatDate(goalDeadlineAt)}. New saves will add to this goal.</p>}

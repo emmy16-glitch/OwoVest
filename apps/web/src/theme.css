@@ -256,3 +256,11 @@ button:disabled{cursor:not-allowed}
 .app-shell{display:flex;flex-direction:column;min-height:100vh}
 .page-container{flex:1 0 auto}
 .site-footer{margin-top:auto}
+
+/* Equal-height vault cards keep each row and its primary actions aligned. */
+.vault-list{align-items:stretch}
+.vault-panel{display:flex;flex-direction:column;height:100%}
+.vault-panel>.button-row{margin-top:auto}
+.workspace-empty-note{font-size:10px}
+.site-footer{font-size:10px}
+.product-tag{font-size:9px}

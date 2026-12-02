@@ -1343,7 +1343,7 @@ export function App() {
               <>
                 <div className="vault-list">
                   <section className="panel vault-panel vault-panel-flex">
-                    <div className="vault-heading"><span className="product-icon icon-flex"><Icon name="wallet" size={20} /></span><div><h3>OwoFlex</h3></div><span className={flexPaused.data === false ? "pill pill-green" : "pill pill-soft"}>{flexPaused.isLoading ? "Checking…" : flexPaused.data === true ? "Deposits paused" : flexPaused.data === false ? "Withdraw anytime" : "Status unavailable"}</span></div>
+                    <div className="vault-heading"><span className="product-icon icon-flex"><Icon name="wallet" size={20} /></span><div><h3>OwoFlex</h3></div><span className={canUseFlex && flexPaused.data === false ? "pill pill-green" : "pill pill-soft"}>{flexPaused.isLoading ? "Checking…" : !canUseFlex ? "Not verified" : flexPaused.data === true ? "Deposits paused" : flexPaused.data === false ? "Withdraw anytime" : "Status unavailable"}</span></div>
                     <div className="vault-balance"><span>Vault principal</span><strong>{canUseFlex ? formatQor(flexBal.data) : "—"} <small>QOR</small></strong></div>
                     <details className="vault-settings"><summary>Vault settings</summary>
                       {flexAddresses.length > 1 && <label className="field-label">Saved vaults<select value={flexAddr} onChange={(e) => setFlexAddr(e.target.value)}>{flexAddresses.map((saved) => <option key={saved} value={saved}>{saved.slice(0, 10)}…{saved.slice(-6)}</option>)}</select></label>}
@@ -1354,7 +1354,7 @@ export function App() {
                     <label className="field-label">Amount (QOR)
                       <input id="flex-deposit-amount" inputMode="decimal" value={flexDepositAmount} onChange={(e) => setFlexDepositAmount(e.target.value)} aria-invalid={!flexDepositAmountValid} aria-describedby={!flexDepositAmountValid ? "flex-deposit-amount-error" : undefined} />
                     </label>
-                    {!flexDepositAmountValid && <small id="flex-deposit-amount-error" className="status-error amount-error" role="alert">Enter an amount greater than zero, with up to 18 decimal places.</small>}
+                    {!flexDepositAmountValid && <small id="flex-deposit-amount-error" className="status-error amount-error" role="status" aria-live="polite">Enter an amount greater than zero, with up to 18 decimal places.</small>}
                     <div className="button-row">
                       <button className="button button-primary" disabled={!canUseFlex || !flexAddress || !flexDepositAmountValid || flexWrite.isPending || flexPaused.data !== false} onClick={() => flexWrite.writeContract({ chainId: DIANA_CHAIN_ID, address: flexAddress!, abi: flexAbi.abi, functionName: "deposit", value: flexDepositAmountValue })}>{flexWrite.isPending ? "Confirm in wallet…" : "Deposit"}</button>
                       <button className="button button-secondary" disabled={!canUseFlex || !flexAddress || !flexDepositAmountValid || flexWrite.isPending} onClick={() => flexWrite.writeContract({ chainId: DIANA_CHAIN_ID, address: flexAddress!, abi: flexAbi.abi, functionName: "withdraw", args: [flexDepositAmountValue] })}>Withdraw</button>
@@ -1364,7 +1364,7 @@ export function App() {
                   </section>
 
                   <section className="panel vault-panel vault-panel-lock">
-                    <div className="vault-heading"><span className="product-icon icon-lock"><Icon name="lock" size={20} /></span><div><h3>OwoLock</h3></div><span className={lockPaused.data === false ? "pill pill-soft" : "pill pill-red"}>{lockPaused.isLoading ? "Checking…" : lockPaused.data === true ? "Deposits paused" : lockPaused.data === false ? "Active" : "Status unavailable"}</span></div>
+                    <div className="vault-heading"><span className="product-icon icon-lock"><Icon name="lock" size={20} /></span><div><h3>OwoLock</h3></div><span className={canUseLock && lockPaused.data === true ? "pill pill-red" : canUseLock && lockPaused.data === false ? "pill pill-green" : "pill pill-soft"}>{lockPaused.isLoading ? "Checking…" : !canUseLock ? "Not verified" : lockPaused.data === true ? "Deposits paused" : lockPaused.data === false ? "Active" : "Status unavailable"}</span></div>
                     <div className="vault-balance"><span>Vault principal</span><strong>{canUseLock ? formatQor(lockBal.data) : "—"} <small>QOR</small></strong></div>
                     <div className="detail-row"><span>Vault name</span><strong>{canUseLock && typeof lockNameRead.data === "string" ? lockNameRead.data : "Not verified"}</strong></div>
                     <div className="detail-row"><span>Maturity date</span><strong>{canUseLock ? formatDate(lockMaturity.data) : "Not verified"}</strong></div>
@@ -1377,7 +1377,7 @@ export function App() {
                     <label className="field-label">Amount (QOR)
                       <input id="lock-deposit-amount" inputMode="decimal" value={lockDepositAmount} onChange={(e) => setLockDepositAmount(e.target.value)} aria-invalid={!lockDepositAmountValid} aria-describedby={!lockDepositAmountValid ? "lock-deposit-amount-error" : undefined} />
                     </label>
-                    {!lockDepositAmountValid && <small id="lock-deposit-amount-error" className="status-error amount-error" role="alert">Enter an amount greater than zero, with up to 18 decimal places.</small>}
+                    {!lockDepositAmountValid && <small id="lock-deposit-amount-error" className="status-error amount-error" role="status" aria-live="polite">Enter an amount greater than zero, with up to 18 decimal places.</small>}
                     <p className="muted">Withdrawals unlock at maturity.</p>
                     <div className="button-row">
                       <button className="button button-primary" disabled={!canUseLock || !lockAddress || !lockDepositAmountValid || lockWrite.isPending || lockPaused.data !== false} onClick={() => lockWrite.writeContract({ chainId: DIANA_CHAIN_ID, address: lockAddress!, abi: lockAbi.abi, functionName: "deposit", value: lockDepositAmountValue })}>Deposit</button>
@@ -1403,7 +1403,7 @@ export function App() {
                     <label className="field-label">Amount (QOR)
                       <input id="goal-contribution-amount" inputMode="decimal" value={goalContributionAmount} onChange={(e) => setGoalContributionAmount(e.target.value)} aria-invalid={!goalContributionAmountValid} aria-describedby={!goalContributionAmountValid ? "goal-contribution-amount-error" : undefined} />
                     </label>
-                    {!goalContributionAmountValid && <small id="goal-contribution-amount-error" className="status-error amount-error" role="alert">Enter an amount greater than zero, with up to 18 decimal places.</small>}
+                    {!goalContributionAmountValid && <small id="goal-contribution-amount-error" className="status-error amount-error" role="status" aria-live="polite">Enter an amount greater than zero, with up to 18 decimal places.</small>}
                     <p className="muted">Unlocks when the target is reached or the deadline arrives.</p>
                     <div className="button-row">
                       <button className="button button-primary" disabled={!canUseGoal || !goalAddress || !goalContributionAmountValid || goalWrite.isPending || goalPaused.data !== false} onClick={() => goalWrite.writeContract({ chainId: DIANA_CHAIN_ID, address: goalAddress!, abi: goalAbi.abi, functionName: "deposit", value: goalContributionAmountValue })}>Contribute</button>
@@ -1433,7 +1433,7 @@ export function App() {
                     <label className="field-label">Prefund amount (QOR)
                       <input id="save-prefund-amount" inputMode="decimal" value={savePrefundAmount} onChange={(e) => setSavePrefundAmount(e.target.value)} aria-invalid={!savePrefundAmountValid} aria-describedby={!savePrefundAmountValid ? "save-prefund-amount-error" : undefined} />
                     </label>
-                    {!savePrefundAmountValid && <small id="save-prefund-amount-error" className="status-error amount-error" role="alert">Enter an amount greater than zero, with up to 18 decimal places.</small>}
+                    {!savePrefundAmountValid && <small id="save-prefund-amount-error" className="status-error amount-error" role="status" aria-live="polite">Enter an amount greater than zero, with up to 18 decimal places.</small>}
                     <p className="muted">Fixed amount and destination. Underfunded cycles are skipped, not charged later.</p>
                     <div className="button-row button-row-wrap">
                       <button className="button button-primary" disabled={!canUseSave || !saveAddress || !savePrefundAmountValid || saveWrite.isPending || !!saveCancelled.data} onClick={() => saveWrite.writeContract({ chainId: DIANA_CHAIN_ID, address: saveAddress!, abi: saveAbi.abi, functionName: "prefund", value: savePrefundAmountValue })}>Add prefunding</button>

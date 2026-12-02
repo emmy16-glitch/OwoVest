@@ -190,7 +190,7 @@ async function checkDesktop(browser) {
   assert.equal(await page.locator(".workspace-empty-state").getByRole("button", { name: "Try the demo" }).count(), 1);
   await captureUi(page, "desktop-savings");
   await page.locator(".workspace-empty-state").getByRole("button", { name: "Try the demo" }).click();
-  await page.getByRole("heading", { name: "Try OwoVest" }).waitFor();
+  await page.getByRole("heading", { name: "Explore OwoVest" }).waitFor();
   await page.locator(".desktop-nav").getByRole("button", { name: "Savings" }).click();
 
   await page.locator(".desktop-nav").getByRole("button", { name: "Activity" }).click();

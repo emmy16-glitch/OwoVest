@@ -84,6 +84,7 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/owovest-playwright/node_modules
           OWOVEST_BASE_URL: http://127.0.0.1:4173
+          OWOVEST_SCREENSHOT_DIR: test-results/ui-review
         run: |
           pnpm exec vite preview --host 127.0.0.1 --port 4173 --strictPort > "$RUNNER_TEMP/owovest-preview.log" 2>&1 &
           preview_pid=$!
@@ -99,3 +100,12 @@ jobs:
           fi
           pnpm run e2e:smoke
           pnpm run e2e:wallet
+
+      - name: Upload desktop and mobile UI review screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: owovest-ui-review-${{ github.sha }}
+          path: apps/web/test-results/ui-review/*.png
+          if-no-files-found: warn
+          retention-days: 3

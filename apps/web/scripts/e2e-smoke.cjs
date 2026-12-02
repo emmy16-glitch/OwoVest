@@ -1,8 +1,19 @@
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 const { chromium } = require("playwright");
 
 const baseUrl = process.env.OWOVEST_BASE_URL || "http://127.0.0.1:4173";
 const pageErrors = [];
+const screenshotDir = process.env.OWOVEST_SCREENSHOT_DIR || path.join(process.cwd(), "test-results", "ui-review");
+fs.mkdirSync(screenshotDir, { recursive: true });
+
+async function captureUi(page, name) {
+  await page.screenshot({
+    path: path.join(screenshotDir, `${name}.png`),
+    animations: "disabled",
+  });
+}
 
 function rpcResult(method) {
   if (method === "eth_chainId") return "0x2648";
@@ -44,6 +55,7 @@ async function checkDemoFlow(page) {
   await page.getByRole("heading", { name: "Try OwoVest" }).waitFor();
   await page.getByRole("button", { name: "Start demo" }).click();
   await page.locator(".demo-wallet-identity").getByText("Demo wallet connected", { exact: true }).waitFor();
+  await captureUi(page, "desktop-demo");
   assert.equal(await page.locator(".demo-mode-pill").count(), 0, "demo status should not be repeated");
   assert.equal(await page.locator(".demo-progress-heading h2").count(), 0, "step title should appear once");
   await page.locator(".demo-section-heading").getByRole("heading", { name: "Choose a product" }).waitFor();
@@ -141,19 +153,23 @@ async function checkDesktop(browser) {
   assert.equal(await page.locator("input, textarea").count(), 0, "public overview should not ask for account details");
   assert.equal(await page.locator(".stats-grid").count(), 0, "product balances should not be repeated above the product tiles");
   assert.equal(await page.locator(".product-card").count(), 4, "all four savings products should remain visible");
+  await captureUi(page, "desktop-home");
 
   await page.locator(".desktop-nav").getByRole("button", { name: "Savings" }).click();
   await page.getByRole("heading", { name: "Your savings" }).waitFor();
   await page.locator(".connect-banner").getByText("Wallet not connected", { exact: true }).waitFor();
   assert.equal(await page.getByRole("button", { name: "Connect QoreX" }).count(), 2);
+  await captureUi(page, "desktop-savings");
 
   await page.locator(".desktop-nav").getByRole("button", { name: "Activity" }).click();
   await page.getByRole("heading", { name: "Activity", exact: true }).waitFor();
   assert.equal(await page.getByText("Connect QoreX to see activity for your vaults.").count(), 1);
+  await captureUi(page, "desktop-activity");
 
   await page.locator(".desktop-nav").getByRole("button", { name: "Security" }).click();
   await page.getByRole("heading", { name: "Security", exact: true }).waitFor();
   await page.getByRole("heading", { name: "Wallet connection" }).waitFor();
+  await captureUi(page, "desktop-security");
   await page.getByText("View signing details", { exact: true }).click();
   await page.getByRole("heading", { name: "Chain security" }).waitFor();
   await page.getByText("Private note encryption · Experimental", { exact: true }).click();
@@ -164,6 +180,7 @@ async function checkDesktop(browser) {
   await page.getByRole("heading", { name: "Your savings" }).waitFor();
   await page.locator(".topbar").getByRole("button", { name: "Connect QoreX" }).click();
   await page.getByRole("button", { name: "Connect Wallet" }).waitFor({ timeout: 10_000 });
+  await captureUi(page, "desktop-wallet-connect");
 
   await context.close();
 }
@@ -176,6 +193,7 @@ async function checkMobile(browser) {
 
   await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
   await page.getByRole("heading", { name: "A clearer way to save." }).waitFor();
+  await captureUi(page, "mobile-home");
 
   assert.equal(await page.locator(".mobile-nav").isVisible(), true, "mobile navigation should be visible");
   assert.equal(await page.locator(".network-indicator").isVisible(), true, "network status should remain visible on mobile");
@@ -183,10 +201,14 @@ async function checkMobile(browser) {
   assert.equal(await page.locator(".desktop-nav").isVisible(), false, "desktop navigation should be hidden");
   await page.locator(".mobile-nav").getByRole("button", { name: "Demo" }).click();
   await page.getByRole("heading", { name: "Try OwoVest" }).waitFor();
+  await page.getByRole("button", { name: "Start demo" }).click();
+  await page.locator(".demo-wallet-identity").getByText("Demo wallet connected", { exact: true }).waitFor();
+  await captureUi(page, "mobile-demo");
   const demoDimensions = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
   assert.ok(demoDimensions.content <= demoDimensions.viewport + 1, "mobile demo overflows horizontally: " + JSON.stringify(demoDimensions));
   await page.locator(".mobile-nav").getByRole("button", { name: "Savings" }).click();
   await page.getByRole("heading", { name: "Your savings" }).waitFor();
+  await captureUi(page, "mobile-savings");
 
   const dimensions = await page.evaluate(() => ({
     viewport: document.documentElement.clientWidth,
@@ -199,8 +221,10 @@ async function checkMobile(browser) {
 
   await page.locator(".mobile-nav").getByRole("button", { name: "Activity" }).click();
   await page.getByRole("heading", { name: "Activity", exact: true }).waitFor();
+  await captureUi(page, "mobile-activity");
   await page.locator(".mobile-nav").getByRole("button", { name: "Security" }).click();
   await page.getByRole("heading", { name: "Security", exact: true }).waitFor();
+  await captureUi(page, "mobile-security");
 
   await context.close();
 }

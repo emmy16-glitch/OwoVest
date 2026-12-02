@@ -156,7 +156,7 @@ async function checkDesktop(browser) {
   await captureUi(page, "desktop-home");
 
   await page.locator(".desktop-nav").getByRole("button", { name: "Savings" }).click();
-  await page.getByRole("heading", { name: "Your savings" }).waitFor();
+  await page.getByRole("heading", { name: "Your savings", exact: true }).waitFor();
   await page.locator(".workspace-empty-state").getByRole("heading", { name: "Your savings start here." }).waitFor();
   assert.equal(await page.locator(".workspace-empty-state").getByRole("button", { name: "Connect QoreX" }).count(), 1);
   assert.equal(await page.locator(".workspace-empty-state").getByRole("button", { name: "Try the demo" }).count(), 1);
@@ -182,7 +182,7 @@ async function checkDesktop(browser) {
 
   await checkDemoFlow(page);
   await page.locator(".desktop-nav").getByRole("button", { name: "Savings" }).click();
-  await page.getByRole("heading", { name: "Your savings" }).waitFor();
+  await page.getByRole("heading", { name: "Your savings", exact: true }).waitFor();
   await page.locator(".topbar").getByRole("button", { name: "Connect QoreX" }).click();
   await page.getByRole("button", { name: "Connect Wallet" }).waitFor({ timeout: 10_000 });
   await captureUi(page, "desktop-wallet-connect");
@@ -212,7 +212,7 @@ async function checkMobile(browser) {
   const demoDimensions = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
   assert.ok(demoDimensions.content <= demoDimensions.viewport + 1, "mobile demo overflows horizontally: " + JSON.stringify(demoDimensions));
   await page.locator(".mobile-nav").getByRole("button", { name: "Savings" }).click();
-  await page.getByRole("heading", { name: "Your savings" }).waitFor();
+  await page.getByRole("heading", { name: "Your savings", exact: true }).waitFor();
   await page.locator(".workspace-empty-state").getByRole("heading", { name: "Your savings start here." }).waitFor();
   await captureUi(page, "mobile-savings");
 

@@ -1247,6 +1247,8 @@ export function App() {
   const goalUnlocked = canUseGoal && (goalReached.data === true || goalDeadlineReached);
 
   const saveScheduleHasEnd = typeof saveEndTime.data === "bigint" && saveEndTime.data > 0n;
+  // A transaction submitted after this block must land in a later block.
+  // Stop offering schedule actions once the latest block reaches endTime.
   const saveScheduleExpired =
     canUseSave &&
     typeof saveEndTime.data === "bigint" &&
@@ -1345,7 +1347,7 @@ export function App() {
     flexVerifiedBalance + lockVerifiedBalance + goalVerifiedBalance + saveVerifiedBalance;
 
   return (
-    <div className={`${balanceVisible ? "app-shell" : "app-shell balance-hidden"} tab-${activeTab}${isConnected && isDiana ? " wallet-connected" : ""}`}>
+    <div className={`${balanceVisible ? "app-shell" : "app-shell balance-hidden"} tab-${activeTab}${isConnected ? " wallet-connected" : ""}`}>
       <header className="topbar">
         <a className="brand" href="#" onClick={(e) => { e.preventDefault(); setActiveTab("overview"); }}>
           <span className="brand-mark">O</span>

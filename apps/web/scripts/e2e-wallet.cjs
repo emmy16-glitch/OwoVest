@@ -195,11 +195,11 @@ async function checkConnectedWallet(browser, createQorexMock) {
   await context.close();
 }
 
-async function checkConnectedWalletMobile(browser, createQorexMock) {
-  for (const width of [320, 390]) {
+async function checkConnectedWalletResponsive(browser, createQorexMock) {
+  for (const width of [320, 390, 768]) {
     const context = await browser.newContext({
       viewport: { width, height: 844 },
-      isMobile: true,
+      isMobile: width <= 700,
     });
     const page = await context.newPage();
     page.on("pageerror", (error) => pageErrors.push("mobile-wallet: " + error.message));
@@ -210,8 +210,17 @@ async function checkConnectedWalletMobile(browser, createQorexMock) {
     await page.getByRole("heading", { name: "A clearer way to save." }).waitFor();
     await connectQorexWallet(page);
     await page.getByTestId("rk-account-button").waitFor({ timeout: 15_000 });
-    await page.locator(".network-indicator").getByText("Diana", { exact: true }).waitFor({ timeout: 15_000 });
-    assert.equal(await page.locator(".mobile-nav").isVisible(), true);
+    if (width <= 700) {
+      await page.locator(".network-indicator").getByText("Diana", { exact: true }).waitFor({ timeout: 15_000 });
+      assert.equal(await page.locator(".mobile-nav").isVisible(), true);
+      assert.equal(await page.locator(".desktop-nav").isVisible(), false);
+      assert.equal(await page.getByTestId("rk-chain-button").isVisible(), false);
+    } else {
+      await page.locator(".topbar-actions").getByText(/QoreChain Testnet/).waitFor({ timeout: 15_000 });
+      assert.equal(await page.locator(".network-indicator").isVisible(), false);
+      assert.equal(await page.locator(".desktop-nav").isVisible(), true);
+      assert.equal(await page.getByTestId("rk-chain-button").isVisible(), true);
+    }
 
     const dimensions = await page.evaluate(() => ({
       viewport: document.documentElement.clientWidth,
@@ -236,7 +245,7 @@ async function checkConnectedWalletMobile(browser, createQorexMock) {
         .sort((a, b) => b.right - a.right)
         .slice(0, 12);
     });
-    await captureUi(page, "mobile-connected-" + width + "-debug");
+    await captureUi(page, "connected-wallet-" + width);
     assert.ok(
       dimensions.content <= dimensions.viewport + 1,
       "connected mobile layout overflows at " + width + "px: " + JSON.stringify({ dimensions, overflowElements }),
@@ -246,6 +255,11 @@ async function checkConnectedWalletMobile(browser, createQorexMock) {
       await page.locator(".mobile-nav").getByRole("button", { name: "Savings" }).click();
       await page.locator(".vault-list").waitFor({ timeout: 15_000 });
       await captureUi(page, "mobile-connected-savings");
+    }
+    if (width === 768) {
+      await page.locator(".desktop-nav").getByRole("button", { name: "Savings" }).click();
+      await page.locator(".vault-list").waitFor({ timeout: 15_000 });
+      await captureUi(page, "tablet-connected-savings");
     }
 
     await context.close();
@@ -280,10 +294,10 @@ async function checkRejectedConnection(browser, createQorexMock) {
 
   try {
     await checkConnectedWallet(browser, createQorexMock);
-    await checkConnectedWalletMobile(browser, createQorexMock);
+    await checkConnectedWalletResponsive(browser, createQorexMock);
     await checkRejectedConnection(browser, createQorexMock);
     assert.deepEqual(pageErrors, [], "browser runtime errors were reported");
-    process.stdout.write("OwoVest QoreX wallet integration checks passed (desktop/mobile connect, network, account change, disconnect, rejection).\n");
+    process.stdout.write("OwoVest QoreX wallet integration checks passed (desktop/mobile/tablet connect, network, account change, disconnect, rejection).\n");
   } finally {
     await browser.close();
   }

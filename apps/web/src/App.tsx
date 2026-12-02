@@ -1241,7 +1241,8 @@ export function App() {
   const saveScheduleHasEnd = typeof saveEndTime.data === "bigint" && saveEndTime.data > 0n;
   const saveScheduleExpired =
     canUseSave &&
-    saveScheduleHasEnd &&
+    typeof saveEndTime.data === "bigint" &&
+    saveEndTime.data > 0n &&
     typeof chainTimestamp === "bigint" &&
     chainTimestamp > saveEndTime.data;
   const saveCycleDue =
@@ -1586,7 +1587,7 @@ export function App() {
                   </section>
 
                   <section className="panel vault-panel vault-panel-save">
-                    <div className="vault-heading"><span className="product-icon icon-save"><Icon name="repeat" size={20} /></span><div><h2>OwoSave</h2></div><span className={!canUseSave ? "pill pill-soft" : saveCancelled.data ? "pill pill-red" : saveScheduleExpired ? "pill pill-soft" : savePaused.data ? "pill pill-soft" : "pill pill-green"}>{!canUseSave ? "Not verified" : saveCancelled.data ? "Cancelled" : saveScheduleExpired ? "Past end date" : savePaused.data ? "Paused" : "Active"}</span></div>
+                    <div className="vault-heading"><span className="product-icon icon-save"><Icon name="repeat" size={20} /></span><div><h2>OwoSave</h2></div><span className={!canUseSave ? "pill pill-soft" : saveCancelled.data ? "pill pill-red" : saveScheduleExpired ? "pill pill-soft" : savePaused.data ? "pill pill-soft" : "pill pill-green"}>{!canUseSave ? "Not verified" : saveCancelled.data ? "Cancelled" : saveScheduleExpired ? "Past end date" : saveScheduleHasEnd && typeof chainTimestamp !== "bigint" ? "Checking status" : savePaused.data ? "Paused" : "Active"}</span></div>
                     <div className="vault-balance"><span>Prefunded balance</span><strong>{canUseSave ? formatQor(saveBal.data) : "—"} <small>QOR</small></strong></div>
                     {canUseSave && (
                       <>

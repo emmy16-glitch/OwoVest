@@ -211,9 +211,9 @@ async function checkDesktop(browser) {
   await page.locator(".desktop-nav").getByRole("button", { name: "Savings" }).click();
   await page.getByRole("heading", { name: "Your savings", exact: true }).waitFor();
   await page.locator(".topbar").getByRole("button", { name: "Connect QoreX" }).click();
-  await page.getByRole("button", { name: "Connect Wallet" }).waitFor({ timeout: 10_000 });
   const walletDialog = page.getByRole("dialog");
   await walletDialog.waitFor({ timeout: 10_000 });
+  await walletDialog.getByText(/QoreX/).waitFor({ timeout: 10_000 });
   const dialogColors = await walletDialog.evaluate((element) => ({
     background: getComputedStyle(element).backgroundColor,
     color: getComputedStyle(element).color,

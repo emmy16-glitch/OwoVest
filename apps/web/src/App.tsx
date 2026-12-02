@@ -1164,7 +1164,7 @@ export function App() {
     flexVerifiedBalance + lockVerifiedBalance + goalVerifiedBalance + saveVerifiedBalance;
 
   return (
-    <div className={balanceVisible ? "app-shell" : "app-shell balance-hidden"}>
+    <div className={`${balanceVisible ? "app-shell" : "app-shell balance-hidden"} tab-${activeTab}`}>
       <header className="topbar">
         <a className="brand" href="#" onClick={(e) => { e.preventDefault(); setActiveTab("overview"); }}>
           <span className="brand-mark">O</span>
@@ -1273,19 +1273,19 @@ export function App() {
 
             <SectionHeading eyebrow="SAVINGS PRODUCTS" title="Choose a savings product" description="Select a product to manage its vault." />
             <section className="product-grid">
-              <button className="product-card" onClick={() => setActiveTab("savings")}>
+              <button className="product-card product-card-flex" onClick={() => setActiveTab("savings")}>
                 <span className="product-icon icon-flex">↗</span><span className="product-tag">Flexible</span>
                 <h3>OwoFlex</h3><p>Deposit and withdraw whenever you need.</p><strong>{canUseFlex ? `${formatQor(flexBal.data)} QOR` : canTransact ? "Add verified vault" : "Explore product"}</strong><span className="card-arrow">→</span>
               </button>
-              <button className="product-card" onClick={() => setActiveTab("savings")}>
+              <button className="product-card product-card-lock" onClick={() => setActiveTab("savings")}>
                 <span className="product-icon icon-lock">⌑</span><span className="product-tag">Fixed term</span>
                 <h3>OwoLock</h3><p>Choose a term and withdraw at maturity.</p><strong>{canUseLock ? `${formatQor(lockBal.data)} QOR` : canTransact ? "Add verified vault" : "Explore product"}</strong><span className="card-arrow">→</span>
               </button>
-              <button className="product-card" onClick={() => setActiveTab("savings")}>
+              <button className="product-card product-card-goal" onClick={() => setActiveTab("savings")}>
                 <span className="product-icon icon-goal">◎</span><span className="product-tag">Target based</span>
                 <h3>OwoGoals</h3><p>Set a target and deadline, then track your progress.</p><strong>{canUseGoal && typeof goalProg.data === "bigint" ? `${(Number(goalProg.data) / 100).toFixed(1)}% complete` : "Explore product"}</strong><span className="card-arrow">→</span>
               </button>
-              <button className="product-card" onClick={() => setActiveTab("savings")}>
+              <button className="product-card product-card-save" onClick={() => setActiveTab("savings")}>
                 <span className="product-icon icon-save">↻</span><span className="product-tag">Recurring</span>
                 <h3>OwoSave</h3><p>Schedule fixed transfers into your own vault.</p><strong>{canUseSave ? `${formatQor(saveBal.data)} QOR prefunded` : "Explore product"}</strong><span className="card-arrow">→</span>
               </button>
@@ -1318,7 +1318,7 @@ export function App() {
               <>
                 <DeployPanel owner={address!} flexAddress={flexAddr} canTransact={canTransact} onDeployed={onDeployed} />
                 <div className="vault-list">
-                  <section className="panel vault-panel">
+                  <section className="panel vault-panel vault-panel-flex">
                     <div className="vault-heading"><span className="product-icon icon-flex">↗</span><div><span className="eyebrow">FLEXIBLE SAVINGS</span><h3>OwoFlex</h3></div><span className={flexPaused.data === false ? "pill pill-green" : "pill pill-soft"}>{flexPaused.isLoading ? "Checking…" : flexPaused.data === true ? "Deposits paused" : flexPaused.data === false ? "Withdraw anytime" : "Status unavailable"}</span></div>
                     <div className="vault-balance"><span>Vault principal</span><strong>{canUseFlex ? formatQor(flexBal.data) : "—"} <small>QOR</small></strong></div>
                     {flexAddresses.length > 1 && <label className="field-label">Saved OwoFlex vaults<select value={flexAddr} onChange={(e) => setFlexAddr(e.target.value)}>{flexAddresses.map((saved) => <option key={saved} value={saved}>{saved.slice(0, 10)}…{saved.slice(-6)}</option>)}</select></label>}
@@ -1335,7 +1335,7 @@ export function App() {
                     <TxStatus hash={flexWrite.data} error={flexWrite.error} />
                   </section>
 
-                  <section className="panel vault-panel">
+                  <section className="panel vault-panel vault-panel-lock">
                     <div className="vault-heading"><span className="product-icon icon-lock">⌑</span><div><span className="eyebrow">FIXED TERM</span><h3>OwoLock</h3></div><span className={lockPaused.data === false ? "pill pill-soft" : "pill pill-red"}>{lockPaused.isLoading ? "Checking…" : lockPaused.data === true ? "Deposits paused" : lockPaused.data === false ? "Maturity based" : "Status unavailable"}</span></div>
                     <div className="vault-balance"><span>Vault principal</span><strong>{canUseLock ? formatQor(lockBal.data) : "—"} <small>QOR</small></strong></div>
                     <div className="detail-row"><span>Vault name</span><strong>{canUseLock && typeof lockNameRead.data === "string" ? lockNameRead.data : "Not verified"}</strong></div>
@@ -1354,7 +1354,7 @@ export function App() {
                     <TxStatus hash={lockWrite.data} error={lockWrite.error} />
                   </section>
 
-                  <section className="panel vault-panel">
+                  <section className="panel vault-panel vault-panel-goal">
                     <div className="vault-heading"><span className="product-icon icon-goal">◎</span><div><span className="eyebrow">TARGET SAVINGS</span><h3>OwoGoals</h3></div><span className={goalPaused.data === true ? "pill pill-red" : canUseGoal && goalReached.data ? "pill pill-green" : "pill pill-soft"}>{goalPaused.isLoading ? "Checking…" : goalPaused.data === true ? "Deposits paused" : canUseGoal ? goalReached.data ? "Target reached" : "In progress" : "Not verified"}</span></div>
                     <div className="vault-balance"><span>{canUseGoal && typeof goalTitle.data === "string" ? goalTitle.data : "Goal principal"}</span><strong>{canUseGoal ? formatQor(goalBal.data) : "—"} <small>QOR</small></strong></div>
                     <div className="detail-row"><span>Target</span><strong>{canUseGoal ? formatQor(goalTarget.data) : "—"} QOR</strong></div>
@@ -1375,7 +1375,7 @@ export function App() {
                     <TxStatus hash={goalWrite.data} error={goalWrite.error} />
                   </section>
 
-                  <section className="panel vault-panel">
+                  <section className="panel vault-panel vault-panel-save">
                     <div className="vault-heading"><span className="product-icon icon-save">↻</span><div><span className="eyebrow">RECURRING SAVINGS</span><h3>OwoSave</h3></div><span className={!canUseSave ? "pill pill-soft" : saveCancelled.data ? "pill pill-red" : savePaused.data ? "pill pill-soft" : "pill pill-green"}>{!canUseSave ? "Not verified" : saveCancelled.data ? "Cancelled" : savePaused.data ? "Paused" : "Active"}</span></div>
                     <div className="vault-balance"><span>Prefunded balance</span><strong>{canUseSave ? formatQor(saveBal.data) : "—"} <small>QOR</small></strong></div>
                     <div className="detail-grid">

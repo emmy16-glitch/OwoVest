@@ -15,7 +15,7 @@ OwoVest is an unaudited Diana testnet prototype. Use test QOR only. Do not depos
 | Activity reader | Read selected verified vaults from the optional PostgreSQL indexer or directly from RPC. | Index every wallet transaction or guarantee the RPC provider retains all historical logs. |
 | Transaction indexer | Store public contract events for vaults registered by their on-chain owner. | Hold wallet keys, custody assets or authorize financial transactions. |
 | OwoSave keeper | Submit `executeCycle()` for operator-allowlisted schedules. | Change schedule terms, choose another destination or access user wallet keys. |
-| QoreSeal demo | Demonstrate a temporary seal/open operation. | Provide audited, persistent or production-grade private storage. |
+| QoreSeal demo | Demonstrate sealing and opening sample text with a temporary browser-session key. | Encrypt wallet, vault balances or transaction history; attach notes to goals; or provide persistent, audited private storage. |
 
 ## Current safeguards
 
@@ -52,7 +52,7 @@ OwoVest is an unaudited Diana testnet prototype. Use test QOR only. Do not depos
 - Browser local storage can be cleared, modified or unavailable. Keep your own records of deployed addresses.
 - A compromised keeper key can spend the keeper wallet's gas balance and trigger due cycles for allowlisted schedules. It cannot change the immutable schedule destination or amount. A misconfigured allowlist can cause unintended schedules to be monitored.
 - The optional OwoSave keeper is not hosted or configured by default. In live mode its operator key pays gas. If the schedule is underfunded at the due time, the worker intentionally calls `executeCycle()` so the contract records the cycle as missed. A funded cycle is held until its destination vault is unpaused.
-- QoreSeal 0.1.0 is an experimental draft. Temporary keys are lost when the page session ends; do not enter confidential information.
+- QoreSeal 0.1.0 is an experimental draft and is not used by any savings product. The playground seals sample text only; notes are not saved or attached to OwoGoals, and temporary keys are lost when the page session ends. Do not enter confidential information.
 - The app does not provide fiat rails, account recovery, persistent encrypted notes, notifications, yield or production monitoring.
 
 See [OwoSave keeper operations](KEEPER.md) for the worker's configuration and live-mode requirements.

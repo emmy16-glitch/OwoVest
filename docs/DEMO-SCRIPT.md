@@ -14,7 +14,7 @@
 8. **OwoSave:** Create a schedule to the owner's OwoFlex vault and prefund it. If a test keeper is configured, show its dry-run decision and execute a due cycle in live testnet mode. Show the destination balance change.
 9. **Activity:** Show recent events from the selected verified vaults and open a transaction in the explorer. State that the app queries the last 5,000 blocks; it is not a complete wallet history.
 10. **Security:** Show the EVM authorization-window status. Explain that native hybrid signing and EVM contract-call signing are different.
-11. **QoreSeal:** Seal and open non-sensitive sample text. State that the demo key is temporary and QoreSeal 0.1.0 is experimental.
+11. **QoreSeal playground:** Seal and open non-sensitive sample text. Explain that it is a standalone experiment, does not encrypt wallet or vault data, is not connected to OwoGoals, and uses a temporary key. QoreSeal 0.1.0 is experimental and unaudited.
 
 Close by stating the limits: testnet only, no real funds, no yield, no fiat rails, no independent contract audit and no hosted keeper by default.
 

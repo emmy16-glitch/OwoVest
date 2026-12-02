@@ -137,7 +137,7 @@ function WindowStatus({ address, chainId }: { address: `0x${string}`; chainId: n
   if (isLoading) return <p className="muted">Checking EVM authorization window…</p>;
   if (error) return <p className="status-error" role="alert">Could not read the authorization status. Refresh and try again.</p>;
   if (!data?.found) {
-    return <p className="status-warning" role="status">No EVM authorization window is currently open. QoreX may ask you to open one when you approve an EVM transaction.</p>;
+    return <p className="status-warning" role="status">No EVM authorization window is currently open. A live window is required before the chain can accept EVM contract calls.</p>;
   }
 
   return (
@@ -1756,7 +1756,7 @@ export function App() {
                 <details className="security-details">
                   <summary>View signing details</summary>
                   <p>QoreChain native transactions use classical secp256k1 and post-quantum ML-DSA-87 signatures, both checked by validators.</p>
-                  <p className="muted">EVM contract calls remain classically signed. The chain admits them only while a bounded EVM authorization window is open after a hybrid-signed native message.</p>
+                  <p className="muted">EVM contract calls remain classically signed. The chain accepts them only while a bounded EVM authorization window is open after a hybrid-signed native message. The connected wallet must also support the EVM signing method required by each action.</p>
                   <a className="text-link" href={EXPLORER} target="_blank" rel="noreferrer">Open QoreChain explorer <Icon name="external-link" size={13} className="inline-icon" /></a>
                 </details>
               </section>

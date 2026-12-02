@@ -163,6 +163,7 @@ export default function DemoExperience() {
   const [notice, setNotice] = useState("");
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const confirming = useRef(false);
+  const confirmedReview = useRef<DemoReview | null>(null);
 
   const lockDaysNumber = Number(lockDays);
   const goalDaysNumber = Number(goalDays);
@@ -343,6 +344,7 @@ export default function DemoExperience() {
         String(interval ?? 0) + " days.";
     }
 
+    confirmedReview.current = null;
     setReview({
       action: "deposit",
       product: selectedProduct,
@@ -386,6 +388,7 @@ export default function DemoExperience() {
     }
 
     const product = productDetails[selectedProduct];
+    confirmedReview.current = null;
     setReview({
       action: "withdraw",
       product: selectedProduct,
@@ -406,6 +409,7 @@ export default function DemoExperience() {
       setError("There is no active OwoSave schedule to cancel.");
       return;
     }
+    confirmedReview.current = null;
     setReview({
       action: "cancel",
       product: "save",
@@ -430,6 +434,7 @@ export default function DemoExperience() {
     }
     const missed = scheduleBalance < scheduleCycleAmount;
     const nextRun = scheduleNextRun + scheduleIntervalDays * DAY;
+    confirmedReview.current = null;
     setReview({
       action: "cycle",
       product: "save",
@@ -451,8 +456,9 @@ export default function DemoExperience() {
   };
 
   const confirmReview = () => {
-    if (!review || confirming.current) return;
+    if (!review || confirming.current || confirmedReview.current === review) return;
     confirming.current = true;
+    confirmedReview.current = review;
 
     const currentBalance = getProductBalance(review.product);
     const destinationChanged = review.action === "cycle" &&
@@ -463,6 +469,7 @@ export default function DemoExperience() {
       roundQor(currentBalance) !== roundQor(review.productBefore) ||
       destinationChanged) {
       setError("The demo balances changed before confirmation. Please review this action again.");
+      confirmedReview.current = null;
       setReview(null);
       setStage("product");
       confirming.current = false;
@@ -651,8 +658,6 @@ export default function DemoExperience() {
   const productInfo = productDetails[selectedProduct];
   const selectedStatus = getProductStatus(selectedProduct);
   const selectedBalance = currentProductBalance;
-  const amountValue = Number(selectedProduct === "save" ? prefundAmount : amount);
-  const amountInvalid = !Number.isFinite(amountValue) || amountValue <= 0;
   const withdrawAvailable = selectedProduct === "flex"
     ? flexBalance > 0
     : selectedProduct === "lock"

@@ -94,13 +94,13 @@ async function checkDemoFlow(page) {
   await page.getByRole("button", { name: "Confirm demo action" }).click();
   await page.getByRole("heading", { name: "OwoLock deposit complete" }).waitFor();
   await page.getByRole("button", { name: /Return to OwoLock/ }).click();
-  const maturityBeforeTopUp = await page.locator(".demo-product-facts").getByText(/\w+ \d{1,2},? \d{4}/).first().innerText();
+  const maturityBeforeTopUp = await page.locator(".demo-product-facts").first().locator("div").first().locator("strong").innerText();
   await page.getByLabel("Amount to add").fill("5");
   await page.getByRole("button", { name: /Review deposit/ }).click();
   await page.getByRole("button", { name: "Confirm demo action" }).click();
   await page.getByRole("heading", { name: "OwoLock deposit complete" }).waitFor();
   await page.getByRole("button", { name: /Return to OwoLock/ }).click();
-  assert.equal(await page.locator(".demo-product-facts").getByText(/\w+ \d{1,2},? \d{4}/).first().innerText(), maturityBeforeTopUp);
+  assert.equal(await page.locator(".demo-product-facts").first().locator("div").first().locator("strong").innerText(), maturityBeforeTopUp);
   await page.getByRole("button", { name: "Simulate maturity" }).click();
   await page.getByRole("button", { name: "Withdraw", exact: true }).click();
   await page.getByLabel("Amount to withdraw").fill("25");
@@ -209,7 +209,7 @@ async function checkDesktop(browser) {
   await captureUi(page, "desktop-security");
   await page.getByText("View signing details", { exact: true }).click();
   await page.getByRole("heading", { name: "Chain security" }).waitFor();
-  await page.getByText("Private note encryption · Experimental", { exact: true }).click();
+  await page.getByText("QoreSeal encryption playground · Experimental", { exact: true }).click();
   await page.getByRole("heading", { name: "QoreSeal encryption playground" }).waitFor();
   await page.getByText(/does not encrypt your QoreX wallet, vault balances or transaction history/).waitFor();
 

@@ -1,8 +1,19 @@
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 const { chromium } = require("playwright");
 
 const baseUrl = process.env.OWOVEST_BASE_URL || "http://127.0.0.1:4173";
+const screenshotDir = process.env.OWOVEST_SCREENSHOT_DIR || path.join(process.cwd(), "test-results", "ui-review");
+fs.mkdirSync(screenshotDir, { recursive: true });
 const pageErrors = [];
+
+async function captureUi(page, name) {
+  await page.screenshot({
+    path: path.join(screenshotDir, `${name}.png`),
+    animations: "disabled",
+  });
+}
 const QOREX_ICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a8278'/%3E%3Ctext x='16' y='22' font-size='18' text-anchor='middle' fill='white'%3EQ%3C/text%3E%3C/svg%3E";
 
 function rpcResult(method, params = []) {
@@ -131,7 +142,9 @@ async function checkConnectedWallet(browser, createQorexMock) {
   assert.match(await page.locator(".network-indicator").innerText(), /Diana testnet/);
 
   await page.locator(".desktop-nav").getByRole("button", { name: "Savings" }).click();
+  await page.getByRole("heading", { name: "Your savings", exact: true }).waitFor();
   await page.locator(".vault-list").waitFor({ timeout: 15_000 });
+  await captureUi(page, "desktop-connected-savings");
   const flexAmount = page.locator(".vault-panel-flex input[inputmode='decimal']");
   const lockAmount = page.locator(".vault-panel-lock input[inputmode='decimal']");
   const goalAmount = page.locator(".vault-panel-goal input[inputmode='decimal']");
@@ -152,6 +165,10 @@ async function checkConnectedWallet(browser, createQorexMock) {
   assert.equal(await flexAmount.inputValue(), "10");
   assert.equal(await lockAmount.inputValue(), "20");
   assert.equal(await goalAmount.inputValue(), "30");
+  await flexAmount.fill("0");
+  await page.locator("#flex-deposit-amount-error").waitFor();
+  assert.equal(await flexAmount.getAttribute("aria-invalid"), "true");
+  await flexAmount.fill("10");
 
   await page.evaluate(() => window.__qorexMock.switchNetwork("qorechain-vladi"));
   await page.getByText("Wrong network selected").waitFor({ timeout: 10_000 });

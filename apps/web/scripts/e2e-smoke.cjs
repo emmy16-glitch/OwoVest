@@ -56,6 +56,11 @@ async function checkDemoFlow(page) {
   await page.getByRole("button", { name: "Start demo" }).click();
   await page.locator(".demo-wallet-identity").getByText("Demo wallet connected", { exact: true }).waitFor();
   await captureUi(page, "desktop-demo");
+  await page.getByLabel("Amount to save").fill("0");
+  await page.locator("#demo-amount-error").getByText("Enter an amount greater than zero.").waitFor();
+  assert.equal(await page.getByLabel("Amount to save").getAttribute("aria-invalid"), "true");
+  assert.equal(await page.getByRole("button", { name: /Review demo save/ }).isDisabled(), true);
+  await page.getByLabel("Amount to save").fill("30");
   assert.equal(await page.locator(".demo-mode-pill").count(), 0, "demo status should not be repeated");
   assert.equal(await page.locator(".demo-progress-heading h2").count(), 0, "step title should appear once");
   await page.locator(".demo-section-heading").getByRole("heading", { name: "Choose a product" }).waitFor();
@@ -277,6 +282,7 @@ async function checkResponsiveViewports(browser) {
       assert.equal(await page.locator(".mobile-nav").isVisible(), true);
       assert.equal(await page.locator(".network-indicator").isVisible(), true, `network status should remain visible at ${width}px`);
     }
+    if (width === 320) await captureUi(page, "mobile-320-home");
     if (width <= 430) {
       assert.equal(
         await page.locator(".network-indicator-compact").isVisible(),

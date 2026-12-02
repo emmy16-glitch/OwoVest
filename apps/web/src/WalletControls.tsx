@@ -29,7 +29,7 @@ export default function WalletControls({ autoOpen }: { autoOpen: boolean }) {
   return (
     <RainbowKitProvider
       theme={owovestWalletTheme}
-      appInfo={{ appName: "OwoVest", getWalletUrl: "https://link.qore.network/browse" }}
+      appInfo={{ appName: "OwoVest", learnMoreUrl: "https://link.qore.network/browse" }}
     >
       <OpenConnectModal autoOpen={autoOpen} />
       <ConnectButton />

@@ -1,23 +1,4 @@
 {
-  "installCommand": "pnpm install --frozen-lockfile",
-  "buildCommand": "pnpm run build",
-  "outputDirectory": "dist",
-  "rewrites": [
-    {
-      "source": "/lcd-testnet",
-      "destination": "https://api-testnet.qore.host"
-    },
-    {
-      "source": "/lcd-testnet/:path*",
-      "destination": "https://api-testnet.qore.host/:path*"
-    },
-    {
-      "source": "/lcd-mainnet",
-      "destination": "https://api.qore.host"
-    },
-    {
-      "source": "/lcd-mainnet/:path*",
-      "destination": "https://api.qore.host/:path*"
-    }
-  ]
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": { "deploymentEnabled": { "feat/owovest-ui-refresh": false } }
 }

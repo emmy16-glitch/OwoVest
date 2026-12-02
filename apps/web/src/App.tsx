@@ -12,7 +12,6 @@ import {
   useWaitForTransactionReceipt,
   useDeployContract,
   useWriteContract,
-  useSwitchChain,
   usePublicClient,
   useSignMessage,
   useConnect,
@@ -749,9 +748,11 @@ function DeployPanel({
   const [deploymentOwner, setDeploymentOwner] = useState<`0x${string}` | undefined>();
   const [preparing, setPreparing] = useState(false);
   const [preparationError, setPreparationError] = useState("");
+  const [deployPanelOpen, setDeployPanelOpen] = useState(false);
   const publicClient = usePublicClient({ chainId: DIANA_CHAIN_ID });
   const deploy = useDeployContract();
   const receipt = useWaitForTransactionReceipt({ hash: deploy.data, chainId: DIANA_CHAIN_ID });
+  const deployPanelForcedOpen = preparing || deploy.isPending || !!preparationError || !!deploy.error;
 
   useEffect(() => {
     if (
@@ -827,7 +828,13 @@ function DeployPanel({
   };
 
   return (
-    <details className="panel deploy-panel" open={preparing || deploy.isPending || !!preparationError || !!deploy.error || !!receipt.data?.contractAddress}>
+    <details
+      className="panel deploy-panel"
+      open={deployPanelForcedOpen || deployPanelOpen}
+      onToggle={(event) => {
+        if (!deployPanelForcedOpen) setDeployPanelOpen(event.currentTarget.open);
+      }}
+    >
       <summary className="deploy-panel-summary">
         <h2 className="deploy-panel-title">Create a new vault</h2>
         <span className="deploy-panel-description">Add another savings product.</span>
@@ -922,7 +929,6 @@ export function App() {
   const { address, chainId, isConnected } = useAccount();
   const { connectAsync, connectors } = useConnect();
   const [hydratedAddress, setHydratedAddress] = useState(address?.toLowerCase() ?? "");
-  const switchChain = useSwitchChain();
   const isDiana = chainId === DIANA_CHAIN_ID;
   // Never expose transaction controls for the previous wallet while the new
   // wallet's locally stored vault addresses are being loaded.
@@ -1014,6 +1020,11 @@ export function App() {
 
     // Desktop fallback: RainbowKit can still show the extension connection UI.
     setWalletControlsOpen(true);
+  };
+
+  const refreshQoreXConnection = () => {
+    window.dispatchEvent(new Event("focus"));
+    document.dispatchEvent(new Event("visibilitychange"));
   };
 
   const [flexAddr, setFlexAddr] = useState(() => readSavedAddress(address ? `owovest.${address.toLowerCase()}.flex` : "owovest.flex", DEPLOYED.OwoFlex));
@@ -1442,10 +1453,8 @@ export function App() {
       <main className="page-container">
         {wrongChain && activeTab === "security" && (
           <div className="network-alert" role="alert">
-            <div><strong>Wrong network selected</strong><span>OwoVest is currently restricted to QoreChain Diana testnet (chain ID 9800).</span></div>
-            <button className="button button-primary" onClick={() => switchChain.switchChain({ chainId: DIANA_CHAIN_ID })} disabled={switchChain.isPending}>
-              {switchChain.isPending ? "Switching…" : "Switch to Diana"}
-            </button>
+            <div><strong>Wrong network selected</strong><span>Open QoreX and select QoreChain Diana testnet (chain ID 9800), then return here. OwoVest rechecks your wallet when this page regains focus.</span></div>
+            <button className="button button-primary" onClick={refreshQoreXConnection}>Recheck connection</button>
           </div>
         )}
 
@@ -1475,10 +1484,10 @@ export function App() {
                 ) : (
                   <div className="public-balance-content">
                     <h1>{wrongChain ? "Switch to Diana testnet." : isConnected ? "Preparing your workspace." : "A clearer way to save."}</h1>
-                    <p>{wrongChain ? "Switch to Diana testnet to manage your savings." : isConnected ? "Loading your saved vaults." : "Choose a savings product. Connect QoreX when you're ready to manage it."}</p>
+                    <p>{wrongChain ? "Open QoreX and select Diana testnet, then return here to recheck your connection." : isConnected ? "Loading your saved vaults." : "Choose a savings product. Connect QoreX when you're ready to manage it."}</p>
                     <div className="public-balance-actions">
                       <button className="button button-primary" onClick={() => setActiveTab("savings")}>Explore savings</button>
-                      {!isConnected ? <button className="button button-primary wallet-connect-button" onClick={connectWallet}>Connect QoreX</button> : wrongChain ? <button className="button button-primary" onClick={() => switchChain.switchChain({ chainId: DIANA_CHAIN_ID })} disabled={switchChain.isPending}>{switchChain.isPending ? "Switching…" : "Switch to Diana"}</button> : <span className="loading-pulse">Loading your workspace…</span>}
+                      {!isConnected ? <button className="button button-primary wallet-connect-button" onClick={connectWallet}>Connect QoreX</button> : wrongChain ? <button className="button button-primary" onClick={refreshQoreXConnection}>Recheck connection</button> : <span className="loading-pulse">Loading your workspace…</span>}
                     </div>
                   </div>
                 )}
@@ -1545,14 +1554,13 @@ export function App() {
             />}
             {wrongChain && <WorkspaceEmptyState
               icon="layers"
-              title="Switch to Diana testnet to load your vaults."
-              description="Your wallet is connected to a different network. Switch to QoreChain Diana testnet to view and manage your verified savings vaults."
+              title="Switch to Diana testnet in QoreX to load your vaults."
+              description="Open QoreX, select QoreChain Diana testnet, then return to OwoVest. Your connection is rechecked automatically."
               supporting="Your keys stay in QoreX. OwoVest never asks for your recovery phrase."
               note="Diana testnet only · Test QOR has no monetary value."
-              onConnect={() => switchChain.switchChain({ chainId: DIANA_CHAIN_ID })}
+              onConnect={refreshQoreXConnection}
               onDemo={() => setActiveTab("demo")}
-              primaryActionLabel={switchChain.isPending ? "Switching…" : "Switch to Diana"}
-              primaryActionDisabled={switchChain.isPending}
+              primaryActionLabel="Recheck connection"
             />}
             {isConnected && isDiana && !walletStorageReady && <div className="connect-banner"><div><strong>Loading your savings</strong><span>Fetching your saved vaults.</span></div><span className="loading-pulse">Please wait…</span></div>}
             {canTransact && (
@@ -1767,7 +1775,7 @@ export function App() {
               onConnect={connectWallet}
               onDemo={() => setActiveTab("demo")}
             />}
-            {wrongChain && <div className="network-alert" role="alert"><div><strong>Switch to Diana testnet</strong><span>Activity is available on the OwoVest test network.</span></div><button className="button button-primary" onClick={() => switchChain.switchChain({ chainId: DIANA_CHAIN_ID })} disabled={switchChain.isPending}>{switchChain.isPending ? "Switching…" : "Switch to Diana"}</button></div>}
+            {wrongChain && <div className="network-alert" role="alert"><div><strong>Switch to Diana testnet</strong><span>Open QoreX and select Diana testnet, then return to OwoVest to view your activity.</span></div><button className="button button-primary" onClick={refreshQoreXConnection}>Recheck connection</button></div>}
             {isConnected && isDiana && !walletStorageReady && <section className="panel"><p className="muted">Loading your wallet workspace…</p></section>}
             {canTransact && <ActivityFeed vaults={[
               ...(canUseFlex && flexAddress ? [{ product: "OwoFlex", address: flexAddress, abi: flexAbi.abi as Abi, startBlock: readSavedStartBlock(address, "OwoFlex", flexAddress) }] : []),

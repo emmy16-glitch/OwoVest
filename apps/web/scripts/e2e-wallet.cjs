@@ -86,7 +86,7 @@ async function stubDianaRpc(page) {
 
 async function installQorexMock(page, createQorexMock, options = {}) {
   const mock = createQorexMock({
-    profile: "planned",
+    profile: options.profile ?? "planned",
     autoApprove: options.autoApprove ?? true,
     // This suite switches to mainnet only to test wrong-network handling.
     // It never signs or broadcasts a mainnet transaction.
@@ -164,29 +164,35 @@ async function checkConnectedWallet(browser, createQorexMock) {
     assert.equal(await panel.locator(".button-row").count(), 0, `${selector} should not show unusable transaction controls`);
   }
   assert.equal(await page.locator(".vault-panel-flex input[inputmode='decimal']").count(), 0, "unverified vaults should not show a deposit amount field");
-  assert.equal(await page.locator(".deploy-panel").evaluate((element) => element.open), false, "new vault options should remain progressively disclosed");
+  const deployPanel = page.locator(".deploy-panel");
+  assert.equal(await deployPanel.evaluate((element) => element.open), false, "new vault options should remain progressively disclosed");
+  await deployPanel.locator("summary").click();
+  await page.waitForFunction(() => document.querySelector(".deploy-panel")?.open === true);
+  await deployPanel.locator("summary").click();
+  await page.waitForFunction(() => document.querySelector(".deploy-panel")?.open === false);
 
   await page.locator(".desktop-nav").getByRole("button", { name: "Security" }).click();
   await page.getByRole("heading", { name: "Security", exact: true }).waitFor();
   await page.evaluate(() => window.__qorexMock.switchNetwork("qorechain-vladi"));
   await page.getByText("Wrong network selected").waitFor({ timeout: 10_000 });
-  await page.getByRole("button", { name: "Switch to Diana" }).waitFor();
+  await page.getByRole("button", { name: "Recheck connection" }).waitFor();
 
   await page.locator(".desktop-nav").getByRole("button", { name: "Home" }).click();
   await page.getByRole("heading", { name: "Switch to Diana testnet." }).waitFor();
-  assert.equal(await page.locator(".network-alert").count(), 0, "Home should use its hero switch action without a duplicate banner");
+  assert.equal(await page.locator(".network-alert").count(), 0, "Home should use its hero network guidance without a duplicate banner");
+  await page.getByRole("button", { name: "Recheck connection" }).waitFor();
   await page.locator(".desktop-nav").getByRole("button", { name: "Security" }).click();
   await page.getByText("Wrong network selected").waitFor({ timeout: 10_000 });
 
   await page.locator(".desktop-nav").getByRole("button", { name: "Savings" }).click();
-  await page.getByRole("heading", { name: "Switch to Diana testnet to load your vaults." }).waitFor();
+  await page.getByRole("heading", { name: "Switch to Diana testnet in QoreX to load your vaults." }).waitFor();
   assert.equal(await page.locator(".network-alert").count(), 0, "Savings should use its page-level wrong-network state without a duplicate banner");
-  await page.locator(".workspace-empty-state").getByRole("button", { name: "Switch to Diana" }).waitFor();
+  await page.locator(".workspace-empty-state").getByRole("button", { name: "Recheck connection" }).waitFor();
 
   await page.locator(".desktop-nav").getByRole("button", { name: "Activity" }).click();
   await page.getByRole("heading", { name: "Activity", exact: true }).waitFor();
   assert.equal(await page.locator(".network-alert").count(), 1, "Activity should show one network-switch alert");
-  await page.locator(".network-alert").getByRole("button", { name: "Switch to Diana" }).waitFor();
+  await page.locator(".network-alert").getByRole("button", { name: "Recheck connection" }).waitFor();
 
   await page.locator(".desktop-nav").getByRole("button", { name: "Security" }).click();
   await page.getByText("Wrong network selected").waitFor({ timeout: 10_000 });
@@ -285,6 +291,41 @@ async function checkConnectedWalletResponsive(browser, createQorexMock) {
   }
 }
 
+async function checkCurrentQorexPolling(browser, createQorexMock) {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  page.on("pageerror", (error) => pageErrors.push("current-qorex: " + error.message));
+  await stubDianaRpc(page);
+  const mock = await installQorexMock(page, createQorexMock, { profile: "current" });
+  const firstAddress = mock.addresses().evm;
+
+  await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
+  await page.getByRole("heading", { name: "A clearer way to save." }).waitFor();
+  await connectQorexWallet(page);
+  await page.getByTestId("rk-account-button").waitFor({ timeout: 15_000 });
+  await page.locator(".desktop-nav").getByRole("button", { name: "Security" }).click();
+
+  await page.evaluate(() => window.__qorexMock.switchNetwork("qorechain-vladi"));
+  assert.equal(await page.locator(".network-alert").count(), 0, "current QoreX profile should not emit a chainChanged event");
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await page.getByText("Wrong network selected").waitFor({ timeout: 10_000 });
+
+  await page.evaluate(() => window.__qorexMock.switchNetwork("qorechain-diana"));
+  await page.locator(".network-alert").getByRole("button", { name: "Recheck connection" }).click();
+  await page.getByText("Wrong network selected").waitFor({ state: "hidden", timeout: 10_000 });
+
+  await page.evaluate(() => window.__qorexMock.switchAccount(1));
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  const changedAccounts = await page.evaluate(async () =>
+    await window.qorex.evm.request({ method: "eth_accounts" })
+  );
+  const secondAddress = changedAccounts[0];
+  assert.ok(secondAddress && secondAddress.toLowerCase() !== firstAddress.toLowerCase());
+  await page.getByText(secondAddress, { exact: true }).waitFor({ timeout: 10_000 });
+
+  await context.close();
+}
+
 async function checkRejectedConnection(browser, createQorexMock) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const page = await context.newPage();
@@ -313,6 +354,7 @@ async function checkRejectedConnection(browser, createQorexMock) {
 
   try {
     await checkConnectedWallet(browser, createQorexMock);
+    await checkCurrentQorexPolling(browser, createQorexMock);
     await checkConnectedWalletResponsive(browser, createQorexMock);
     await checkRejectedConnection(browser, createQorexMock);
     assert.deepEqual(pageErrors, [], "browser runtime errors were reported");

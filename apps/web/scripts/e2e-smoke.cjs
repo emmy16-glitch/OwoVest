@@ -157,13 +157,18 @@ async function checkDesktop(browser) {
 
   await page.locator(".desktop-nav").getByRole("button", { name: "Savings" }).click();
   await page.getByRole("heading", { name: "Your savings" }).waitFor();
-  await page.locator(".connect-banner").getByText("Wallet not connected", { exact: true }).waitFor();
-  assert.equal(await page.getByRole("button", { name: "Connect QoreX" }).count(), 2);
+  await page.locator(".workspace-empty-state").getByRole("heading", { name: "Your savings start here." }).waitFor();
+  assert.equal(await page.locator(".workspace-empty-state").getByRole("button", { name: "Connect QoreX" }).count(), 1);
+  assert.equal(await page.locator(".workspace-empty-state").getByRole("button", { name: "Try the demo" }).count(), 1);
   await captureUi(page, "desktop-savings");
+  await page.locator(".workspace-empty-state").getByRole("button", { name: "Try the demo" }).click();
+  await page.getByRole("heading", { name: "Try OwoVest" }).waitFor();
+  await page.locator(".desktop-nav").getByRole("button", { name: "Savings" }).click();
 
   await page.locator(".desktop-nav").getByRole("button", { name: "Activity" }).click();
   await page.getByRole("heading", { name: "Activity", exact: true }).waitFor();
-  assert.equal(await page.getByText("Connect QoreX to see activity for your vaults.").count(), 1);
+  await page.locator(".workspace-empty-state").getByRole("heading", { name: "Your activity will appear here." }).waitFor();
+  assert.equal(await page.locator(".workspace-empty-state").getByRole("button", { name: "Try the demo" }).count(), 1);
   await captureUi(page, "desktop-activity");
 
   await page.locator(".desktop-nav").getByRole("button", { name: "Security" }).click();
@@ -208,6 +213,7 @@ async function checkMobile(browser) {
   assert.ok(demoDimensions.content <= demoDimensions.viewport + 1, "mobile demo overflows horizontally: " + JSON.stringify(demoDimensions));
   await page.locator(".mobile-nav").getByRole("button", { name: "Savings" }).click();
   await page.getByRole("heading", { name: "Your savings" }).waitFor();
+  await page.locator(".workspace-empty-state").getByRole("heading", { name: "Your savings start here." }).waitFor();
   await captureUi(page, "mobile-savings");
 
   const dimensions = await page.evaluate(() => ({
@@ -221,6 +227,7 @@ async function checkMobile(browser) {
 
   await page.locator(".mobile-nav").getByRole("button", { name: "Activity" }).click();
   await page.getByRole("heading", { name: "Activity", exact: true }).waitFor();
+  await page.locator(".workspace-empty-state").getByRole("heading", { name: "Your activity will appear here." }).waitFor();
   await captureUi(page, "mobile-activity");
   await page.locator(".mobile-nav").getByRole("button", { name: "Security" }).click();
   await page.getByRole("heading", { name: "Security", exact: true }).waitFor();

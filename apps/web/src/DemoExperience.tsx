@@ -442,7 +442,7 @@ export default function DemoExperience() {
               </section>
 
               <section className="panel demo-vault-card">
-                <div className="demo-vault-heading"><span className="demo-product-icon demo-icon-flex"><Icon name="wallet" size={18} /></span><div><span className="eyebrow">FLEXIBLE SAVINGS</span><h3>OwoFlex</h3></div><span className="demo-status-pill">Available</span></div>
+                <div className="demo-vault-heading"><span className="demo-product-icon demo-icon-flex"><Icon name="wallet" size={18} /></span><div><h3>OwoFlex</h3></div><span className="demo-status-pill">Available</span></div>
                 <strong className="demo-vault-amount">{formatQor(flexBalance)} <small>QOR</small></strong>
                 <p>Withdraw any time. OwoSave transfers also arrive here.</p>
                 <div className="demo-withdraw-row">
@@ -452,7 +452,7 @@ export default function DemoExperience() {
               </section>
 
               <section className="panel demo-vault-card">
-                <div className="demo-vault-heading"><span className="demo-product-icon demo-icon-lock"><Icon name="lock" size={18} /></span><div><span className="eyebrow">FIXED TERM</span><h3>OwoLock</h3></div><span className={lockUnlocked ? "demo-status-pill unlocked" : "demo-status-pill locked"}>{lockBalance <= 0 ? "Empty" : lockUnlocked ? "Unlocked" : "Locked"}</span></div>
+                <div className="demo-vault-heading"><span className="demo-product-icon demo-icon-lock"><Icon name="lock" size={18} /></span><div><h3>OwoLock</h3></div><span className={lockUnlocked ? "demo-status-pill unlocked" : "demo-status-pill locked"}>{lockBalance <= 0 ? "Empty" : lockUnlocked ? "Unlocked" : "Locked"}</span></div>
                 <strong className="demo-vault-amount">{formatQor(lockBalance)} <small>QOR</small></strong>
                 <div className="demo-vault-detail"><span>Maturity date</span><strong>{formatDate(lockMaturityAt)}</strong></div>
                 {lockBalance > 0 && !lockUnlocked && <button className="button button-quiet demo-full-button" type="button" onClick={() => advanceTime(0, "Fast-forwarded to the OwoLock maturity date.", lockMaturityAt ?? undefined)}>Fast-forward to unlock</button>}
@@ -461,11 +461,11 @@ export default function DemoExperience() {
               </section>
 
               <section className="panel demo-vault-card">
-                <div className="demo-vault-heading"><span className="demo-product-icon demo-icon-goal"><Icon name="target" size={18} /></span><div><span className="eyebrow">TARGET SAVINGS</span><h3>OwoGoals</h3></div><span className={goalUnlocked ? "demo-status-pill unlocked" : "demo-status-pill locked"}>{!goalCreated ? "Not started" : goalReached ? "Target reached" : goalUnlocked ? "Deadline reached" : "In progress"}</span></div>
+                <div className="demo-vault-heading"><span className="demo-product-icon demo-icon-goal"><Icon name="target" size={18} /></span><div><h3>OwoGoals</h3></div><span className={goalUnlocked ? "demo-status-pill unlocked" : "demo-status-pill locked"}>{!goalCreated ? "Not started" : goalReached ? "Target reached" : goalUnlocked ? "Deadline reached" : "In progress"}</span></div>
                 <strong className="demo-vault-amount">{formatQor(goalBalance)} <small>QOR</small></strong>
                 {goalCreated && <>
                   <div className="demo-goal-meta"><span>Target <strong>{formatQor(goalTarget)} QOR</strong></span><span>{goalProgress.toFixed(0)}%</span></div>
-                  <div className="demo-goal-track"><span style={{ width: `${goalProgress}%` }} /></div>
+                  <div className="demo-goal-track"><span style={{ transform: `scaleX(${goalProgress / 100})` }} /></div>
                   <div className="demo-vault-detail"><span>Deadline</span><strong>{formatDate(goalDeadlineAt)}</strong></div>
                 </>}
                 {goalCreated && !goalUnlocked && goalDeadlineAt !== null && <button className="button button-quiet demo-full-button" type="button" onClick={() => advanceTime(0, "Fast-forwarded to the OwoGoals deadline.", goalDeadlineAt)}>Fast-forward to deadline</button>}
@@ -474,7 +474,7 @@ export default function DemoExperience() {
               </section>
 
               <section className="panel demo-vault-card">
-                <div className="demo-vault-heading"><span className="demo-product-icon demo-icon-save"><Icon name="repeat" size={18} /></span><div><span className="eyebrow">RECURRING SAVINGS</span><h3>OwoSave</h3></div><span className={scheduleCancelled ? "demo-status-pill locked" : schedulePaused ? "demo-status-pill locked" : scheduleCreated ? "demo-status-pill unlocked" : "demo-status-pill"}>{scheduleCancelled ? "Cancelled" : schedulePaused ? "Paused" : scheduleCreated ? "Active" : "Not started"}</span></div>
+                <div className="demo-vault-heading"><span className="demo-product-icon demo-icon-save"><Icon name="repeat" size={18} /></span><div><h3>OwoSave</h3></div><span className={scheduleCancelled ? "demo-status-pill locked" : schedulePaused ? "demo-status-pill locked" : scheduleCreated ? "demo-status-pill unlocked" : "demo-status-pill"}>{scheduleCancelled ? "Cancelled" : schedulePaused ? "Paused" : scheduleCreated ? "Active" : "Not started"}</span></div>
                 <strong className="demo-vault-amount">{formatQor(scheduleBalance)} <small>QOR prefunded</small></strong>
                 {scheduleCreated && <>
                   <div className="demo-vault-detail"><span>Per cycle</span><strong>{formatQor(scheduleCycleAmount)} QOR</strong></div>
@@ -494,7 +494,7 @@ export default function DemoExperience() {
           </div>
 
           <section className="panel demo-activity-panel">
-            <div className="demo-activity-heading"><div><span className="eyebrow">ACTIVITY</span><h2>Recent activity</h2></div><span>{activity.length} event{activity.length === 1 ? "" : "s"}</span></div>
+            <div className="demo-activity-heading"><div><h2>Recent activity</h2></div><span>{activity.length} event{activity.length === 1 ? "" : "s"}</span></div>
             {activity.length === 0 ? <p className="demo-empty-activity">Your demo activity will appear here.</p> : (
               <div className="demo-activity-list">
                 {activity.map((item) => (

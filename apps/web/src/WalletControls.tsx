@@ -1,7 +1,14 @@
 import "@rainbow-me/rainbowkit/styles.css";
 
-import { ConnectButton, RainbowKitProvider, useConnectModal } from "@rainbow-me/rainbowkit";
+import { ConnectButton, RainbowKitProvider, useConnectModal, lightTheme } from "@rainbow-me/rainbowkit";
 import { useEffect, useRef } from "react";
+
+const owovestWalletTheme = lightTheme({
+  accentColor: "#7025c8",
+  accentColorForeground: "#ffffff",
+  borderRadius: "large",
+  fontStack: "rounded",
+});
 
 function OpenConnectModal({ autoOpen }: { autoOpen: boolean }) {
   const { openConnectModal } = useConnectModal();
@@ -19,7 +26,7 @@ function OpenConnectModal({ autoOpen }: { autoOpen: boolean }) {
 
 export default function WalletControls({ autoOpen }: { autoOpen: boolean }) {
   return (
-    <RainbowKitProvider>
+    <RainbowKitProvider theme={owovestWalletTheme}>
       <OpenConnectModal autoOpen={autoOpen} />
       <ConnectButton />
     </RainbowKitProvider>

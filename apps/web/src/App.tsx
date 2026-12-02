@@ -1331,8 +1331,8 @@ export function App() {
             <section className="welcome-row"><h1>Your savings</h1></section>
             {!isConnected && <WorkspaceEmptyState
               icon="layers"
-              title="Your savings start here."
-              description="Connect QoreX on Diana testnet to load the vaults owned by this wallet. Your keys stay in QoreX, and every transaction requires your approval."
+              title="Connect to load your vaults."
+              description="Your verified savings vaults will appear here once QoreX is connected to Diana testnet. Your keys stay in QoreX, and every transaction requires your approval."
               supporting="Want to explore first? Try the sample-wallet demo with fictional QOR."
               note="Diana testnet only · Test QOR has no monetary value."
               onConnect={connectWallet}
@@ -1490,8 +1490,8 @@ export function App() {
             <section className="welcome-row"><h1>Activity</h1></section>
             {!isConnected && <WorkspaceEmptyState
               icon="activity"
-              title="Your activity will appear here."
-              description="Connect QoreX to see verified events from the savings vaults you own."
+              title="Connect to load your history."
+              description="Connect QoreX on Diana testnet to view verified activity from the savings vaults you own."
               supporting="Deposits · withdrawals · vault creation · recurring OwoSave cycles"
               note="Only verified on-chain events from your selected vaults are displayed."
               onConnect={connectWallet}

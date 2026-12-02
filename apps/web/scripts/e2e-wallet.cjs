@@ -130,6 +130,29 @@ async function checkConnectedWallet(browser, createQorexMock) {
   await page.getByText(firstAddress, { exact: true }).waitFor({ timeout: 15_000 });
   assert.match(await page.locator(".network-indicator").innerText(), /Diana testnet/);
 
+  await page.locator(".desktop-nav").getByRole("button", { name: "Savings" }).click();
+  await page.locator(".vault-list").waitFor({ timeout: 15_000 });
+  const flexAmount = page.locator(".vault-panel-flex input[inputmode='decimal']");
+  const lockAmount = page.locator(".vault-panel-lock input[inputmode='decimal']");
+  const goalAmount = page.locator(".vault-panel-goal input[inputmode='decimal']");
+  const saveAmount = page.locator(".vault-panel-save input[inputmode='decimal']");
+  await flexAmount.fill("10");
+  assert.equal(await lockAmount.inputValue(), "1");
+  assert.equal(await goalAmount.inputValue(), "1");
+  assert.equal(await saveAmount.inputValue(), "1");
+  await lockAmount.fill("20");
+  assert.equal(await flexAmount.inputValue(), "10");
+  assert.equal(await goalAmount.inputValue(), "1");
+  assert.equal(await saveAmount.inputValue(), "1");
+  await goalAmount.fill("30");
+  assert.equal(await flexAmount.inputValue(), "10");
+  assert.equal(await lockAmount.inputValue(), "20");
+  assert.equal(await saveAmount.inputValue(), "1");
+  await saveAmount.fill("40");
+  assert.equal(await flexAmount.inputValue(), "10");
+  assert.equal(await lockAmount.inputValue(), "20");
+  assert.equal(await goalAmount.inputValue(), "30");
+
   await page.evaluate(() => window.__qorexMock.switchNetwork("qorechain-vladi"));
   await page.getByText("Wrong network selected").waitFor({ timeout: 10_000 });
   await page.getByRole("button", { name: "Switch to Diana" }).waitFor();

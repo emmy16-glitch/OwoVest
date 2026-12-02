@@ -2101,3 +2101,79 @@ h1, h2, h3, .balance-number, .product-card > strong {
 @media (prefers-reduced-motion: reduce) {
   .product-card,.button,.nav-link { transition: none !important; }
 }
+
+
+
+/* Final contrast and product-detail treatment */
+:root {
+  --owv-flex: #df0b67;
+  --owv-flex-deep: #9f0749;
+  --owv-lock: #0879bd;
+  --owv-lock-deep: #00518f;
+  --owv-goal: #087b58;
+  --owv-goal-deep: #005b3e;
+}
+.topbar-actions .wallet-connect-button,
+.topbar-actions [data-testid="rk-connect-button"] {
+  background: linear-gradient(135deg,#087b73,#086b64);
+}
+.topbar-actions .wallet-connect-button:hover:not(:disabled),
+.topbar-actions [data-testid="rk-connect-button"]:hover {
+  background: linear-gradient(135deg,#0a8278,#08766e);
+}
+.product-card .product-tag { color: rgba(255,255,255,.94); }
+.product-card p { color: rgba(255,255,255,.94); }
+.journey-step { color: #737d8f; }
+
+/* Each savings product opens with its own bold colour header, then a clean
+   white transaction workspace beneath it. */
+.vault-panel {
+  overflow: hidden;
+  border-top: 0;
+  padding: 22px;
+}
+.vault-panel-flex { --vault-accent: var(--owv-flex); --vault-deep: var(--owv-flex-deep); }
+.vault-panel-lock { --vault-accent: var(--owv-lock); --vault-deep: var(--owv-lock-deep); }
+.vault-panel-goal { --vault-accent: var(--owv-goal); --vault-deep: var(--owv-goal-deep); }
+.vault-panel-save { --vault-accent: var(--owv-save); --vault-deep: var(--owv-save-deep); }
+.vault-panel .vault-heading {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin: -22px -22px 18px;
+  padding: 22px;
+  border-radius: 17px 17px 0 0;
+  background: linear-gradient(135deg,var(--vault-accent),var(--vault-deep));
+}
+.vault-panel .vault-heading::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 180px;
+  height: 180px;
+  top: -100px;
+  right: -36px;
+  border: 1px solid rgba(255,255,255,.24);
+  border-radius: 50%;
+  box-shadow: 0 0 0 20px rgba(255,255,255,.06),0 0 0 42px rgba(255,255,255,.035);
+}
+.vault-panel .vault-heading > * { position: relative; z-index: 1; }
+.vault-panel .vault-heading .eyebrow { color: rgba(255,255,255,.9); }
+.vault-panel .vault-heading h3 { color: #fff; }
+.vault-panel .vault-heading .product-icon {
+  border: 1px solid rgba(255,255,255,.3);
+  background: rgba(255,255,255,.17);
+  color: #fff;
+}
+.vault-panel .vault-heading .pill {
+  margin-left: auto;
+  border: 1px solid rgba(255,255,255,.25);
+  background: rgba(255,255,255,.16);
+  color: #fff;
+}
+@media (max-width: 700px) {
+  .vault-panel .vault-heading {
+    margin: -16px -16px 16px;
+    padding: 18px 16px;
+  }
+}

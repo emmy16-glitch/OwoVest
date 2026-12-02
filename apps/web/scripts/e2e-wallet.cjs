@@ -107,10 +107,10 @@ async function installQorexMock(page, createQorexMock, options = {}) {
   return mock;
 }
 
-async function openQorexConnectModal(page) {
+async function connectQorexWallet(page) {
+  // The injected QoreX provider is connected directly; no RainbowKit chooser
+  // is expected when the wallet is already available in the browser.
   await page.locator(".topbar").getByRole("button", { name: "Connect QoreX" }).click();
-  await page.getByText("QoreX", { exact: true }).last().waitFor({ timeout: 15_000 });
-  await page.getByText("QoreX", { exact: true }).last().click();
 }
 
 async function checkConnectedWallet(browser, createQorexMock) {
@@ -123,7 +123,7 @@ async function checkConnectedWallet(browser, createQorexMock) {
 
   await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
   await page.getByRole("heading", { name: "A clearer way to save." }).waitFor();
-  await openQorexConnectModal(page);
+  await connectQorexWallet(page);
 
   await page.locator(".topbar-actions").getByText(/Diana testnet/).waitFor({ timeout: 15_000 });
   await page.locator(".desktop-nav").getByRole("button", { name: "Security" }).click();

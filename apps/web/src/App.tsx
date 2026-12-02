@@ -1345,7 +1345,7 @@ export function App() {
     flexVerifiedBalance + lockVerifiedBalance + goalVerifiedBalance + saveVerifiedBalance;
 
   return (
-    <div className={`${balanceVisible ? "app-shell" : "app-shell balance-hidden"} tab-${activeTab}`}>
+    <div className={`${balanceVisible ? "app-shell" : "app-shell balance-hidden"} tab-${activeTab}${isConnected && isDiana ? " wallet-connected" : ""}`}>
       <header className="topbar">
         <a className="brand" href="#" onClick={(e) => { e.preventDefault(); setActiveTab("overview"); }}>
           <span className="brand-mark">O</span>

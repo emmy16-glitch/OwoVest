@@ -430,3 +430,9 @@ button:disabled{cursor:not-allowed}
     font-size:9px;
   }
 }
+
+
+/* On desktop the RainbowKit chain selector already identifies Diana; avoid a duplicate status pill. */
+@media(min-width:701px){
+  .app-shell.wallet-connected .topbar-actions .network-indicator{display:none}
+}

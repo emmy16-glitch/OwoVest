@@ -19,7 +19,7 @@ OwoVest is a wallet-first savings dApp prototype built for QoreChain Diana testn
 | OwoSave | Prefund a fixed recurring schedule to an owner-controlled OwoVest vault. Anyone can execute a due cycle; the destination and amount cannot be changed. Execution is blocked while the destination vault is paused. |
 | Vault management | Deploy vaults, save multiple addresses per product per wallet, switch between them, verify ownership, and pause or resume deposits from the dashboard. |
 | Activity | Read persisted public events from the optional indexer, or use direct RPC pagination when the indexer is not configured. |
-| Security view | Show wallet/network details, EVM authorization-window status and a temporary QoreSeal demonstration. |
+| Security view | Show wallet/network details, EVM authorization-window status and an isolated QoreSeal text-encryption playground. It does not encrypt wallet, vault or transaction data. |
 
 There is no user-account system, custodial wallet or user-key storage. An optional PostgreSQL transaction indexer stores public events for vaults registered with an owner signature. The OwoSave keeper remains a separate operator-run worker.
 

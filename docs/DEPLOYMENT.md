@@ -115,7 +115,7 @@ These rewrites are used for QoreChain REST reads such as EVM authorization-windo
 
 A Vercel configuration file is not proof that a frontend deployment is live or that the deployed project uses the correct root directory.
 
-**Current deployment guard:** Git-triggered Vercel deployments are explicitly disabled for <code>main</code>, <code>feat/owovest-ui-refresh</code> and <code>docs/owovest-full-documentation</code> in both Vercel configuration files. This prevents a merge to <code>main</code> from being treated as approval to publish the app. Keep this guard in place until the project owner explicitly authorizes hosting. Do not trigger a manual Vercel deployment or deploy contracts as part of this documentation/review workflow.
+**Existing hosting behaviour:** The feature and documentation branches are excluded from automatic Vercel preview deployments to avoid unnecessary previews. The existing <code>main</code> branch deployment integration is preserved. Merging this PR does not change the Vercel project, domain, build settings or hosting configuration. No separate manual deployment or contract deployment is part of this documentation change.
 
 ## 8. Optional indexer hosting
 

@@ -213,6 +213,19 @@ async function checkResponsiveViewports(browser) {
       viewport: document.documentElement.clientWidth,
       content: document.documentElement.scrollWidth,
       icons: document.querySelectorAll("svg.owovest-icon").length,
+      overflowing: Array.from(document.querySelectorAll("body *"))
+        .map((element) => {
+          const rect = element.getBoundingClientRect();
+          return {
+            tag: element.tagName.toLowerCase(),
+            className: String(element.className || ""),
+            left: Math.round(rect.left),
+            right: Math.round(rect.right),
+            width: Math.round(rect.width),
+          };
+        })
+        .filter((element) => element.left < -1 || element.right > window.innerWidth + 1)
+        .slice(0, 8),
     }));
     assert.ok(
       layout.content <= layout.viewport + 1,

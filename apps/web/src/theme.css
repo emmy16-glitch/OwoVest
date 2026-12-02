@@ -97,6 +97,14 @@ h1,h2,h3,.balance-number,.product-card>strong{font-family:var(--owv-font-display
 button:disabled{cursor:not-allowed}
 
 @media(max-width:900px){
+ .topbar{padding-inline:14px;gap:8px}
+ .brand{gap:8px;font-size:18px}
+ .brand-mark{width:36px;height:36px}
+ .desktop-nav{gap:0}
+ .nav-link{padding:8px 7px;font-size:10px}
+ .topbar-actions{gap:7px}
+ .topbar-actions .network-indicator{padding-inline:7px;font-size:9px}
+ .topbar-actions .wallet-connect-button,.topbar-actions [data-testid="rk-connect-button"]{max-width:112px;padding-inline:9px;font-size:10px}
  .page-container{width:min(100% - 40px,760px)}
  .hero-grid{grid-template-columns:1fr}
  .welcome-card{grid-template-columns:minmax(0,1fr) 190px}

@@ -300,55 +300,43 @@ export default function DemoExperience() {
     <section className="demo-experience" aria-labelledby="demo-title">
       <div className="demo-page-heading">
         <div>
-          <span className="eyebrow">INTERACTIVE WALKTHROUGH</span>
-          <h1 id="demo-title">Try OwoVest with demo funds.</h1>
-          <p>Connect a sample wallet, choose how you want to save, review the details and see what happens next.</p>
+          <span className="eyebrow">DEMO</span>
+          <h1 id="demo-title">Try OwoVest</h1>
+          <p>Explore the four savings products with sample QOR.</p>
         </div>
         <span className="demo-mode-pill"><i /> Simulation mode</span>
       </div>
 
       <div className="demo-safety-banner" role="note">
-        <span className="demo-safety-icon">i</span>
+        <span className="demo-safety-icon"><Icon name="info" size={14} /></span>
         <div>
-          <strong>This is a safe, simulated experience.</strong>
-          <p>No QoreX extension, real wallet, private key or blockchain transaction is used. The sample balance is fictional and resets when you refresh the page.</p>
+          <strong>Demo only</strong>
+          <p>Uses fictional QOR. No wallet or blockchain transaction is involved.</p>
         </div>
       </div>
 
       <div className="demo-wallet-bar">
         <div className="demo-wallet-identity">
           <span className="demo-wallet-icon"><Icon name="wallet" size={22} /></span>
-          <div><span className="eyebrow">SAMPLE WALLET</span><strong>{connected ? "Demo wallet connected" : "Wallet not connected"}</strong><small>{connected ? DEMO_ADDRESS : "Connect the sample wallet to begin"}</small></div>
+          <div><span className="eyebrow">SAMPLE WALLET</span><strong>{connected ? "Demo wallet connected" : "Not connected"}</strong><small>{connected ? DEMO_ADDRESS : "Start with 250 sample QOR"}</small></div>
         </div>
-        <div className="demo-wallet-balance"><span>AVAILABLE DEMO BALANCE</span><strong>{connected ? `${formatQor(walletBalance)} QOR` : "— QOR"}</strong></div>
+        <div className="demo-wallet-balance"><span>AVAILABLE</span><strong>{connected ? `${formatQor(walletBalance)} QOR` : "— QOR"}</strong></div>
         <button className="button button-primary demo-wallet-button" type="button" onClick={connected ? resetDemo : connectDemoWallet}>
-          {connected ? "Reset demo" : "Connect demo wallet"}
+          {connected ? "Reset demo" : "Start demo"}
         </button>
       </div>
 
-      {!connected ? (
-        <div className="demo-welcome panel">
-          <div className="demo-welcome-art" aria-hidden="true"><span className="demo-orbit demo-orbit-one" /><span className="demo-orbit demo-orbit-two" /><span className="demo-art-coin">Q</span></div>
-          <div className="demo-welcome-copy">
-            <span className="eyebrow">YOUR FIRST SAVE STARTS HERE</span>
-            <h2>See the whole journey before using your real wallet.</h2>
-            <p>We'll give you a sample balance of 250 QOR. You can make deposits, lock funds, reach a savings goal, run a recurring transfer and try withdrawals without spending anything.</p>
-            <button className="button button-primary" type="button" onClick={connectDemoWallet}>Start the demo <Icon name="arrow-right" size={14} className="inline-icon" /></button>
-            <small>No signup. No wallet extension. No real funds.</small>
-          </div>
-        </div>
-      ) : (
+      {connected && (
         <>
           <div className="demo-progress">
             <div className="demo-progress-heading">
-              <div><span className="eyebrow">YOUR GUIDED JOURNEY</span><h2>Make your first demo save</h2></div>
+              <div><span className="eyebrow">{stage === "configure" ? "STEP 1 OF 3" : stage === "review" ? "STEP 2 OF 3" : "STEP 3 OF 3"}</span><h2>{stage === "configure" ? "Choose a savings product" : stage === "review" ? "Review your save" : "Demo complete"}</h2></div>
               <span className="demo-clock">Demo time · {currentDemoTime}</span>
             </div>
             <div className="demo-steps" aria-label="Demo progress">
-              <span className="demo-step done"><i><Icon name="check" size={11} /></i> Wallet connected</span>
-              <span className={stage === "configure" ? "demo-step active" : "demo-step done"}><i>{stage === "configure" ? "2" : <Icon name="check" size={11} />}</i> Choose savings</span>
-              <span className={stage === "review" ? "demo-step active" : stage === "success" ? "demo-step done" : "demo-step"}><i>{stage === "success" ? <Icon name="check" size={11} /> : "3"}</i> Review</span>
-              <span className={stage === "success" ? "demo-step active" : "demo-step"}><i>4</i> Complete</span>
+              <span className={stage === "configure" ? "demo-step active" : "demo-step done"}><i>{stage === "configure" ? "1" : <Icon name="check" size={11} />}</i> Choose</span>
+              <span className={stage === "review" ? "demo-step active" : stage === "success" ? "demo-step done" : "demo-step"}><i>{stage === "success" ? <Icon name="check" size={11} /> : "2"}</i> Review</span>
+              <span className={stage === "success" ? "demo-step active" : "demo-step"}><i>3</i> Complete</span>
             </div>
           </div>
 
@@ -358,7 +346,7 @@ export default function DemoExperience() {
               {stage === "configure" && (
                 <>
                   <div className="demo-section-heading">
-                    <div><span className="eyebrow">STEP 02 · CHOOSE YOUR STYLE</span><h2>How would you like to save?</h2></div>
+                    <div><span className="eyebrow">STEP 1 · CHOOSE</span><h2>Choose a product</h2></div>
                     <span className="demo-step-count">01 / 03</span>
                   </div>
                   <div className="demo-product-options" role="group" aria-label="Savings product">
@@ -417,9 +405,9 @@ export default function DemoExperience() {
 
               {stage === "review" && (
                 <div className="demo-review-screen">
-                  <span className="eyebrow">STEP 03 · CHECK THE DETAILS</span>
+                  <span className="eyebrow">STEP 2 · REVIEW</span>
                   <h2>Review your savings.</h2>
-                  <p>In the live app, this is where you would review the transaction and approve it in QoreX. Here, the confirmation is simulated.</p>
+                  <p>Check the details before confirming.</p>
                   <div className="demo-review-amount"><span>Amount to save</span><strong>{formatQor(selectedAmount)} <small>QOR</small></strong></div>
                   <div className="demo-review-rows">
                     <div><span>Savings product</span><strong>{selectedProductInfo.name}</strong></div>
@@ -434,21 +422,19 @@ export default function DemoExperience() {
                     <button className="button button-quiet" type="button" onClick={() => setStage("configure")}>Back to edit</button>
                     <button className="button button-primary" type="button" onClick={confirmDemoSave}>Confirm demo save <Icon name="check" size={14} className="inline-icon" /></button>
                   </div>
-                  <p className="demo-no-chain-note">This button changes only the sample balances shown in this demo. It does not call QoreX or submit a transaction.</p>
                 </div>
               )}
 
               {stage === "success" && receipt && (
                 <div className="demo-success-screen" role="status">
                   <div className="demo-success-mark"><Icon name="check-circle" size={36} /></div>
-                  <span className="eyebrow">DEMO ACTION COMPLETE</span>
+                  <span className="eyebrow">STEP 3 · COMPLETE</span>
                   <h2>{receipt.title}</h2>
                   <strong className="demo-success-amount">{formatQor(receipt.amount)} <small>QOR</small></strong>
                   <p>{receipt.detail}</p>
                   <div className="demo-receipt-line"><span>Demo receipt</span><strong>{receipt.id}</strong></div>
-                  <div className="demo-receipt-line"><span>Status</span><strong className="demo-status-success">Simulated successfully</strong></div>
+                  <div className="demo-receipt-line"><span>Status</span><strong className="demo-status-success">Completed in demo</strong></div>
                   <button className="button button-primary" type="button" onClick={() => { setStage("configure"); setError(""); }}>Make another demo action <Icon name="arrow-right" size={14} className="inline-icon" /></button>
-                  <small className="demo-no-chain-note">This is not a blockchain transaction receipt or transaction hash.</small>
                 </div>
               )}
             </section>
@@ -457,7 +443,6 @@ export default function DemoExperience() {
               <section className="panel demo-summary-card">
                 <div className="demo-summary-top"><span className="eyebrow">DEMO PORTFOLIO</span><span className="demo-live-dot">Live simulation</span></div>
                 <strong>{formatQor(flexBalance + lockBalance + goalBalance + scheduleBalance)} <small>QOR</small></strong>
-                <p>Total currently held across your simulated savings products.</p>
                 <div className="demo-summary-breakdown">
                   <div><span>Available in wallet</span><strong>{formatQor(walletBalance)} QOR</strong></div>
                   <div><span>In savings products</span><strong>{formatQor(flexBalance + lockBalance + goalBalance + scheduleBalance)} QOR</strong></div>
@@ -480,7 +465,7 @@ export default function DemoExperience() {
                 <div className="demo-vault-detail"><span>Maturity date</span><strong>{formatDate(lockMaturityAt)}</strong></div>
                 {lockBalance > 0 && !lockUnlocked && <button className="button button-quiet demo-full-button" type="button" onClick={() => advanceTime(0, "Fast-forwarded to the OwoLock maturity date.", lockMaturityAt ?? undefined)}>Fast-forward to unlock</button>}
                 {lockBalance > 0 && lockUnlocked && <button className="button button-secondary demo-full-button" type="button" onClick={() => withdraw("lock")}>Withdraw from OwoLock</button>}
-                <small className="demo-rule-note">{lockBalance > 0 && !lockUnlocked ? "Withdrawals are blocked until the maturity date." : lockBalance > 0 ? "Matured. You can now withdraw." : "Create an OwoLock demo to see how fixed terms work."}</small>
+                <small className="demo-rule-note">{lockBalance > 0 && !lockUnlocked ? "Withdrawals unlock at maturity." : lockBalance > 0 ? "Matured. Withdrawals are available." : "No OwoLock vault yet."}</small>
               </section>
 
               <section className="panel demo-vault-card">
@@ -493,7 +478,7 @@ export default function DemoExperience() {
                 </>}
                 {goalCreated && !goalUnlocked && goalDeadlineAt !== null && <button className="button button-quiet demo-full-button" type="button" onClick={() => advanceTime(0, "Fast-forwarded to the OwoGoals deadline.", goalDeadlineAt)}>Fast-forward to deadline</button>}
                 {goalCreated && goalUnlocked && <button className="button button-secondary demo-full-button" type="button" disabled={goalBalance <= 0} onClick={() => withdraw("goal")}>Withdraw from OwoGoals</button>}
-                <small className="demo-rule-note">{!goalCreated ? "Set a target and deadline to start a goal." : goalReached ? "Your target has been reached. The goal is unlocked." : goalUnlocked ? "The deadline has arrived. Your funds are unlocked." : "Reach your target or wait until the deadline to withdraw."}</small>
+                <small className="demo-rule-note">{!goalCreated ? "Set a target and deadline to begin." : goalReached ? "Target reached. Withdrawals are available." : goalUnlocked ? "Deadline reached. Withdrawals are available." : "Unlocks at the target or deadline."}</small>
               </section>
 
               <section className="panel demo-vault-card">
@@ -511,14 +496,14 @@ export default function DemoExperience() {
                   </div>
                   {scheduleCreated && !scheduleCancelled && !schedulePaused && <button className="button button-quiet demo-full-button" type="button" onClick={() => advanceTime(scheduleIntervalDays, `Advanced the demo clock by ${scheduleIntervalDays} days.`)}>Advance {scheduleIntervalDays} days</button>}
                 </>}
-                <small className="demo-rule-note">{!scheduleCreated ? "Create a recurring schedule to see automated savings in action." : scheduleCancelled ? "The schedule has stopped. Unused prefunding has been returned." : schedulePaused ? "Scheduled transfers are paused." : scheduleDue ? "A cycle is due. Run it to move funds into OwoFlex." : "Your prefunding stays here until a cycle is due."}</small>
+                <small className="demo-rule-note">{!scheduleCreated ? "No recurring schedule yet." : scheduleCancelled ? "Cancelled. Unused funds were returned." : schedulePaused ? "Transfers paused." : scheduleDue ? "A cycle is due." : "Funds stay here until the next cycle."}</small>
               </section>
             </aside>
           </div>
 
           <section className="panel demo-activity-panel">
-            <div className="demo-activity-heading"><div><span className="eyebrow">YOUR DEMO JOURNEY</span><h2>Activity history</h2></div><span>{activity.length} simulated event{activity.length === 1 ? "" : "s"}</span></div>
-            {activity.length === 0 ? <p className="demo-empty-activity">Your demo actions will appear here as you use OwoVest.</p> : (
+            <div className="demo-activity-heading"><div><span className="eyebrow">ACTIVITY</span><h2>Recent activity</h2></div><span>{activity.length} event{activity.length === 1 ? "" : "s"}</span></div>
+            {activity.length === 0 ? <p className="demo-empty-activity">Your demo activity will appear here.</p> : (
               <div className="demo-activity-list">
                 {activity.map((item) => (
                   <div className="demo-activity-item" key={item.id}>

@@ -40,9 +40,9 @@ async function stubDianaRpc(page) {
 
 
 async function checkDemoFlow(page) {
-  await page.locator(".desktop-nav").getByRole("button", { name: "Try demo" }).click();
-  await page.getByRole("heading", { name: "Try OwoVest with demo funds." }).waitFor();
-  await page.getByRole("button", { name: "Connect demo wallet" }).click();
+  await page.locator(".desktop-nav").getByRole("button", { name: "Demo" }).click();
+  await page.getByRole("heading", { name: "Try OwoVest" }).waitFor();
+  await page.getByRole("button", { name: "Start demo" }).click();
   await page.locator(".demo-wallet-identity").getByText("Demo wallet connected", { exact: true }).waitFor();
 
   // OwoFlex: save, then withdraw part of the balance.
@@ -137,24 +137,26 @@ async function checkDesktop(browser) {
   assert.match(await page.locator(".network-indicator").innerText(), /Testnet preview/);
   assert.equal(await page.locator("input, textarea").count(), 0, "public overview should not ask for account details");
 
-  await page.locator(".desktop-nav").getByRole("button", { name: "My savings" }).click();
-  await page.getByRole("heading", { name: "Manage your vaults." }).waitFor();
-  assert.equal(await page.getByText("Connect your QoreX wallet").count(), 1);
+  await page.locator(".desktop-nav").getByRole("button", { name: "Savings" }).click();
+  await page.getByRole("heading", { name: "Your savings" }).waitFor();
+  await page.locator(".connect-banner").getByText("Wallet not connected", { exact: true }).waitFor();
   assert.equal(await page.getByRole("button", { name: "Connect QoreX" }).count(), 2);
 
   await page.locator(".desktop-nav").getByRole("button", { name: "Activity" }).click();
   await page.getByRole("heading", { name: "Activity", exact: true }).waitFor();
-  assert.equal(await page.getByText("Connect your wallet to view its vault activity.").count(), 1);
+  assert.equal(await page.getByText("Connect QoreX to see activity for your vaults.").count(), 1);
 
   await page.locator(".desktop-nav").getByRole("button", { name: "Security" }).click();
   await page.getByRole("heading", { name: "Security", exact: true }).waitFor();
   await page.getByRole("heading", { name: "Wallet connection" }).waitFor();
-  await page.getByRole("heading", { name: "Hybrid signing" }).waitFor();
-  await page.getByRole("heading", { name: "QoreSeal private note demo" }).waitFor();
+  await page.getByText("View signing details", { exact: true }).click();
+  await page.getByRole("heading", { name: "Chain security" }).waitFor();
+  await page.getByText("Private note encryption · Experimental", { exact: true }).click();
+  await page.getByRole("heading", { name: "Private note encryption" }).waitFor();
 
   await checkDemoFlow(page);
-  await page.locator(".desktop-nav").getByRole("button", { name: "My savings" }).click();
-  await page.getByRole("heading", { name: "Manage your vaults." }).waitFor();
+  await page.locator(".desktop-nav").getByRole("button", { name: "Savings" }).click();
+  await page.getByRole("heading", { name: "Your savings" }).waitFor();
   await page.locator(".topbar").getByRole("button", { name: "Connect QoreX" }).click();
   await page.getByRole("button", { name: "Connect Wallet" }).waitFor({ timeout: 10_000 });
 
@@ -173,11 +175,11 @@ async function checkMobile(browser) {
   assert.equal(await page.locator(".mobile-nav").isVisible(), true, "mobile navigation should be visible");
   assert.equal(await page.locator(".desktop-nav").isVisible(), false, "desktop navigation should be hidden");
   await page.locator(".mobile-nav").getByRole("button", { name: "Demo" }).click();
-  await page.getByRole("heading", { name: "Try OwoVest with demo funds." }).waitFor();
+  await page.getByRole("heading", { name: "Try OwoVest" }).waitFor();
   const demoDimensions = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
   assert.ok(demoDimensions.content <= demoDimensions.viewport + 1, "mobile demo overflows horizontally: " + JSON.stringify(demoDimensions));
   await page.locator(".mobile-nav").getByRole("button", { name: "Savings" }).click();
-  await page.getByRole("heading", { name: "Manage your vaults." }).waitFor();
+  await page.getByRole("heading", { name: "Your savings" }).waitFor();
 
   const dimensions = await page.evaluate(() => ({
     viewport: document.documentElement.clientWidth,

@@ -144,6 +144,8 @@ button:disabled{cursor:not-allowed}
  .topbar-actions{gap:6px}
  .topbar-actions .network-indicator{gap:5px;padding:0 6px;font-size:8px}
  .topbar-actions .network-indicator i{width:6px;height:6px}
+ .network-indicator-label{display:none}
+ .network-indicator-compact{display:inline}
  .topbar-actions .wallet-connect-button,.topbar-actions [data-testid="rk-connect-button"]{max-width:112px;padding-inline:8px;font-size:10px}
  .page-container{width:calc(100% - 26px)}
  .welcome-card{grid-template-columns:minmax(0,1fr) 112px;gap:0;padding:16px;min-height:240px}
@@ -162,8 +164,6 @@ button:disabled{cursor:not-allowed}
  .product-grid{grid-template-columns:1fr}
  .product-card{min-height:185px}
  .topbar-actions .network-indicator{gap:4px;min-height:28px;padding:0 4px;font-size:7px}
- .network-indicator-label{display:none}
- .network-indicator-compact{display:inline}
  .topbar-actions .wallet-connect-button,.topbar-actions [data-testid="rk-connect-button"]{max-width:96px;padding-inline:6px;font-size:9px}
  .brand{gap:6px;font-size:16px}
  .brand-mark{width:34px;height:34px}
@@ -199,3 +199,21 @@ button:disabled{cursor:not-allowed}
 .security-demo-details>.panel{margin:0 0 16px;box-shadow:none}
 @media(max-width:700px){.demo-steps{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.demo-step{gap:5px;padding:8px 5px;font-size:8px}.security-demo-details{padding-inline:14px}}
 @media(max-width:360px){.demo-steps{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+
+/* Progressive disclosure for secondary vault creation. */
+.deploy-panel{padding:0;overflow:hidden}
+.deploy-panel-summary{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 14px;padding:18px 22px;cursor:pointer;list-style:none}
+.deploy-panel-summary::-webkit-details-marker{display:none}
+.deploy-panel-summary:focus-visible{outline:3px solid var(--owv-focus);outline-offset:-3px}
+.deploy-panel-title{color:#1b1e2a;font-size:15px;font-weight:800}
+.deploy-panel-description{grid-column:1;color:#778092;font-size:10px}
+.deploy-panel-toggle{grid-column:2;grid-row:1/span 2;display:grid;place-items:center;width:36px;height:36px;border-radius:12px;background:#f0e8ff;color:var(--owv-purple)}
+.deploy-panel-toggle .owovest-icon{transition:transform .18s ease}
+.deploy-panel[open] .deploy-panel-toggle .owovest-icon{transform:rotate(45deg)}
+.deploy-panel-content{padding:0 22px 22px}
+.deploy-panel-content>.muted{margin:0 0 16px}
+@media(max-width:700px){
+ .deploy-panel-summary{padding:16px}
+ .deploy-panel-content{padding:0 16px 16px}
+}

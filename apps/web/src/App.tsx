@@ -8,7 +8,6 @@ import { formatEther, isAddress, parseEther, type Abi } from "viem";
 import {
   useAccount,
   useBalance,
-  useBlockNumber,
   useReadContract,
   useWaitForTransactionReceipt,
   useDeployContract,
@@ -545,18 +544,6 @@ function ActivityFeed({ vaults }: { vaults: ActivityVault[] }) {
   );
 }
 
-function SectionHeading({ eyebrow, title, description }: { eyebrow: string; title: string; description?: string }) {
-  return (
-    <div className="section-heading">
-      <div>
-        <span className="eyebrow">{eyebrow}</span>
-        <h2>{title}</h2>
-      </div>
-      {description && <p>{description}</p>}
-    </div>
-  );
-}
-
 function DeployPanel({
   owner,
   flexAddress,
@@ -666,16 +653,15 @@ function DeployPanel({
   };
 
   return (
-    <div className="panel deploy-panel">
-      <div className="panel-title-row">
-        <div>
-          <span className="eyebrow">NEW VAULT</span>
-          <h3>Create a vault</h3>
-        </div>
-        <span className="pill pill-soft">Diana testnet</span>
-      </div>
-      <p className="muted">Deploy a new savings vault with QoreX. Test QOR is used for gas.</p>
-      <div className="deploy-grid">
+    <details className="panel deploy-panel" open={preparing || deploy.isPending || !!preparationError || !!deploy.error || !!receipt.data?.contractAddress}>
+      <summary className="deploy-panel-summary">
+        <span className="deploy-panel-title">Create a new vault</span>
+        <span className="deploy-panel-description">Add another savings product.</span>
+        <span className="deploy-panel-toggle"><Icon name="plus" size={18} /></span>
+      </summary>
+      <div className="deploy-panel-content">
+        <p className="muted">Deploy with QoreX. Test QOR pays the gas fee.</p>
+        <div className="deploy-grid">
         <div className="deploy-option">
           <span className="product-icon icon-flex"><Icon name="wallet" size={20} /></span>
           <h4>OwoFlex</h4>
@@ -743,7 +729,6 @@ function DeployPanel({
             </small>
         </div>
       </div>
-      {!canTransact && <p className="status-warning">Connect QoreX on Diana testnet to deploy a vault.</p>}
       {preparing && <p className="muted">Reading the latest Diana block time before preparing deployment…</p>}
       {preparationError && <p className="status-error">Deployment could not be prepared: {preparationError}</p>}
       <TxStatus hash={deploy.data} error={deploy.error} />
@@ -754,7 +739,8 @@ function DeployPanel({
           <span>The address has been added to your local OwoVest dashboard.</span>
         </div>
       )}
-    </div>
+      </div>
+    </details>
   );
 }
 
@@ -774,7 +760,6 @@ export function App() {
     chainId: DIANA_CHAIN_ID,
     query: { enabled: canTransact, refetchInterval: 10_000 },
   });
-  const { data: block } = useBlockNumber({ chainId: DIANA_CHAIN_ID, watch: true });
 
   const [activeTab, setActiveTab] = useState<Tab>("overview");
   const [balanceVisible, setBalanceVisible] = useState(true);
@@ -1170,7 +1155,7 @@ export function App() {
         </a>
         <nav className="desktop-nav" aria-label="Main navigation">
           <button aria-current={activeTab === "overview" ? "page" : undefined} className={activeTab === "overview" ? "nav-link active" : "nav-link"} onClick={() => setActiveTab("overview")}>Home</button>
-          <button aria-current={activeTab === "demo" ? "page" : undefined} className={activeTab === "demo" ? "nav-link demo-nav-link active" : "nav-link demo-nav-link"} onClick={() => setActiveTab("demo")}>Demo</button>
+          <button aria-current={activeTab === "demo" ? "page" : undefined} className={activeTab === "demo" ? "nav-link active" : "nav-link"} onClick={() => setActiveTab("demo")}>Demo</button>
           <button aria-current={activeTab === "savings" ? "page" : undefined} className={activeTab === "savings" ? "nav-link active" : "nav-link"} onClick={() => setActiveTab("savings")}>Savings</button>
           <button aria-current={activeTab === "activity" ? "page" : undefined} className={activeTab === "activity" ? "nav-link active" : "nav-link"} onClick={() => setActiveTab("activity")}>Activity</button>
           <button aria-current={activeTab === "security" ? "page" : undefined} className={activeTab === "security" ? "nav-link active" : "nav-link"} onClick={() => setActiveTab("security")}>Security</button>
@@ -1232,7 +1217,6 @@ export function App() {
                   </>
                 ) : (
                   <div className="public-balance-content">
-                    <span className="public-balance-kicker">YOUR SAVINGS, YOUR CONTROL</span>
                     <h2>{wrongChain ? "Switch to Diana testnet." : isConnected ? "Preparing your workspace." : "A clearer way to save."}</h2>
                     <p>{wrongChain ? "Switch to Diana testnet to manage your savings." : isConnected ? "Loading your saved vaults." : "Choose a savings product. Connect QoreX when you're ready to manage it."}</p>
                     <div className="public-balance-actions">
@@ -1244,7 +1228,6 @@ export function App() {
               </div>
               <div className="welcome-card">
                 <div className="welcome-copy">
-                  <span className="eyebrow">NON-CUSTODIAL</span>
                   <h3>Your wallet stays in control.</h3>
                   <p>QoreX keeps your keys. You approve every transaction.</p>
                   {canTransact && <a className="text-link" href={FAUCET} target="_blank" rel="noreferrer">Get test QOR <Icon name="external-link" size={13} className="inline-icon" /></a>}
@@ -1263,16 +1246,7 @@ export function App() {
               </div>
             </section>
 
-            {canTransact && (
-              <section className="stats-grid" aria-label="Verified savings balances">
-                <div className="stat-card"><span>OwoFlex · Available</span><strong>{canUseFlex ? `${formatQor(flexBal.data)} QOR` : "—"}</strong>{!canUseFlex && <small>Not verified</small>}</div>
-                <div className="stat-card"><span>OwoLock · Locked</span><strong>{canUseLock ? `${formatQor(lockBal.data)} QOR` : "—"}</strong>{!canUseLock && <small>Not verified</small>}</div>
-                <div className="stat-card"><span>OwoGoals · Goal-bound</span><strong>{canUseGoal ? `${formatQor(goalBal.data)} QOR` : "—"}</strong>{canUseGoal && Boolean(goalReached.data) && <small>Target reached</small>}{!canUseGoal && <small>Not verified</small>}</div>
-                <div className="stat-card"><span>OwoSave · Prefunded</span><strong>{canUseSave ? `${formatQor(saveBal.data)} QOR` : "—"}</strong>{!canUseSave && <small>Not verified</small>}</div>
-              </section>
-            )}
-
-            <SectionHeading eyebrow="SAVINGS PRODUCTS" title="Choose a product" />
+            <div className="section-heading"><h2>Choose a product</h2></div>
             <section className="product-grid">
               <button className="product-card product-card-flex" onClick={() => setActiveTab("savings")}>
                 <span className="product-icon icon-flex"><Icon name="wallet" size={20} /></span><span className="product-tag">Flexible</span>
@@ -1298,10 +1272,7 @@ export function App() {
 
         {activeTab === "savings" && (
           <>
-            <section className="welcome-row">
-              <div><span className="eyebrow">YOUR SAVINGS</span><h1>Your savings</h1></div>
-              <span className="testnet-label"><i /> Testnet only</span>
-            </section>
+            <section className="welcome-row"><h1>Your savings</h1></section>
             {!isConnected && <div className="connect-banner"><div><strong>Wallet not connected</strong><span>Connect QoreX to view your vaults and balances.</span></div><button className="button button-primary wallet-connect-button" onClick={connectWallet}>Connect QoreX</button></div>}
             {isConnected && isDiana && !walletStorageReady && <div className="connect-banner"><div><strong>Loading your savings</strong><span>Fetching your saved vaults.</span></div><span className="loading-pulse">Please wait…</span></div>}
             {canTransact && (
@@ -1407,7 +1378,7 @@ export function App() {
 
         {activeTab === "security" && (
           <>
-            <section className="welcome-row"><div><span className="eyebrow">WALLET & PROTOCOL</span><h1>Security</h1></div><span className="testnet-label"><i /> Testnet only</span></section>
+            <section className="welcome-row"><h1>Security</h1></section>
             <div className="security-grid">
               <section className="panel">
                 <span className="product-icon icon-lock"><Icon name="lock" size={20} /></span><h3>Wallet connection</h3>
@@ -1419,7 +1390,7 @@ export function App() {
               <section className="panel">
                 <div className="vault-heading">
                   <span className="product-icon icon-goal"><Icon name="shield-check" size={20} /></span>
-                  <div><span className="eyebrow">ADVANCED</span><h3>Chain security</h3></div>
+                  <div><h3>Chain security</h3></div>
                 </div>
                 <details className="security-details">
                   <summary>View signing details</summary>
@@ -1441,7 +1412,7 @@ export function App() {
 
         {activeTab === "activity" && (
           <>
-            <section className="welcome-row"><div><span className="eyebrow">YOUR SAVINGS</span><h1>Activity</h1></div></section>
+            <section className="welcome-row"><h1>Activity</h1></section>
             {!isConnected && <div className="connect-banner"><div><strong>Wallet not connected</strong><span>Connect QoreX to see activity for your vaults.</span></div><button className="button button-primary wallet-connect-button" onClick={connectWallet}>Connect QoreX</button></div>}
             {wrongChain && <div className="network-alert"><div><strong>Switch to Diana testnet</strong><span>Activity is available on the OwoVest test network.</span></div><button className="button button-primary" onClick={() => switchChain.switchChain({ chainId: DIANA_CHAIN_ID })} disabled={switchChain.isPending}>Switch network</button></div>}
             {isConnected && isDiana && !walletStorageReady && <section className="panel"><p className="muted">Loading your wallet workspace…</p></section>}
@@ -1455,12 +1426,6 @@ export function App() {
           </>
         )}
 
-        {activeTab !== "security" && activeTab !== "demo" && canTransact && activeTab !== "activity" && (
-          <div className="bottom-security-note">
-            <span>Diana testnet · Block {block?.toString() ?? "—"}</span>
-            <span>Test QOR only.</span>
-          </div>
-        )}
       </main>
 
       <nav className="mobile-nav" aria-label="Mobile navigation">

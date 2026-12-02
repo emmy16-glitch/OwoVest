@@ -44,11 +44,14 @@ async function checkDemoFlow(page) {
   await page.getByRole("heading", { name: "Try OwoVest" }).waitFor();
   await page.getByRole("button", { name: "Start demo" }).click();
   await page.locator(".demo-wallet-identity").getByText("Demo wallet connected", { exact: true }).waitFor();
+  assert.equal(await page.locator(".demo-mode-pill").count(), 0, "demo status should not be repeated");
+  assert.equal(await page.locator(".demo-progress-heading h2").count(), 0, "step title should appear once");
+  await page.locator(".demo-section-heading").getByRole("heading", { name: "Choose a product" }).waitFor();
 
   // OwoFlex: save, then withdraw part of the balance.
   await page.getByLabel("Amount to save").fill("30");
   await page.getByRole("button", { name: /Review demo save/ }).click();
-  await page.getByRole("heading", { name: "Review your savings." }).waitFor();
+  await page.getByRole("heading", { name: "Review your save" }).waitFor();
   await page.getByRole("button", { name: /Confirm demo save/ }).click();
   await page.getByRole("heading", { name: "OwoFlex save simulated" }).waitFor();
   assert.match(await page.locator(".demo-wallet-balance").innerText(), /220 QOR/);
@@ -136,6 +139,8 @@ async function checkDesktop(browser) {
   assert.match(await page.title(), /OwoVest/);
   assert.match(await page.locator(".network-indicator").innerText(), /Testnet preview/);
   assert.equal(await page.locator("input, textarea").count(), 0, "public overview should not ask for account details");
+  assert.equal(await page.locator(".stats-grid").count(), 0, "product balances should not be repeated above the product tiles");
+  assert.equal(await page.locator(".product-card").count(), 4, "all four savings products should remain visible");
 
   await page.locator(".desktop-nav").getByRole("button", { name: "Savings" }).click();
   await page.getByRole("heading", { name: "Your savings" }).waitFor();
@@ -173,6 +178,8 @@ async function checkMobile(browser) {
   await page.getByRole("heading", { name: "A clearer way to save." }).waitFor();
 
   assert.equal(await page.locator(".mobile-nav").isVisible(), true, "mobile navigation should be visible");
+  assert.equal(await page.locator(".network-indicator").isVisible(), true, "network status should remain visible on mobile");
+  assert.equal(await page.locator(".network-indicator-compact").isVisible(), true, "mobile network status should use its compact label");
   assert.equal(await page.locator(".desktop-nav").isVisible(), false, "desktop navigation should be hidden");
   await page.locator(".mobile-nav").getByRole("button", { name: "Demo" }).click();
   await page.getByRole("heading", { name: "Try OwoVest" }).waitFor();
@@ -237,8 +244,9 @@ async function checkResponsiveViewports(browser) {
 
     if (isMobile) {
       assert.equal(await page.locator(".mobile-nav").isVisible(), true);
+      assert.equal(await page.locator(".network-indicator").isVisible(), true, `network status should remain visible at ${width}px`);
     }
-    if (width <= 360) {
+    if (width <= 430) {
       assert.equal(
         await page.locator(".network-indicator-compact").isVisible(),
         true,

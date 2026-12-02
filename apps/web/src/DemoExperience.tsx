@@ -300,11 +300,9 @@ export default function DemoExperience() {
     <section className="demo-experience" aria-labelledby="demo-title">
       <div className="demo-page-heading">
         <div>
-          <span className="eyebrow">DEMO</span>
           <h1 id="demo-title">Try OwoVest</h1>
           <p>Explore the four savings products with sample QOR.</p>
         </div>
-        <span className="demo-mode-pill"><i /> Simulation mode</span>
       </div>
 
       <div className="demo-safety-banner" role="note">
@@ -330,7 +328,6 @@ export default function DemoExperience() {
         <>
           <div className="demo-progress">
             <div className="demo-progress-heading">
-              <div><span className="eyebrow">{stage === "configure" ? "STEP 1 OF 3" : stage === "review" ? "STEP 2 OF 3" : "STEP 3 OF 3"}</span><h2>{stage === "configure" ? "Choose a savings product" : stage === "review" ? "Review your save" : "Demo complete"}</h2></div>
               <span className="demo-clock">Demo time · {currentDemoTime}</span>
             </div>
             <div className="demo-steps" aria-label="Demo progress">
@@ -345,10 +342,7 @@ export default function DemoExperience() {
             <section className="panel demo-builder">
               {stage === "configure" && (
                 <>
-                  <div className="demo-section-heading">
-                    <div><span className="eyebrow">STEP 1 · CHOOSE</span><h2>Choose a product</h2></div>
-                    <span className="demo-step-count">01 / 03</span>
-                  </div>
+                  <div className="demo-section-heading"><h2>Choose a product</h2></div>
                   <div className="demo-product-options" role="group" aria-label="Savings product">
                     {(Object.keys(productDetails) as DemoProduct[]).map((key) => {
                       const product = productDetails[key];
@@ -405,8 +399,7 @@ export default function DemoExperience() {
 
               {stage === "review" && (
                 <div className="demo-review-screen">
-                  <span className="eyebrow">STEP 2 · REVIEW</span>
-                  <h2>Review your savings.</h2>
+                  <h2>Review your save</h2>
                   <p>Check the details before confirming.</p>
                   <div className="demo-review-amount"><span>Amount to save</span><strong>{formatQor(selectedAmount)} <small>QOR</small></strong></div>
                   <div className="demo-review-rows">
@@ -428,7 +421,6 @@ export default function DemoExperience() {
               {stage === "success" && receipt && (
                 <div className="demo-success-screen" role="status">
                   <div className="demo-success-mark"><Icon name="check-circle" size={36} /></div>
-                  <span className="eyebrow">STEP 3 · COMPLETE</span>
                   <h2>{receipt.title}</h2>
                   <strong className="demo-success-amount">{formatQor(receipt.amount)} <small>QOR</small></strong>
                   <p>{receipt.detail}</p>

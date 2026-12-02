@@ -149,30 +149,15 @@ async function checkConnectedWallet(browser, createQorexMock) {
   await page.getByRole("heading", { name: "Your savings", exact: true }).waitFor();
   await page.locator(".vault-list").waitFor({ timeout: 15_000 });
   await captureUi(page, "desktop-connected-savings");
-  const flexAmount = page.locator(".vault-panel-flex input[inputmode='decimal']");
-  const lockAmount = page.locator(".vault-panel-lock input[inputmode='decimal']");
-  const goalAmount = page.locator(".vault-panel-goal input[inputmode='decimal']");
-  const saveAmount = page.locator(".vault-panel-save input[inputmode='decimal']");
-  await flexAmount.fill("10");
-  assert.equal(await lockAmount.inputValue(), "1");
-  assert.equal(await goalAmount.inputValue(), "1");
-  assert.equal(await saveAmount.inputValue(), "1");
-  await lockAmount.fill("20");
-  assert.equal(await flexAmount.inputValue(), "10");
-  assert.equal(await goalAmount.inputValue(), "1");
-  assert.equal(await saveAmount.inputValue(), "1");
-  await goalAmount.fill("30");
-  assert.equal(await flexAmount.inputValue(), "10");
-  assert.equal(await lockAmount.inputValue(), "20");
-  assert.equal(await saveAmount.inputValue(), "1");
-  await saveAmount.fill("40");
-  assert.equal(await flexAmount.inputValue(), "10");
-  assert.equal(await lockAmount.inputValue(), "20");
-  assert.equal(await goalAmount.inputValue(), "30");
-  await flexAmount.fill("0");
-  await page.locator("#flex-deposit-amount-error").waitFor();
-  assert.equal(await flexAmount.getAttribute("aria-invalid"), "true");
-  await flexAmount.fill("10");
+  for (const selector of [".vault-panel-flex", ".vault-panel-lock", ".vault-panel-goal", ".vault-panel-save"]) {
+    const panel = page.locator(selector);
+    assert.equal(await panel.locator(".vault-settings").evaluate((element) => element.open), true, `${selector} should expose address setup when unverified`);
+    assert.equal(await panel.locator(".vault-settings input").count(), 1, `${selector} should expose its address field`);
+    assert.equal(await panel.locator(".vault-setup-hint").count(), 1, `${selector} should explain how to unlock actions`);
+    assert.equal(await panel.locator(".button-row").count(), 0, `${selector} should not show unusable transaction controls`);
+  }
+  assert.equal(await page.locator(".vault-panel-flex input[inputmode='decimal']").count(), 0, "unverified vaults should not show a deposit amount field");
+  assert.equal(await page.locator(".deploy-panel").evaluate((element) => element.open), false, "new vault options should remain progressively disclosed");
 
   await page.locator(".desktop-nav").getByRole("button", { name: "Security" }).click();
   await page.getByRole("heading", { name: "Security", exact: true }).waitFor();

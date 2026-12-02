@@ -55,6 +55,8 @@ async function checkDemoFlow(page) {
   await page.getByRole("heading", { name: "Try OwoVest" }).waitFor();
   await page.getByRole("button", { name: "Start demo" }).click();
   await page.locator(".demo-wallet-identity").getByText("Demo wallet connected", { exact: true }).waitFor();
+  const demoInputSize = await page.locator("#demo-amount").evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
+  assert.ok(demoInputSize >= 16, "mobile demo inputs should use 16px text to avoid browser zoom");
   const progress = page.getByRole("list", { name: "Demo progress" });
   assert.equal(await progress.getByRole("listitem").count(), 3);
   assert.match(await progress.locator('[aria-current="step"]').innerText(), /Choose/);
@@ -298,6 +300,10 @@ async function checkResponsiveViewports(browser) {
     if (isMobile) {
       assert.equal(await page.locator(".mobile-nav").isVisible(), true);
       assert.equal(await page.locator(".network-indicator").isVisible(), true, `network status should remain visible at ${width}px`);
+      const statusSize = await page.locator(".network-indicator").evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
+      assert.ok(statusSize >= 9, `network status should remain readable at ${width}px`);
+      const navHeights = await page.locator(".mobile-nav button").evaluateAll((items) => items.map((item) => item.getBoundingClientRect().height));
+      assert.ok(navHeights.length === 5 && navHeights.every((height) => height >= 44), `mobile navigation targets should be at least 44px at ${width}px`);
     }
     if (width === 320) await captureUi(page, "mobile-320-home");
     if (width <= 430) {

@@ -360,7 +360,7 @@ button:disabled{cursor:not-allowed}
 .vault-settings-help{margin:8px 0 12px;color:var(--owv-copy-muted);font-size:12px;line-height:1.55}
 .vault-setup-hint{display:flex;align-items:flex-start;gap:10px;margin:14px 0 0;padding:12px 14px;border-radius:12px;background:#f4f0fb;color:#4b5364;font-size:12px;line-height:1.55}
 .vault-setup-hint .owovest-icon{flex:0 0 auto;margin-top:1px;color:var(--owv-purple)}
-.vault-settings>summary{color:#50586a;font-size:12px}
+.vault-settings>summary{color:#50586a;font-size:13px}
 .vault-balance>span,.vault-balance small,.tx-status span,.success-note span{color:var(--owv-copy-muted)}
 
 /* More legible controls and secondary copy across the product. */

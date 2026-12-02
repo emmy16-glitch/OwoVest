@@ -256,6 +256,7 @@ export default function DemoExperience() {
   const openProduct = (product: DemoProduct) => {
     setSelectedProduct(product);
     setActionMode("deposit");
+    setAmount("25");
     setStage("product");
     setReview(null);
     setReceipt(null);

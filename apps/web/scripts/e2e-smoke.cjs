@@ -150,6 +150,7 @@ async function checkDemoFlow(page) {
   await page.getByRole("heading", { name: "OwoSave schedule cancelled" }).waitFor();
   await page.getByRole("button", { name: "All products" }).click();
 
+  await page.getByRole("button", { name: "Show all activity" }).click();
   assert.ok(await page.locator(".demo-activity-item").count() >= 10, "the demo activity feed should preserve the simulated journey");
   assert.match(await page.locator(".demo-wallet-primary").innerText(), /130 QOR/);
   assert.match(await page.locator(".demo-wallet-secondary").innerText(), /120 QOR/);

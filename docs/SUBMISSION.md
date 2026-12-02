@@ -1,35 +1,81 @@
-# OwoVest — Build Before Q-Day submission pack (draft)
+# OwoVest — project submission brief
 
-Prepared 2026-12-01. Deadline: 2 Dec 2026 23:59 UTC (3 Dec 00:59 WAT).
-Submit at build.qorechain.io. Registration: Quantum Pass, Solo, GitHub emmy16-glitch, email emmanuelokunlola16@gmail.com, X https://x.com/Okunlola_Labs/status/2127694229896122504, QoreX testnet qor1kdh379up2vxk6nngtgv2hn0qt6kfqf5ggrhm6l.
+**Updated:** 2 December 2026  
+**Project status:** QoreChain Diana testnet prototype
 
-## Repo
-- https://github.com/emmy16-glitch/OwoVest — public, MIT, main HEAD 0f68cb5
-- README, contracts (Foundry 13 tests passed / 0 failed), web app (build passes)
+This document is a reusable project summary for applications, demos and reviews. Submission portal status, personal registration details, private contact information and wallet recovery material do not belong in this repository.
 
-## Featured image
-- `featured-image.webp` in repo root (teal/gold, phone + vault + quantum shield, "OwoVest"). Illustrative art only — coin symbols are generic, not a currency claim.
-- Convert to PNG/JPG if the submission form requires it.
+## Project name
 
-## Draft project description (paste / adapt in the form)
-OwoVest is wallet-first savings for Nigerian students, built on QoreChain Diana testnet. No OwoVest account, no password — connect QoreX and save. OwoFlex is a liquid QOR balance, OwoLock is a fixed-term vault (early withdrawal is rejected, after maturity it succeeds), OwoGoals tracks a target with on-chain progress, and OwoSave runs a prefunded recurring schedule via a keeper that executes once when due and is blocked by pause. A QoreSeal demo (ML-KEM-1024, v0.1.0 draft) encrypts a private goal note, and a security dashboard shows the wallet, hybrid-signing status, contract addresses and explorer links. Testnet QOR only — no real funds, no yield or APY claims, test QOR is not Naira/USD. EVM calls are classically signed and admitted inside a bounded EVM window opened by a hybrid-signed Native message; they are not claimed as ML-DSA-87-signed.
+OwoVest
 
-## Still needed before submitting
-1. **Diana deployment** — Emmanuel, in QoreX, via the app's "Deploy your own vaults" panel. Then fill in the four contract addresses in `apps/web/src/config.ts` and here.
-   - OwoFlex: _pending_
-   - OwoLock: _pending_
-   - OwoGoal: _pending_
-   - OwoSave: _pending_
-   - Hybrid-signed native tx hash / explorer link: _pending_
-2. **3-minute demo video** — follow `docs/DEMO-SCRIPT.md` (no signup, connect QoreX, create OwoLock + deposit, early-withdrawal rejection, OwoSave keeper run, hybrid tx proof, QoreSeal note, security dashboard). Upload link: _pending_
-3. **Featured image upload** — file above, once renamed/converted as the form requires.
+## Tagline
 
-## Checklist
-- [x] Public repo, MIT licence, README
-- [x] Contracts tested (13/13 Foundry)
-- [x] Web app builds
-- [x] Featured image made
-- [x] Demo script written
-- [ ] Diana contract addresses
-- [ ] Demo video (≤ 3 min)
-- [ ] Project submitted on build.qorechain.io
+Save with purpose. Stay in control.
+
+## Short description
+
+OwoVest is a wallet-first, non-custodial savings dApp prototype built on QoreChain Diana testnet. It lets a wallet owner create purpose-based QOR savings vaults without creating an OwoVest account or handing custody of wallet keys to the application.
+
+The prototype includes four products: OwoFlex for liquid savings, OwoLock for fixed-term savings, OwoGoals for target-based savings and OwoSave for prefunded recurring transfers into another vault owned by the same wallet.
+
+## Longer project description
+
+OwoVest explores a simple way to organise savings by purpose using smart contracts. A user connects QoreX, deploys or imports a vault they own, and approves transactions through their wallet. The contracts enforce ownership, principal accounting, pause behaviour, maturity dates, goal unlocks and recurring schedule rules.
+
+The web app includes a public product overview, an isolated fictional demo, a Savings workspace, selected-vault Activity history and a Security screen. An optional PostgreSQL indexer stores public events for owner-registered vaults. A separate optional keeper can submit due OwoSave cycle calls.
+
+The current version targets QoreChain Diana testnet (EVM chain ID 9800) and uses test QOR. It has no fiat rails, interest, APY, yield or investment returns. It is a testnet prototype, not a live bank or financial service.
+
+## Main features
+
+- Wallet-first QoreX connection; no OwoVest login or password.
+- OwoFlex: withdraw available principal at any time.
+- OwoLock: lock principal until a maturity timestamp.
+- OwoGoals: unlock on target completion or deadline.
+- OwoSave: prefunded recurring schedule to a fixed owner-controlled destination.
+- Multiple wallet-scoped vault addresses.
+- Owner and product-interface verification before product actions.
+- Direct-RPC activity history and optional PostgreSQL indexer.
+- Optional dry-run-first OwoSave keeper.
+- Temporary QoreSeal ML-KEM-1024 demonstration.
+
+## Technology summary
+
+- React, TypeScript and Vite.
+- wagmi, viem, RainbowKit and the QoreX connector.
+- QoreChain EVM SDK and QoreChain SDK.
+- Solidity 0.8.24 and Foundry.
+- TanStack Query.
+- Node.js 22, postgres.js and PostgreSQL for the optional indexer.
+- Node.js and viem for the optional keeper.
+- Playwright and QoreX wallet mock for browser tests.
+- GitHub Actions for CI.
+- Vercel and Render configuration for optional hosting.
+
+See [Technology stack](TECH-STACK.md) for package versions and [Architecture](ARCHITECTURE.md) for system design.
+
+## Security and limitations statement
+
+OwoVest is non-custodial at the application layer: QoreX manages the user's wallet keys and the app does not request seed phrases or private keys. The contracts use immutable ownership, owner-only withdrawals, pause controls, product-specific unlock rules and reentrancy protection around key external-call paths.
+
+These controls do not establish production security. The contracts have not been independently audited, formally verified or externally penetration-tested. The app is testnet-only. Product contract addresses are blank by default. The optional indexer and keeper require separate operator configuration.
+
+QoreChain EVM transactions remain secp256k1-signed and require the account's registered ML-DSA-87 key and a live bounded EVM authorization window. OwoVest reads window status but does not register the key or open the window. Do not claim that OwoVest EVM calls carry an ML-DSA-87 signature.
+
+## Demo and evidence checklist
+
+Before submitting a demo or application, verify the following against the current repository and live testnet state:
+
+- [ ] Confirm the exact Git commit being submitted.
+- [ ] Confirm the CI workflow for that commit is successful.
+- [ ] Deploy the contracts to Diana with a dedicated test wallet.
+- [ ] Record and verify each deployed contract address and deployment transaction.
+- [ ] Complete the real-QoreX acceptance checklist.
+- [ ] Record a short demo using the current [demo script](DEMO-SCRIPT.md).
+- [ ] Clearly label the fictional sample-wallet walkthrough as a simulation.
+- [ ] Include a truthful security statement and the audit status.
+- [ ] Verify that any screenshots, links or featured media correspond to the current product.
+- [ ] Confirm the submission portal has accepted the final entry.
+
+Submission portal status and external demo links must be confirmed by the project owner; they cannot be inferred from this repository.

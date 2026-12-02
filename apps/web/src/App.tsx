@@ -32,6 +32,7 @@ import saveAbi from "./abi/OwoSave.json";
 import DemoExperience from "./DemoExperience";
 import "./styles.css";
 import "./theme.css";
+import "./demo.css";
 import { Icon, type IconName } from "./components/Icon";
 
 type VaultKind = "OwoFlex" | "OwoLock" | "OwoGoal" | "OwoSave";
@@ -1761,7 +1762,7 @@ export function App() {
                 </details>
               </section>
               <details className="security-details security-demo-details">
-                <summary>Private note encryption · Experimental</summary>
+                <summary>QoreSeal encryption playground · Experimental</summary>
                 <Suspense fallback={<section className="panel"><p className="muted">Loading private-note demo…</p></section>}>
                   <QoreSealDemo />
                 </Suspense>

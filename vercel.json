@@ -24,7 +24,8 @@
   "git": {
     "deploymentEnabled": {
       "feat/owovest-ui-refresh": false,
-      "docs/owovest-full-documentation": false
+      "docs/owovest-full-documentation": false,
+      "main": false
     }
   }
 }

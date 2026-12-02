@@ -166,16 +166,14 @@ async function checkRejectedConnection(browser, createQorexMock) {
 
   await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
   await page.getByRole("heading", { name: "A clearer way to save." }).waitFor();
-  await page.locator(".topbar").getByRole("button", { name: "Connect QoreX" }).click();
-  await page.getByText("QoreX", { exact: true }).last().waitFor({ timeout: 15_000 });
   await page.evaluate(() => window.__qorexMock.rejectNext());
-  await page.getByText("QoreX", { exact: true }).last().click();
+  await page.locator(".topbar").getByRole("button", { name: "Connect QoreX" }).click();
 
-  // A rejected connection leaves RainbowKit's modal open (it returns to the
-  // wallet list); close it before navigating, otherwise the overlay blocks
-  // the click. The wallet must still be disconnected afterwards.
-  await page.keyboard.press("Escape");
-  await page.locator('[data-rk][role="dialog"]').waitFor({ state: "hidden", timeout: 10_000 });
+  // An injected QoreX wallet connects directly. A rejected request is reported
+  // in OwoVest's status notice rather than returning to a wallet chooser modal.
+  const notice = page.locator(".wallet-connection-notice");
+  await notice.waitFor({ state: "visible", timeout: 15_000 });
+  assert.ok((await notice.innerText()).trim().length > 0);
   await page.locator(".desktop-nav").getByRole("button", { name: "Security" }).click();
   await page.locator(".detail-row", { hasText: "Connected wallet" }).getByText("Not connected", { exact: true }).waitFor({ timeout: 10_000 });
   await context.close();

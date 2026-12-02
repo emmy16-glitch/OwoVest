@@ -196,11 +196,50 @@ async function checkMobile(browser) {
   await context.close();
 }
 
+async function checkResponsiveViewports(browser) {
+  for (const width of [320, 360, 390, 768, 1280]) {
+    const isMobile = width <= 430;
+    const context = await browser.newContext({
+      viewport: { width, height: 900 },
+      isMobile,
+    });
+    const page = await context.newPage();
+    page.on("pageerror", (error) => pageErrors.push(`viewport-${width}: ${error.message}`));
+    await stubDianaRpc(page);
+    await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
+    await page.getByRole("heading", { name: "A clearer way to save." }).waitFor();
+
+    const layout = await page.evaluate(() => ({
+      viewport: document.documentElement.clientWidth,
+      content: document.documentElement.scrollWidth,
+      icons: document.querySelectorAll("svg.owovest-icon").length,
+    }));
+    assert.ok(
+      layout.content <= layout.viewport + 1,
+      `horizontal overflow at ${width}px: ${JSON.stringify(layout)}`,
+    );
+    assert.ok(layout.icons >= 6, `shared SVG icon system did not render at ${width}px`);
+
+    if (isMobile) {
+      assert.equal(await page.locator(".mobile-nav").isVisible(), true);
+    }
+    if (width <= 360) {
+      assert.equal(
+        await page.locator(".network-indicator-compact").isVisible(),
+        true,
+        "compact Diana/testnet status should remain visible on narrow phones",
+      );
+    }
+    await context.close();
+  }
+}
+
 (async () => {
   const browser = await chromium.launch({ headless: true });
   try {
     await checkDesktop(browser);
     await checkMobile(browser);
+    await checkResponsiveViewports(browser);
     assert.deepEqual(pageErrors, [], "browser runtime errors were reported");
     process.stdout.write("OwoVest browser smoke tests passed (desktop + mobile).\n");
   } finally {

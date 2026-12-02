@@ -66,7 +66,11 @@ async function checkDemoFlow(page) {
   await page.getByRole("heading", { name: "OwoFlex" }).waitFor();
   const desktopInputSize = await page.getByLabel("Amount to add").evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
   assert.ok(desktopInputSize >= 15, "demo amount inputs should remain comfortably readable");
+  await page.getByLabel("Amount to add").fill("0");
+  await page.getByRole("button", { name: /Review deposit/ }).click();
+  await page.getByRole("alert").getByText(/Enter an amount greater than zero/).waitFor();
   await page.getByLabel("Amount to add").fill("30");
+  assert.equal(await page.locator(".demo-product-row").count(), 0, "a focused product view should not show the dashboard list");
   await page.getByRole("button", { name: /Review deposit/ }).click();
   await page.getByRole("heading", { name: "Review OwoFlex deposit" }).waitFor();
   assert.match(await page.locator(".demo-review-highlight").innerText(), /30 QOR/);
@@ -91,12 +95,16 @@ async function checkDemoFlow(page) {
   await page.getByLabel("Amount to add").fill("20");
   await page.getByLabel("Lock duration").fill("30");
   await page.getByRole("button", { name: /Review deposit/ }).click();
+  assert.match(await page.locator(".demo-review-highlight").innerText(), /20 QOR/);
+  assert.match(await page.locator(".demo-review-details").innerText(), /Wallet balance after\s*210 QOR/);
   await page.getByRole("button", { name: "Confirm demo action" }).click();
   await page.getByRole("heading", { name: "OwoLock deposit complete" }).waitFor();
   await page.getByRole("button", { name: /Return to OwoLock/ }).click();
   const maturityBeforeTopUp = await page.locator(".demo-product-facts").first().locator("div").first().locator("strong").innerText();
   await page.getByLabel("Amount to add").fill("5");
   await page.getByRole("button", { name: /Review deposit/ }).click();
+  assert.match(await page.locator(".demo-review-highlight").innerText(), /5 QOR/);
+  assert.match(await page.locator(".demo-review-details").innerText(), /Wallet balance after\s*205 QOR/);
   await page.getByRole("button", { name: "Confirm demo action" }).click();
   await page.getByRole("heading", { name: "OwoLock deposit complete" }).waitFor();
   await page.getByRole("button", { name: /Return to OwoLock/ }).click();
@@ -115,6 +123,8 @@ async function checkDemoFlow(page) {
   await page.getByLabel("Savings target").fill("100");
   await page.getByLabel("Goal deadline").fill("60");
   await page.getByRole("button", { name: /Review contribution/ }).click();
+  assert.match(await page.locator(".demo-review-highlight").innerText(), /100 QOR/);
+  assert.match(await page.locator(".demo-review-details").innerText(), /Wallet balance after\s*130 QOR/);
   await page.getByRole("button", { name: "Confirm demo action" }).click();
   await page.getByRole("heading", { name: "OwoGoals deposit complete" }).waitFor();
   await page.getByRole("button", { name: /Return to OwoGoals/ }).click();
@@ -131,6 +141,8 @@ async function checkDemoFlow(page) {
   await page.getByLabel("Amount per cycle").fill("10");
   await page.getByLabel("Transfer frequency").fill("7");
   await page.getByRole("button", { name: /Review schedule/ }).click();
+  assert.match(await page.locator(".demo-review-highlight").innerText(), /60 QOR/);
+  assert.match(await page.locator(".demo-review-details").innerText(), /Wallet balance after\s*80 QOR/);
   await page.getByRole("button", { name: "Confirm demo action" }).click();
   await page.getByRole("heading", { name: "OwoSave schedule funded" }).waitFor();
   await page.getByRole("button", { name: /Return to OwoSave/ }).click();

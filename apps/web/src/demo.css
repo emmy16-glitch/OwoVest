@@ -127,8 +127,13 @@
 .demo-reset-button {
   flex: 0 0 auto;
   min-height: 44px;
-  border: 1px solid rgba(255,255,255,.18);
-  color: #eee8f7;
+  border: 1px solid rgba(255,255,255,.22);
+  background: rgba(255,255,255,.06);
+  color: #f3eafd;
+}
+.demo-reset-button:hover {
+  border-color: rgba(255,255,255,.34);
+  background: rgba(255,255,255,.11);
 }
 .demo-reset-confirm {
   display: flex;
@@ -230,7 +235,7 @@
   gap: 14px;
   margin: 7px 0 0;
 }
-.demo-section-heading h2 {
+.demo-workspace .demo-section-heading h2 {
   margin: 0;
   color: #fff;
   font: 750 19px/1.25 var(--owv-font-display);
@@ -699,10 +704,12 @@
 }
 .demo-goal-track span {
   display: block;
+  width: 100%;
   height: 100%;
   border-radius: inherit;
   background: #087b58;
-  transition: width .2s ease;
+  transform-origin: left center;
+  transition: transform .2s ease;
 }
 .demo-schedule-heading {
   display: flex;

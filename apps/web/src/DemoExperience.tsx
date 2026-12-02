@@ -972,7 +972,7 @@ export default function DemoExperience() {
                     <b>{goalProgress.toFixed(0)}%</b>
                   </div>
                   <div className="demo-goal-track" role="progressbar" aria-label="OwoGoals progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(goalProgress)}>
-                    <span style={{ width: goalProgress + "%" }} />
+                    <span style={{ transform: "scaleX(" + goalProgress / 100 + ")" }} />
                   </div>
                   <div className="demo-product-facts">
                     <div><span>Target</span><strong>{formatQor(goalTarget)} QOR</strong></div>

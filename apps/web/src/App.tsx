@@ -828,6 +828,10 @@ export function App() {
   const [balanceVisible, setBalanceVisible] = useState(true);
   const [walletControlsOpen, setWalletControlsOpen] = useState(false);
   const [walletConnectionNotice, setWalletConnectionNotice] = useState("");
+  const [flexSettingsOpen, setFlexSettingsOpen] = useState(false);
+  const [lockSettingsOpen, setLockSettingsOpen] = useState(false);
+  const [goalSettingsOpen, setGoalSettingsOpen] = useState(false);
+  const [saveSettingsOpen, setSaveSettingsOpen] = useState(false);
   const connectAttempted = useRef(false);
 
   useEffect(() => {
@@ -1365,7 +1369,7 @@ export function App() {
                   <section className="panel vault-panel vault-panel-flex">
                     <div className="vault-heading"><span className="product-icon icon-flex"><Icon name="wallet" size={20} /></span><div><h2>OwoFlex</h2></div><span className={canUseFlex && flexPaused.data === false ? "pill pill-green" : "pill pill-soft"}>{flexPaused.isLoading ? "Checking…" : !canUseFlex ? "Not verified" : flexPaused.data === true ? "Deposits paused" : flexPaused.data === false ? "Withdraw anytime" : "Status unavailable"}</span></div>
                     <div className="vault-balance"><span>Vault principal</span><strong>{canUseFlex ? formatQor(flexBal.data) : "—"} <small>QOR</small></strong></div>
-                    <details className="vault-settings" open={!canUseFlex}>
+                    <details className="vault-settings" open={!canUseFlex || flexSettingsOpen} onToggle={(event) => { if (canUseFlex) setFlexSettingsOpen(event.currentTarget.open); }}>
                       <summary>{canUseFlex ? "Vault settings" : "Connect an existing vault"}</summary>
                       {!canUseFlex && <p className="vault-settings-help">Paste the address of an OwoFlex vault owned by this wallet.</p>}
                       {flexAddresses.length > 1 && <label className="field-label">Saved vaults<select value={flexAddr} onChange={(e) => setFlexAddr(e.target.value)}>{flexAddresses.map((saved) => <option key={saved} value={saved}>{saved.slice(0, 10)}…{saved.slice(-6)}</option>)}</select></label>}
@@ -1400,7 +1404,7 @@ export function App() {
                       <div className="detail-row"><span>Maturity date</span><strong>{canUseLock ? formatDate(lockMaturity.data) : "Not verified"}</strong></div>
                       </>
                     )}
-                    <details className="vault-settings" open={!canUseLock}>
+                    <details className="vault-settings" open={!canUseLock || lockSettingsOpen} onToggle={(event) => { if (canUseLock) setLockSettingsOpen(event.currentTarget.open); }}>
                       <summary>{canUseLock ? "Vault settings" : "Connect an existing vault"}</summary>
                       {!canUseLock && <p className="vault-settings-help">Paste the address of an OwoLock vault owned by this wallet.</p>}
                       {lockAddresses.length > 1 && <label className="field-label">Saved vaults<select value={lockAddr} onChange={(e) => setLockAddr(e.target.value)}>{lockAddresses.map((saved) => <option key={saved} value={saved}>{saved.slice(0, 10)}…{saved.slice(-6)}</option>)}</select></label>}
@@ -1438,7 +1442,7 @@ export function App() {
                       <div className="detail-row"><span>Goal progress</span><strong>{canUseGoal && typeof goalProg.data === "bigint" ? `${(Number(goalProg.data) / 100).toFixed(1)}%` : "—"}</strong></div>
                       </>
                     )}
-                    <details className="vault-settings" open={!canUseGoal}>
+                    <details className="vault-settings" open={!canUseGoal || goalSettingsOpen} onToggle={(event) => { if (canUseGoal) setGoalSettingsOpen(event.currentTarget.open); }}>
                       <summary>{canUseGoal ? "Vault settings" : "Connect an existing vault"}</summary>
                       {!canUseGoal && <p className="vault-settings-help">Paste the address of an OwoGoals vault owned by this wallet.</p>}
                       {goalAddresses.length > 1 && <label className="field-label">Saved vaults<select value={goalAddr} onChange={(e) => setGoalAddr(e.target.value)}>{goalAddresses.map((saved) => <option key={saved} value={saved}>{saved.slice(0, 10)}…{saved.slice(-6)}</option>)}</select></label>}
@@ -1480,7 +1484,7 @@ export function App() {
                       </div>
                       </>
                     )}
-                    <details className="vault-settings" open={!canUseSave}>
+                    <details className="vault-settings" open={!canUseSave || saveSettingsOpen} onToggle={(event) => { if (canUseSave) setSaveSettingsOpen(event.currentTarget.open); }}>
                       <summary>{canUseSave ? "Schedule settings" : "Connect an existing schedule"}</summary>
                       {!canUseSave && <p className="vault-settings-help">Paste an OwoSave schedule address. Its destination vault must also belong to this wallet.</p>}
                       {saveAddresses.length > 1 && <label className="field-label">Saved schedules<select value={saveAddr} onChange={(e) => setSaveAddr(e.target.value)}>{saveAddresses.map((saved) => <option key={saved} value={saved}>{saved.slice(0, 10)}…{saved.slice(-6)}</option>)}</select></label>}

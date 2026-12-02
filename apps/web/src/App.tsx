@@ -16,8 +16,9 @@ import {
   useSwitchChain,
   usePublicClient,
   useSignMessage,
+  useConnect,
 } from "wagmi";
-import { lazy, Suspense, useEffect, useState, type Dispatch, type SetStateAction } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import {
   DEPLOYED,
   DIANA_CHAIN_ID,
@@ -45,6 +46,15 @@ const REST_PROXY: Record<number, string | undefined> = Object.fromEntries(
     Number(id) === qorechainTestnet.id ? "/lcd-testnet" : "/lcd-mainnet",
   ]),
 );
+
+function isMobileBrowser() {
+  return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+}
+
+function hasQoreXProvider() {
+  return Boolean((window as Window & { qorex?: { evm?: unknown } }).qorex?.evm);
+}
 
 function readSavedAddress(key: string, fallback: string) {
   try {
@@ -752,6 +762,7 @@ function DeployPanel({
 
 export function App() {
   const { address, chainId, isConnected } = useAccount();
+  const { connectAsync, connectors } = useConnect();
   const [hydratedAddress, setHydratedAddress] = useState(address?.toLowerCase() ?? "");
   const switchChain = useSwitchChain();
   const isDiana = chainId === DIANA_CHAIN_ID;
@@ -770,10 +781,67 @@ export function App() {
   const [activeTab, setActiveTab] = useState<Tab>("overview");
   const [balanceVisible, setBalanceVisible] = useState(true);
   const [walletControlsOpen, setWalletControlsOpen] = useState(false);
+  const [walletConnectionNotice, setWalletConnectionNotice] = useState("");
+  const connectAttempted = useRef(false);
 
   useEffect(() => {
     if (isConnected && walletControlsOpen) setWalletControlsOpen(false);
   }, [isConnected, walletControlsOpen]);
+
+  // A QoreX browse link returns to this same OwoVest URL inside the wallet.
+  // The query flag asks the page to request the normal, user-approved connection.
+  useEffect(() => {
+    const returnUrl = new URL(window.location.href);
+    if (returnUrl.searchParams.get("qorex_connect") !== "1") return;
+
+    returnUrl.searchParams.delete("qorex_connect");
+    window.history.replaceState(window.history.state, "", returnUrl.toString());
+
+    if (isConnected || connectAttempted.current) return;
+    connectAttempted.current = true;
+
+    if (!hasQoreXProvider()) {
+      setWalletConnectionNotice("QoreX did not expose its wallet provider. Open OwoVest from QoreX's dApp browser and try again.");
+      return;
+    }
+
+    const qorexConnector = connectors.find((connector) => connector.id.toLowerCase().includes("qorex")) ?? connectors[0];
+    if (!qorexConnector) {
+      setWalletConnectionNotice("The QoreX connector is unavailable. Please reload OwoVest inside QoreX.");
+      return;
+    }
+
+    void connectAsync({ connector: qorexConnector }).catch((error: unknown) => {
+      setWalletConnectionNotice(error instanceof Error ? error.message : "The QoreX connection was not completed.");
+    });
+  }, [connectAsync, connectors, isConnected]);
+
+  const connectWallet = () => {
+    setWalletConnectionNotice("");
+
+    // Chrome and other mobile browsers do not receive QoreX's injected provider.
+    // Use QoreX's official universal browse link instead of showing a false
+    // "Get Wallet" store prompt for an app the user may already have installed.
+    if (isMobileBrowser() && !hasQoreXProvider()) {
+      const returnUrl = new URL(window.location.href);
+      returnUrl.searchParams.set("qorex_connect", "1");
+      const browseUrl = new URL("https://link.qore.network/browse");
+      browseUrl.searchParams.set("url", returnUrl.toString());
+      window.location.assign(browseUrl.toString());
+      return;
+    }
+
+    const qorexConnector = connectors.find((connector) => connector.id.toLowerCase().includes("qorex")) ?? connectors[0];
+    if (hasQoreXProvider() && qorexConnector) {
+      void connectAsync({ connector: qorexConnector }).catch((error: unknown) => {
+        setWalletConnectionNotice(error instanceof Error ? error.message : "The QoreX connection was not completed.");
+      });
+      return;
+    }
+
+    // Desktop fallback: RainbowKit can still show the extension connection UI.
+    setWalletControlsOpen(true);
+  };
 
   const [flexAddr, setFlexAddr] = useState(() => readSavedAddress(address ? `owovest.${address.toLowerCase()}.flex` : "owovest.flex", DEPLOYED.OwoFlex));
   const [lockAddr, setLockAddr] = useState(() => readSavedAddress(address ? `owovest.${address.toLowerCase()}.lock` : "owovest.lock", DEPLOYED.OwoLock));
@@ -1117,11 +1185,17 @@ export function App() {
               <span aria-live="polite" className={wrongChain ? "network-indicator network-indicator-warning" : "network-indicator"}>
                 <i /> {wrongChain ? "Wrong network" : isConnected ? "Diana testnet" : "Testnet preview"}
               </span>
-              <WalletEntry open={walletControlsOpen} connected={isConnected} onOpen={() => setWalletControlsOpen(true)} />
+              <WalletEntry open={walletControlsOpen} connected={isConnected} onOpen={connectWallet} />
             </>
           )}
         </div>
       </header>
+
+      {walletConnectionNotice && (
+        <div className="info-strip wallet-connection-notice" role="status">
+          <span>ⓘ</span><p>{walletConnectionNotice}</p>
+        </div>
+      )}
 
       <main className="page-container">
         {wrongChain && activeTab !== "demo" && (
@@ -1173,7 +1247,7 @@ export function App() {
                     <p>{wrongChain ? "Switch networks to open your savings workspace." : isConnected ? "Your saved vaults are being loaded." : "Explore four simple savings tools, then connect QoreX when you are ready. No OwoVest account or password is required."}</p>
                     <div className="public-balance-actions">
                       <button className="button button-primary" onClick={() => setActiveTab("savings")}>Explore savings</button>
-                      {!isConnected ? <button className="button button-primary wallet-connect-button" onClick={() => setWalletControlsOpen(true)}>Connect QoreX</button> : wrongChain ? <button className="button button-primary" onClick={() => switchChain.switchChain({ chainId: DIANA_CHAIN_ID })} disabled={switchChain.isPending}>{switchChain.isPending ? "Switching…" : "Switch to Diana"}</button> : <span className="loading-pulse">Loading your workspace…</span>}
+                      {!isConnected ? <button className="button button-primary wallet-connect-button" onClick={connectWallet}>Connect QoreX</button> : wrongChain ? <button className="button button-primary" onClick={() => switchChain.switchChain({ chainId: DIANA_CHAIN_ID })} disabled={switchChain.isPending}>{switchChain.isPending ? "Switching…" : "Switch to Diana"}</button> : <span className="loading-pulse">Loading your workspace…</span>}
                     </div>
                   </div>
                 )}
@@ -1238,7 +1312,7 @@ export function App() {
               <div><span className="eyebrow">YOUR SAVINGS</span><h1>Manage your vaults.</h1><p>Balances and actions are read from the connected wallet on Diana testnet.</p></div>
               <span className="testnet-label"><i /> Testnet only</span>
             </section>
-            {!isConnected && <div className="connect-banner"><div><strong>Connect your QoreX wallet</strong><span>Your personal balances and savings actions appear after you connect on Diana testnet.</span></div><button className="button button-primary wallet-connect-button" onClick={() => setWalletControlsOpen(true)}>Connect QoreX</button></div>}
+            {!isConnected && <div className="connect-banner"><div><strong>Connect your QoreX wallet</strong><span>Your personal balances and savings actions appear after you connect on Diana testnet.</span></div><button className="button button-primary wallet-connect-button" onClick={connectWallet}>Connect QoreX</button></div>}
             {isConnected && isDiana && !walletStorageReady && <div className="connect-banner"><div><strong>Preparing your wallet workspace</strong><span>Loading the vault addresses saved for this connected wallet.</span></div><span className="loading-pulse">Please wait…</span></div>}
             {canTransact && (
               <>
@@ -1361,7 +1435,7 @@ export function App() {
         {activeTab === "activity" && (
           <>
             <section className="welcome-row"><div><span className="eyebrow">TRANSACTION HISTORY</span><h1>Activity</h1><p>Recent events from your verified savings vaults.</p></div></section>
-            {!isConnected && <div className="connect-banner"><div><strong>Connect QoreX</strong><span>Connect your wallet to view its vault activity.</span></div><button className="button button-primary wallet-connect-button" onClick={() => setWalletControlsOpen(true)}>Connect QoreX</button></div>}
+            {!isConnected && <div className="connect-banner"><div><strong>Connect QoreX</strong><span>Connect your wallet to view its vault activity.</span></div><button className="button button-primary wallet-connect-button" onClick={connectWallet}>Connect QoreX</button></div>}
             {wrongChain && <div className="network-alert"><div><strong>Switch to Diana testnet</strong><span>Activity is available on the OwoVest test network.</span></div><button className="button button-primary" onClick={() => switchChain.switchChain({ chainId: DIANA_CHAIN_ID })} disabled={switchChain.isPending}>Switch network</button></div>}
             {isConnected && isDiana && !walletStorageReady && <section className="panel"><p className="muted">Loading your wallet workspace…</p></section>}
             {canTransact && <ActivityFeed vaults={[

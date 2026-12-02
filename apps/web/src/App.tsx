@@ -219,22 +219,46 @@ function errorDetails(error: unknown) {
   const seen = new Set<object>();
   const details: string[] = [];
 
-  while (queue.length > 0 && seen.size < 12) {
+  while (queue.length > 0 && seen.size < 20) {
     const value = queue.shift();
-    if (typeof value === "string" || typeof value === "number") {
+    if (typeof value === "string" || typeof value === "number" || typeof value === "bigint") {
       details.push(String(value));
       continue;
     }
     if (!value || typeof value !== "object" || seen.has(value)) continue;
 
     seen.add(value);
-    const record = value as Record<string, unknown>;
-    for (const key of ["name", "message", "shortMessage", "details", "code"]) {
-      const field = record[key];
-      if (typeof field === "string" || typeof field === "number") details.push(String(field));
+    try {
+      const printable = String(value);
+      if (printable !== "[object Object]" && !printable.startsWith("[object ")) details.push(printable);
+    } catch {
+      // Error formatting is best-effort; keep inspecting the structured fields.
     }
-    for (const key of ["cause", "data", "originalError", "error"]) {
-      if (record[key] !== undefined && record[key] !== null) queue.push(record[key]);
+
+    const record = value as Record<PropertyKey, unknown>;
+    let keys: PropertyKey[] = [];
+    try {
+      keys = [...new Set<PropertyKey>([
+        ...Reflect.ownKeys(value),
+        "name", "message", "shortMessage", "details", "code",
+        "cause", "data", "originalError", "error", "errors",
+      ])];
+    } catch {
+      keys = ["name", "message", "shortMessage", "details", "code", "cause", "data", "originalError", "error", "errors"];
+    }
+
+    for (const key of keys) {
+      let field: unknown;
+      try {
+        field = record[key];
+      } catch {
+        continue;
+      }
+      if (typeof field === "string" || typeof field === "number" || typeof field === "bigint") {
+        details.push(String(field));
+      } else if (field && typeof field === "object") {
+        queue.push(field);
+      }
     }
   }
 

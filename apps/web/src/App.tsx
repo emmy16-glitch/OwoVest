@@ -1267,7 +1267,7 @@ export function App() {
               <section className="stats-grid" aria-label="Verified savings balances">
                 <div className="stat-card"><span>OwoFlex · Available</span><strong>{canUseFlex ? `${formatQor(flexBal.data)} QOR` : "—"}</strong>{!canUseFlex && <small>Not verified</small>}</div>
                 <div className="stat-card"><span>OwoLock · Locked</span><strong>{canUseLock ? `${formatQor(lockBal.data)} QOR` : "—"}</strong>{!canUseLock && <small>Not verified</small>}</div>
-                <div className="stat-card"><span>OwoGoals · Goal-bound</span><strong>{canUseGoal ? `${formatQor(goalBal.data)} QOR` : "—"}</strong>{canUseGoal && goalReached.data && <small>Target reached</small>}{!canUseGoal && <small>Not verified</small>}</div>
+                <div className="stat-card"><span>OwoGoals · Goal-bound</span><strong>{canUseGoal ? `${formatQor(goalBal.data)} QOR` : "—"}</strong>{canUseGoal && Boolean(goalReached.data) && <small>Target reached</small>}{!canUseGoal && <small>Not verified</small>}</div>
                 <div className="stat-card"><span>OwoSave · Prefunded</span><strong>{canUseSave ? `${formatQor(saveBal.data)} QOR` : "—"}</strong>{!canUseSave && <small>Not verified</small>}</div>
               </section>
             )}

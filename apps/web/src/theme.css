@@ -404,29 +404,55 @@ button:disabled{cursor:not-allowed}
 }
 
 
-/* Compact the connected wallet controls on phones; the Diana status pill remains visible. */
+/* Shared wallet controls use the same dark surface as the OwoVest top bar. */
+.owovest-wallet-controls{display:flex;align-items:center;gap:8px;min-width:0}
+.wallet-chain-button,.wallet-account-button{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  min-height:40px;
+  min-width:0;
+  padding:0 12px;
+  border:1px solid #343541;
+  border-radius:999px;
+  background:#1b1c25;
+  color:#f4f2fb;
+  font-family:var(--owv-font-ui);
+  font-size:11px;
+  font-weight:700;
+  white-space:nowrap;
+  cursor:pointer;
+  transition:background .18s ease,border-color .18s ease;
+}
+.wallet-chain-button:hover,.wallet-account-button:hover{background:#252633;border-color:#4a4659}
+.wallet-chain-button:focus-visible,.wallet-account-button:focus-visible{outline:2px solid var(--owv-purple);outline-offset:2px}
+.wallet-chain-dot{width:7px;height:7px;flex:0 0 auto;border-radius:50%;background:var(--owv-purple);box-shadow:0 0 0 3px rgba(112,37,200,.18)}
+.wallet-balance{color:#bdb9cb}
+.wallet-address{max-width:90px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.wallet-control-chevron{color:#bdb9cb;font-size:14px;line-height:1}
+
+/* Compact the connected wallet on phones; the Diana status pill remains visible. */
 @media(max-width:700px){
   .topbar-actions{min-width:0}
-  .topbar-actions [data-testid="rk-chain-button"]{display:none}
-  .topbar-actions [data-testid="rk-account-button"]{
-    min-height:40px;
+  .topbar-actions .wallet-chain-button{display:none}
+  .topbar-actions .wallet-account-button{
+    width:118px;
     max-width:118px;
-    padding-inline:8px;
-    font-size:10px;
-    overflow:hidden;
-  }
-  .topbar-actions [data-testid="rk-account-button"] span{
     min-width:0;
-    max-width:100%;
-    overflow:hidden;
-    text-overflow:ellipsis;
-    white-space:nowrap;
+    flex:0 1 118px;
+    padding:0 8px;
+    font-size:10px;
   }
+  .topbar-actions .wallet-account-button .wallet-balance{display:none}
+  .topbar-actions .wallet-address{max-width:100%;min-width:0}
 }
 @media(max-width:360px){
-  .topbar-actions [data-testid="rk-account-button"]{
+  .topbar-actions .wallet-account-button{
+    width:92px;
     max-width:92px;
-    padding-inline:6px;
+    flex-basis:92px;
+    padding:0 6px;
     font-size:9px;
   }
 }

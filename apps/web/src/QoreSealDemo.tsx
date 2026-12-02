@@ -51,7 +51,7 @@ export default function QoreSealDemo() {
   return (
     <section className="panel">
       <span className="product-icon icon-save"><Icon name="shield" size={20} /></span>
-      <h3>Private note encryption</h3>
+      <h2>Private note encryption</h2>
       <p className="muted">Encrypt and decrypt a note in this browser session.</p>
       <div className="notice notice-warning">Experimental and unaudited. Keys are temporary. Do not use sensitive or permanent records.</div>
       <label className="field-label">Sample note<textarea rows={3} value={note} onChange={(event) => setNote(event.target.value)} /></label>

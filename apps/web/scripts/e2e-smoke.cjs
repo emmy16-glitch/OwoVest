@@ -55,6 +55,10 @@ async function checkDemoFlow(page) {
   await page.getByRole("heading", { name: "Try OwoVest" }).waitFor();
   await page.getByRole("button", { name: "Start demo" }).click();
   await page.locator(".demo-wallet-identity").getByText("Demo wallet connected", { exact: true }).waitFor();
+  const progress = page.getByRole("list", { name: "Demo progress" });
+  assert.equal(await progress.getByRole("listitem").count(), 3);
+  assert.match(await progress.locator('[aria-current="step"]').innerText(), /Choose/);
+  await page.getByRole("heading", { name: "Demo balances" }).waitFor();
   await captureUi(page, "desktop-demo");
   await page.getByLabel("Amount to save").fill("0");
   await page.locator("#demo-amount-error").getByText("Enter an amount greater than zero.").waitFor();
@@ -68,6 +72,7 @@ async function checkDemoFlow(page) {
   // OwoFlex: save, then withdraw part of the balance.
   await page.getByLabel("Amount to save").fill("30");
   await page.getByRole("button", { name: /Review demo save/ }).click();
+  assert.match(await progress.locator('[aria-current="step"]').innerText(), /Review/);
   await page.getByRole("heading", { name: "Review your save" }).waitFor();
   await page.getByRole("button", { name: /Confirm demo save/ }).click();
   await page.getByRole("heading", { name: "OwoFlex save simulated" }).waitFor();
@@ -76,6 +81,8 @@ async function checkDemoFlow(page) {
   await page.getByLabel("OwoFlex withdrawal amount").fill("10");
   await page.getByRole("button", { name: "Withdraw", exact: true }).click();
   await page.getByRole("heading", { name: "OwoFlex withdrawal simulated" }).waitFor();
+  const withdrawTarget = await page.locator(".demo-withdraw-row .button").boundingBox();
+  assert.ok(withdrawTarget && withdrawTarget.height >= 44, "demo withdrawal button should meet the 44px touch target");
 
   // OwoLock: funds remain locked until the demo clock reaches maturity.
   await page.getByRole("button", { name: "Make another demo action" }).click();
@@ -132,6 +139,8 @@ async function checkDemoFlow(page) {
   await page.getByRole("button", { name: /Review demo save/ }).click();
   await page.getByRole("button", { name: /Confirm demo save/ }).click();
   await page.getByRole("heading", { name: "OwoSave save simulated" }).waitFor();
+  const scheduleTargetHeights = await page.locator(".demo-schedule-actions .button").evaluateAll((items) => items.map((item) => item.getBoundingClientRect().height));
+  assert.ok(scheduleTargetHeights.length >= 3 && scheduleTargetHeights.every((height) => height >= 44), "OwoSave actions should meet the 44px touch target");
   await page.getByRole("button", { name: "Make another demo action" }).click();
   await page.getByRole("button", { name: "Advance 7 days" }).click();
   await page.getByRole("button", { name: "Run due cycle" }).click();
@@ -157,7 +166,9 @@ async function checkDesktop(browser) {
   assert.match(await page.locator(".network-indicator").innerText(), /Testnet preview/);
   assert.equal(await page.locator("input, textarea").count(), 0, "public overview should not ask for account details");
   assert.equal(await page.locator(".stats-grid").count(), 0, "product balances should not be repeated above the product tiles");
-  assert.equal(await page.locator(".product-card").count(), 4, "all four savings products should remain visible");
+  assert.equal(await page.locator(".product-row").count(), 4, "all four savings products should remain visible");
+  assert.equal(await page.locator(".product-card").count(), 0, "product discovery should use the compact list layout");
+  assert.equal(await page.locator("main").getByRole("heading", { level: 1 }).count(), 1, "overview should have one page heading");
   await captureUi(page, "desktop-home");
 
   await page.locator(".desktop-nav").getByRole("button", { name: "Savings" }).click();
@@ -179,6 +190,7 @@ async function checkDesktop(browser) {
   await page.locator(".desktop-nav").getByRole("button", { name: "Security" }).click();
   await page.getByRole("heading", { name: "Security", exact: true }).waitFor();
   await page.getByRole("heading", { name: "Wallet connection" }).waitFor();
+  assert.equal(await page.getByRole("heading", { name: "Wallet connection", level: 2 }).count(), 1);
   await captureUi(page, "desktop-security");
   await page.getByText("View signing details", { exact: true }).click();
   await page.getByRole("heading", { name: "Chain security" }).waitFor();
@@ -208,10 +220,14 @@ async function checkMobile(browser) {
   assert.equal(await page.locator(".mobile-nav").isVisible(), true, "mobile navigation should be visible");
   assert.equal(await page.locator(".network-indicator").isVisible(), true, "network status should remain visible on mobile");
   assert.equal(await page.locator(".network-indicator-compact").isVisible(), true, "mobile network status should use its compact label");
+  const networkFontSize = await page.locator(".network-indicator").evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
+  assert.ok(networkFontSize >= 9, "mobile network status should remain readable");
+  assert.equal(await page.locator(".product-row").count(), 4, "mobile product list should show all savings products");
   assert.equal(await page.locator(".desktop-nav").isVisible(), false, "desktop navigation should be hidden");
   await page.locator(".mobile-nav").getByRole("button", { name: "Demo" }).click();
   await page.getByRole("heading", { name: "Try OwoVest" }).waitFor();
   await page.getByRole("button", { name: "Start demo" }).click();
+  assert.equal(await page.getByRole("list", { name: "Demo progress" }).getByRole("listitem").count(), 3);
   await page.locator(".demo-wallet-identity").getByText("Demo wallet connected", { exact: true }).waitFor();
   await captureUi(page, "mobile-demo");
   const demoDimensions = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
@@ -277,6 +293,7 @@ async function checkResponsiveViewports(browser) {
       `horizontal overflow at ${width}px: ${JSON.stringify(layout)}`,
     );
     assert.ok(layout.icons >= 6, `shared SVG icon system did not render at ${width}px`);
+    assert.equal(await page.locator(".product-row").count(), 4, `product rows should remain visible at ${width}px`);
 
     if (isMobile) {
       assert.equal(await page.locator(".mobile-nav").isVisible(), true);

@@ -316,7 +316,7 @@ export default function DemoExperience() {
       <div className="demo-wallet-bar">
         <div className="demo-wallet-identity">
           <span className="demo-wallet-icon"><Icon name="wallet" size={22} /></span>
-          <div><span className="eyebrow">SAMPLE WALLET</span><strong>{connected ? "Demo wallet connected" : "Not connected"}</strong><small>{connected ? DEMO_ADDRESS : "Start with 250 sample QOR"}</small></div>
+          <div><strong>{connected ? "Demo wallet connected" : "Not connected"}</strong><small>{connected ? DEMO_ADDRESS : "Start with 250 sample QOR"}</small></div>
         </div>
         <div className="demo-wallet-balance"><span>AVAILABLE</span><strong>{connected ? `${formatQor(walletBalance)} QOR` : "— QOR"}</strong></div>
         <button className="button button-primary demo-wallet-button" type="button" onClick={connected ? resetDemo : connectDemoWallet}>
@@ -330,11 +330,11 @@ export default function DemoExperience() {
             <div className="demo-progress-heading">
               <span className="demo-clock">Demo time · {currentDemoTime}</span>
             </div>
-            <div className="demo-steps" aria-label="Demo progress">
-              <span className={stage === "configure" ? "demo-step active" : "demo-step done"}><i>{stage === "configure" ? "1" : <Icon name="check" size={11} />}</i> Choose</span>
-              <span className={stage === "review" ? "demo-step active" : stage === "success" ? "demo-step done" : "demo-step"}><i>{stage === "success" ? <Icon name="check" size={11} /> : "2"}</i> Review</span>
-              <span className={stage === "success" ? "demo-step active" : "demo-step"}><i>3</i> Complete</span>
-            </div>
+            <ol className="demo-steps" aria-label="Demo progress">
+              <li className={stage === "configure" ? "demo-step active" : "demo-step done"} aria-current={stage === "configure" ? "step" : undefined}><i>{stage === "configure" ? "1" : <Icon name="check" size={11} />}</i> Choose</li>
+              <li className={stage === "review" ? "demo-step active" : stage === "success" ? "demo-step done" : "demo-step"} aria-current={stage === "review" ? "step" : undefined}><i>{stage === "success" ? <Icon name="check" size={11} /> : "2"}</i> Review</li>
+              <li className={stage === "success" ? "demo-step active" : "demo-step"} aria-current={stage === "success" ? "step" : undefined}><i>3</i> Complete</li>
+            </ol>
           </div>
 
           {error && <p className="status-error demo-global-error" role="alert">{error}</p>}
@@ -436,9 +436,8 @@ export default function DemoExperience() {
             </section>
 
             <aside className="demo-dashboard">
-              <section className="panel demo-summary-card">
-                <div className="demo-summary-top"><span className="eyebrow">DEMO PORTFOLIO</span><span className="demo-live-dot">Simulation active</span></div>
-                <strong>{formatQor(flexBalance + lockBalance + goalBalance + scheduleBalance)} <small>QOR</small></strong>
+              <section className="panel demo-summary-card" aria-label="Demo balances">
+                <div className="demo-summary-heading"><h2>Demo balances</h2><span className="demo-live-dot">Simulation only</span></div>
                 <div className="demo-summary-breakdown">
                   <div><span>Available in wallet</span><strong>{formatQor(walletBalance)} QOR</strong></div>
                   <div><span>In savings products</span><strong>{formatQor(flexBalance + lockBalance + goalBalance + scheduleBalance)} QOR</strong></div>

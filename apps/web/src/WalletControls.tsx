@@ -7,7 +7,7 @@ const owovestWalletTheme = lightTheme({
   accentColor: "#7025c8",
   accentColorForeground: "#ffffff",
   borderRadius: "large",
-  fontStack: "rounded",
+  fontStack: "system",
 });
 
 function OpenConnectModal({ autoOpen }: { autoOpen: boolean }) {

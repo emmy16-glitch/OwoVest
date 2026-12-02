@@ -12,7 +12,7 @@
 }
 html,body{font-family:var(--owv-font-body)}
 button,input,textarea,select{font-family:var(--owv-font-ui)}
-h1,h2,h3,.balance-number,.product-card>strong{font-family:var(--owv-font-display)}
+h1,h2,h3,.balance-number{font-family:var(--owv-font-display)}
 .app-shell{background-color:var(--owv-night)}
 .topbar{min-height:76px}
 .brand{font-family:var(--owv-font-display)}
@@ -170,9 +170,7 @@ button:disabled{cursor:not-allowed}
  .brand{gap:6px;font-size:16px}
  .brand-mark{width:34px;height:34px}
 }
-@media(prefers-reduced-motion:reduce){
- *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
-}
+
 
 
 /* Final product identity and low-clutter controls. */
@@ -264,3 +262,94 @@ button:disabled{cursor:not-allowed}
 .workspace-empty-note{font-size:10px}
 .site-footer{font-size:10px}
 .product-tag{font-size:9px}
+
+
+/* Product discovery is a compact list, with the existing four product colours. */
+.product-list{display:grid;gap:9px}
+.product-row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:14px;width:100%;min-height:76px;padding:13px 18px;border:1px solid rgba(255,255,255,.1);border-radius:15px;background:var(--owv-night-raised);color:#f4f5f9;text-align:left;cursor:pointer;transition:transform .18s cubic-bezier(.16,1,.3,1),background-color .18s ease,border-color .18s ease,box-shadow .18s ease}
+.product-row:hover{transform:translateY(-1px);border-color:rgba(175,130,235,.38);background:#20222d;box-shadow:0 10px 24px rgba(0,0,0,.16)}
+.product-row:focus-visible{outline:3px solid var(--owv-focus);outline-offset:3px}
+.product-row .product-icon{width:42px;height:42px;border-radius:13px}
+.product-row-copy{display:grid;gap:4px;min-width:0}
+.product-row-copy h3{margin:0;color:#f7f6fb;font-size:15px;font-weight:750;letter-spacing:-.02em}
+.product-row-copy p{margin:0;color:#b8bac6;font-size:12px;line-height:1.5;max-width:65ch}
+.product-row-meta{display:flex;align-items:center;gap:12px;color:#d8d5e1;font-size:12px;font-weight:700;white-space:nowrap}
+.product-row-meta .owovest-icon{color:#c49af6}
+.balance-hidden .product-row-meta .balance-value{filter:blur(7px);user-select:none}
+.vault-heading h2{margin:0;color:#202635;font-size:17px;line-height:1.25}
+.vault-panel .vault-heading h2{color:#fff}
+.security-grid .panel>h2,.security-demo-details .panel>h2{margin:12px 0 8px;color:#202635;font-size:18px;line-height:1.25}
+.activity-panel-heading h2,.activity-loading h2{margin:0;color:#202635;font-size:18px;line-height:1.3}
+.deploy-panel-title{margin:0;color:#1b1e2a;font-size:15px;font-weight:800;line-height:1.3}
+.deploy-panel-description{grid-column:1;color:#596273;font-size:11px}
+.deploy-option h3{margin:11px 0 4px;font-size:14px}
+.demo-summary-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:13px}
+.demo-summary-heading h2{margin:0;color:#1b1e2a;font-size:16px;letter-spacing:-.02em}
+.demo-summary-breakdown span{color:#596273;font-size:11px}
+.demo-step{color:#596273;font-size:10px}
+.demo-step i{color:#596273;font-size:10px}
+.demo-step.done{color:#28665d}
+.demo-step.active{color:#6323b1}
+.demo-product-option small{color:#596273;font-size:10px}
+.demo-selected-product p,.demo-review-screen>p,.demo-vault-card>p{color:#596273;font-size:11px}
+.demo-inline-note{color:#4f6663;font-size:10px}
+.demo-review-footer>span{color:#596273;font-size:10px}
+.demo-review-rows span,.demo-receipt-line span{color:#596273}
+.demo-no-chain-note{color:#596273;font-size:10px}
+.demo-wallet-identity small,.demo-wallet-balance span{color:#596273;font-size:10px}
+.demo-wallet-identity strong{font-size:11px}
+.demo-clock{font-size:10px}
+.demo-live-dot{color:#086b64;font-size:10px}
+.demo-status-pill{color:#28665d;font-size:10px}
+.demo-status-pill.locked{color:#75511f}
+.demo-status-pill.unlocked{color:#086b64}
+.demo-vault-amount{color:#086b64}
+.demo-vault-amount small{color:#596273;font-size:10px}
+.demo-withdraw-row label{color:#596273;font-size:10px}
+.demo-vault-detail{font-size:10px}
+.demo-vault-detail span{color:#596273}
+.demo-rule-note{color:#596273;font-size:10px}
+.demo-goal-meta{color:#596273;font-size:10px}
+.demo-activity-heading>span{color:#596273;font-size:10px}
+.demo-empty-activity{color:#596273;font-size:11px}
+.demo-activity-item strong{font-size:10px}
+.demo-activity-item small,.demo-activity-item time{color:#596273;font-size:10px}
+.demo-activity-amount{color:#086b64;font-size:10px}
+.demo-wallet-button{font-size:11px}
+.demo-review-rows>div,.demo-receipt-line{font-size:10px}
+.demo-wallet-balance>span{font-size:10px}
+.button{min-height:44px}
+.nav-link{min-height:44px}
+.topbar-actions .wallet-connect-button,.topbar-actions [data-testid="rk-connect-button"]{min-height:44px}
+.visibility-toggle{width:44px;height:44px;display:grid;place-items:center}
+.vault-settings>summary,.security-details>summary{min-height:48px}
+.field-label input,.field-label select{min-height:44px;padding:11px 12px}
+.demo-withdraw-row input,.demo-withdraw-row .button{min-height:44px}
+.demo-withdraw-row input{font-size:12px}
+.demo-schedule-actions .button{min-height:44px;padding:10px 12px;font-size:11px}
+.demo-steps{list-style:none;margin:0;padding:0}
+.demo-step{min-height:42px}
+.demo-step i{width:22px;height:22px}
+.workspace-empty-copy small{color:#596273;font-size:11px}
+@media(max-width:700px){
+ .product-row{grid-template-columns:42px minmax(0,1fr) auto;gap:12px;padding:13px}
+ .product-row-copy p{font-size:11px}
+ .product-row-meta{font-size:11px}
+ .mobile-nav button{font-size:10px}
+}
+@media(max-width:430px){
+ .topbar-actions .network-indicator{font-size:9px}
+ .product-row{grid-template-columns:38px minmax(0,1fr) auto;gap:10px;padding:12px}
+ .product-row .product-icon{width:36px;height:36px}
+ .product-row-meta{gap:7px;font-size:10px}
+}
+@media(max-width:360px){
+ .product-row{grid-template-columns:36px minmax(0,1fr);gap:9px}
+ .product-row-meta{grid-column:2;justify-content:space-between;width:100%;white-space:normal}
+ .product-row-meta strong{white-space:normal;text-align:left}
+ .product-row-copy p{font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto!important}
+ *,*::before,*::after{animation:none!important;transition:none!important}
+}

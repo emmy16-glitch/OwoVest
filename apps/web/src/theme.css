@@ -8,7 +8,7 @@
   --owv-goal:#087b58; --owv-goal-deep:#005b3e;
   --owv-save:#254be5; --owv-save-deep:#172f9d;
   --owv-night:#111219; --owv-night-raised:#1b1d27;
-  --owv-copy-muted:#596273; --owv-focus:rgba(175,130,235,.72);
+  --owv-copy-muted:#596273; --owv-focus:#7025c8;
 }
 html,body{font-family:var(--owv-font-body)}
 button,input,textarea,select{font-family:var(--owv-font-ui)}
@@ -93,7 +93,9 @@ h1,h2,h3,.balance-number,.product-card>strong{font-family:var(--owv-font-display
 .mobile-nav button.active{color:#fff;background:linear-gradient(135deg,#7025c8,#4c1694)}
 .demo-live-dot{display:inline-flex;align-items:center;gap:7px}
 .demo-live-dot::before{content:"";width:7px;height:7px;border-radius:50%;background:#25b985;box-shadow:0 0 0 3px rgba(37,185,133,.13)}
-:where(button,a,input,textarea,select):focus-visible{outline:3px solid var(--owv-focus);outline-offset:3px}
+:where(button,a,input,textarea,select,summary):focus-visible{outline:3px solid var(--owv-focus);outline-offset:3px}
+.mobile-nav :focus-visible{outline-color:#c49af6}
+.field-label select:focus-visible{outline:3px solid var(--owv-focus);outline-offset:3px}
 button:disabled{cursor:not-allowed}
 
 @media(max-width:900px){
@@ -197,7 +199,7 @@ button:disabled{cursor:not-allowed}
 .security-demo-details{grid-column:1/-1;padding:0 18px;border:1px solid #e8eaf0;border-radius:16px;background:#fff}
 .security-demo-details>summary{min-height:52px}
 .security-demo-details>.panel{margin:0 0 16px;box-shadow:none}
-@media(max-width:700px){.demo-steps{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.demo-step{gap:5px;padding:8px 5px;font-size:8px}.security-demo-details{padding-inline:14px}}
+@media(max-width:700px){.demo-steps{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.demo-step{gap:5px;padding:8px 5px;font-size:10px;line-height:1.25}.security-demo-details{padding-inline:14px}}
 @media(max-width:360px){.demo-steps{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 
@@ -249,3 +251,8 @@ button:disabled{cursor:not-allowed}
  .activity-loading-icon{width:30px;height:30px}
  .activity-loading-amount{width:46px}
 }
+
+/* Short workspace screens keep the footer at the bottom without fixing it. */
+.app-shell{display:flex;flex-direction:column;min-height:100vh}
+.page-container{flex:1 0 auto}
+.site-footer{margin-top:auto}

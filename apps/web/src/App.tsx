@@ -136,13 +136,13 @@ function WindowStatus({ address, chainId }: { address: `0x${string}`; chainId: n
   }
   if (!rest) return <p className="muted">Authorization status is unavailable on this network.</p>;
   if (isLoading) return <p className="muted">Checking EVM authorization window…</p>;
-  if (error) return <p className="status-error">Could not read authorization status: {error.message}</p>;
+  if (error) return <p className="status-error" role="alert">Could not read authorization status: {error.message}</p>;
   if (!data?.found) {
-    return <p className="status-warning">No EVM authorization window is currently open. QoreX may ask you to open one when you approve an EVM transaction.</p>;
+    return <p className="status-warning" role="status">No EVM authorization window is currently open. QoreX may ask you to open one when you approve an EVM transaction.</p>;
   }
 
   return (
-    <div className={data.live ? "window-live" : "window-closed"}>
+    <div className={data.live ? "window-live" : "window-closed"} role="status" aria-live="polite">
       <span className="status-dot" />
       <span>
         <strong>{data.live ? "Authorization window live" : "Authorization window not usable"}</strong>
@@ -201,8 +201,8 @@ function WorkspaceEmptyState({
         <p>{description}</p>
         <p className="workspace-empty-support">{supporting}</p>
         <div className="workspace-empty-actions">
-          <button className="button button-primary" onClick={onConnect}>Connect QoreX</button>
-          <button className="button button-secondary" onClick={onDemo}>Try the demo</button>
+          <button className="button button-primary" type="button" onClick={onConnect}>Connect QoreX</button>
+          <button className="button button-secondary" type="button" onClick={onDemo}>Try the demo</button>
         </div>
         <small>{note}</small>
       </div>
@@ -212,11 +212,11 @@ function WorkspaceEmptyState({
 
 function TxStatus({ hash, error }: { hash?: `0x${string}`; error?: Error | null }) {
   const { isSuccess, isLoading, isError, error: receiptError } = useWaitForTransactionReceipt({ hash, chainId: DIANA_CHAIN_ID });
-  if (error) return <p className="status-error">Transaction failed: {error.message.slice(0, 220)}</p>;
+  if (error) return <p className="status-error" role="alert">Transaction failed: {error.message.slice(0, 220)}</p>;
   if (!hash) return null;
-  if (isError) return <p className="status-error">Receipt error: {receiptError?.message ?? "Unable to confirm transaction."}</p>;
+  if (isError) return <p className="status-error" role="alert">Receipt error: {receiptError?.message ?? "Unable to confirm transaction."}</p>;
   return (
-    <p className="tx-status">
+    <p className="tx-status" role="status" aria-live="polite">
       <a href={explorerTx(hash)} target="_blank" rel="noreferrer">View transaction {hash.slice(0, 10)}…</a>
       <span>{isSuccess ? "Confirmed on Diana" : isLoading ? "Waiting for confirmation…" : "Submitted"}</span>
     </p>
@@ -485,7 +485,7 @@ function ActivityFeed({ vaults }: { vaults: ActivityVault[] }) {
     }
   };
 
-  if (!client) return <section className="panel"><p className="status-error">The Diana testnet connection is unavailable.</p></section>;
+  if (!client) return <section className="panel"><p className="status-error" role="alert">The Diana testnet connection is unavailable.</p></section>;
   if (vaults.length === 0) {
     return (
       <section className="panel empty-state">
@@ -513,7 +513,7 @@ function ActivityFeed({ vaults }: { vaults: ActivityVault[] }) {
   if (isError) {
     return (
       <section className="panel">
-        <p className="status-error">Activity couldn't load. Check your connection and try again.</p>
+        <p className="status-error" role="alert">Activity couldn't load. Check your connection and try again.</p>
         <button className="button button-secondary" onClick={() => activeQuery.refetch()}>Try again</button>
       </section>
     );
@@ -552,7 +552,7 @@ function ActivityFeed({ vaults }: { vaults: ActivityVault[] }) {
           <p>History is temporarily unavailable. Showing the events we can retrieve.</p>
         </div>
       )}
-      {registrationNotice && <p className="activity-registration-notice">{registrationNotice}</p>}
+      {registrationNotice && <p className="activity-registration-notice" role="status" aria-live="polite">{registrationNotice}</p>}
       {items.length > 0 ? (
         <div className="activity-list">
           {items.map((item, index) => (
@@ -577,7 +577,7 @@ function ActivityFeed({ vaults }: { vaults: ActivityVault[] }) {
       )}
       <div className="activity-pagination">
         {olderError && (
-          <p className="status-error">Older activity could not be loaded. Check the connection and try again.</p>
+          <p className="status-error" role="alert">Older activity could not be loaded. Check the connection and try again.</p>
         )}
         {hasOlder ? (
           <button className="button button-secondary" onClick={loadOlder} disabled={loadingOlder}>
@@ -776,8 +776,8 @@ function DeployPanel({
             </small>
         </div>
       </div>
-      {preparing && <p className="muted">Reading the latest Diana block time before preparing deployment…</p>}
-      {preparationError && <p className="status-error">Deployment could not be prepared: {preparationError}</p>}
+      {preparing && <p className="muted" role="status" aria-live="polite">Reading the latest Diana block time before preparing deployment…</p>}
+      {preparationError && <p className="status-error" role="alert">Deployment could not be prepared: {preparationError}</p>}
       <TxStatus hash={deploy.data} error={deploy.error} />
       {receipt.data?.contractAddress && (
         <div className="success-note">
@@ -1313,12 +1313,12 @@ export function App() {
                 <h3>OwoLock</h3><p>Choose a term and withdraw at maturity.</p><strong>{canUseLock ? `${formatQor(lockBal.data)} QOR` : canTransact ? "Add verified vault" : "Explore product"}</strong><span className="card-arrow"><Icon name="arrow-right" size={18} /></span>
               </button>
               <button className="product-card product-card-goal" onClick={() => setActiveTab("savings")}>
-                <span className="product-icon icon-goal"><Icon name="target" size={20} /></span><span className="product-tag">Target based</span>
-                <h3>OwoGoals</h3><p>Set a target and deadline, then track your progress.</p><strong>{canUseGoal && typeof goalProg.data === "bigint" ? `${(Number(goalProg.data) / 100).toFixed(1)}% complete` : "Explore product"}</strong><span className="card-arrow"><Icon name="arrow-right" size={18} /></span>
+                <span className="product-icon icon-goal"><Icon name="target" size={20} /></span><span className="product-tag">Target-based</span>
+                <h3>OwoGoals</h3><p>Set a target and deadline, then track your progress.</p><strong>{canUseGoal ? typeof goalProg.data === "bigint" ? `${(Number(goalProg.data) / 100).toFixed(1)}% complete` : "Loading progress…" : canTransact ? "Add verified vault" : "Explore product"}</strong><span className="card-arrow"><Icon name="arrow-right" size={18} /></span>
               </button>
               <button className="product-card product-card-save" onClick={() => setActiveTab("savings")}>
                 <span className="product-icon icon-save"><Icon name="repeat" size={20} /></span><span className="product-tag">Recurring</span>
-                <h3>OwoSave</h3><p>Schedule fixed transfers into your own vault.</p><strong>{canUseSave ? `${formatQor(saveBal.data)} QOR prefunded` : "Explore product"}</strong><span className="card-arrow"><Icon name="arrow-right" size={18} /></span>
+                <h3>OwoSave</h3><p>Schedule fixed transfers into your own vault.</p><strong>{canUseSave ? `${formatQor(saveBal.data)} QOR prefunded` : canTransact ? "Add verified vault" : "Explore product"}</strong><span className="card-arrow"><Icon name="arrow-right" size={18} /></span>
               </button>
             </section>
 
@@ -1351,8 +1351,10 @@ export function App() {
                       {flexAddress && canTransact && <small className={flexOwner.isLoading || flexBal.isLoading || flexPaused.isLoading ? "muted" : canUseFlex ? "status-verified" : "status-error"}>{flexOwner.isLoading || flexBal.isLoading || flexPaused.isLoading ? "Verifying vault…" : canUseFlex ? "Verified" : "Vault not verified for this wallet."}</small>}
                     </details>
                     {flexPaused.data === true && <p className="status-warning">Deposits are paused. Withdrawals remain available.</p>}
-                    <label className="field-label">Amount (QOR)<input inputMode="decimal" value={flexDepositAmount} onChange={(e) => setFlexDepositAmount(e.target.value)} /></label>
-                    {!flexDepositAmountValid && <small className="status-error amount-error">Enter an amount greater than zero, with up to 18 decimal places.</small>}
+                    <label className="field-label">Amount (QOR)
+                      <input id="flex-deposit-amount" inputMode="decimal" value={flexDepositAmount} onChange={(e) => setFlexDepositAmount(e.target.value)} aria-invalid={!flexDepositAmountValid} aria-describedby={!flexDepositAmountValid ? "flex-deposit-amount-error" : undefined} />
+                    </label>
+                    {!flexDepositAmountValid && <small id="flex-deposit-amount-error" className="status-error amount-error" role="alert">Enter an amount greater than zero, with up to 18 decimal places.</small>}
                     <div className="button-row">
                       <button className="button button-primary" disabled={!canUseFlex || !flexAddress || !flexDepositAmountValid || flexWrite.isPending || flexPaused.data !== false} onClick={() => flexWrite.writeContract({ chainId: DIANA_CHAIN_ID, address: flexAddress!, abi: flexAbi.abi, functionName: "deposit", value: flexDepositAmountValue })}>{flexWrite.isPending ? "Confirm in wallet…" : "Deposit"}</button>
                       <button className="button button-secondary" disabled={!canUseFlex || !flexAddress || !flexDepositAmountValid || flexWrite.isPending} onClick={() => flexWrite.writeContract({ chainId: DIANA_CHAIN_ID, address: flexAddress!, abi: flexAbi.abi, functionName: "withdraw", args: [flexDepositAmountValue] })}>Withdraw</button>
@@ -1372,8 +1374,10 @@ export function App() {
                       {lockAddress && canTransact && <small className={lockOwner.isLoading || lockBal.isLoading || lockMaturity.isLoading || lockNameRead.isLoading || lockPaused.isLoading ? "muted" : canUseLock ? "status-verified" : "status-error"}>{lockOwner.isLoading || lockBal.isLoading || lockMaturity.isLoading || lockNameRead.isLoading || lockPaused.isLoading ? "Verifying vault…" : canUseLock ? "Verified" : "Vault not verified for this wallet."}</small>}
                     </details>
                     {lockPaused.data === true && <p className="status-warning">Deposits are paused. Withdrawals remain available after maturity.</p>}
-                    <label className="field-label">Amount (QOR)<input inputMode="decimal" value={lockDepositAmount} onChange={(e) => setLockDepositAmount(e.target.value)} /></label>
-                    {!lockDepositAmountValid && <small className="status-error amount-error">Enter an amount greater than zero, with up to 18 decimal places.</small>}
+                    <label className="field-label">Amount (QOR)
+                      <input id="lock-deposit-amount" inputMode="decimal" value={lockDepositAmount} onChange={(e) => setLockDepositAmount(e.target.value)} aria-invalid={!lockDepositAmountValid} aria-describedby={!lockDepositAmountValid ? "lock-deposit-amount-error" : undefined} />
+                    </label>
+                    {!lockDepositAmountValid && <small id="lock-deposit-amount-error" className="status-error amount-error" role="alert">Enter an amount greater than zero, with up to 18 decimal places.</small>}
                     <p className="muted">Withdrawals unlock at maturity.</p>
                     <div className="button-row">
                       <button className="button button-primary" disabled={!canUseLock || !lockAddress || !lockDepositAmountValid || lockWrite.isPending || lockPaused.data !== false} onClick={() => lockWrite.writeContract({ chainId: DIANA_CHAIN_ID, address: lockAddress!, abi: lockAbi.abi, functionName: "deposit", value: lockDepositAmountValue })}>Deposit</button>
@@ -1396,8 +1400,10 @@ export function App() {
                       {goalAddress && canTransact && <small className={goalOwner.isLoading || goalBal.isLoading || goalTarget.isLoading || goalDeadline.isLoading || goalTitle.isLoading || goalProg.isLoading || goalReached.isLoading || goalPaused.isLoading ? "muted" : canUseGoal ? "status-verified" : "status-error"}>{goalOwner.isLoading || goalBal.isLoading || goalTarget.isLoading || goalDeadline.isLoading || goalTitle.isLoading || goalProg.isLoading || goalReached.isLoading || goalPaused.isLoading ? "Verifying vault…" : canUseGoal ? "Verified" : "Vault not verified for this wallet."}</small>}
                     </details>
                     {goalPaused.data === true && <p className="status-warning">Contributions are paused. Withdrawals remain available when the goal unlocks.</p>}
-                    <label className="field-label">Amount (QOR)<input inputMode="decimal" value={goalContributionAmount} onChange={(e) => setGoalContributionAmount(e.target.value)} /></label>
-                    {!goalContributionAmountValid && <small className="status-error amount-error">Enter an amount greater than zero, with up to 18 decimal places.</small>}
+                    <label className="field-label">Amount (QOR)
+                      <input id="goal-contribution-amount" inputMode="decimal" value={goalContributionAmount} onChange={(e) => setGoalContributionAmount(e.target.value)} aria-invalid={!goalContributionAmountValid} aria-describedby={!goalContributionAmountValid ? "goal-contribution-amount-error" : undefined} />
+                    </label>
+                    {!goalContributionAmountValid && <small id="goal-contribution-amount-error" className="status-error amount-error" role="alert">Enter an amount greater than zero, with up to 18 decimal places.</small>}
                     <p className="muted">Unlocks when the target is reached or the deadline arrives.</p>
                     <div className="button-row">
                       <button className="button button-primary" disabled={!canUseGoal || !goalAddress || !goalContributionAmountValid || goalWrite.isPending || goalPaused.data !== false} onClick={() => goalWrite.writeContract({ chainId: DIANA_CHAIN_ID, address: goalAddress!, abi: goalAbi.abi, functionName: "deposit", value: goalContributionAmountValue })}>Contribute</button>
@@ -1424,8 +1430,10 @@ export function App() {
                       {saveAddress && canTransact && <small className={saveOwner.isLoading || saveBal.isLoading || saveNextRun.isLoading || saveDestinationRead.isLoading || saveDestinationOwner.isLoading || saveDestinationPrincipal.isLoading || saveDestinationPaused.isLoading ? "muted" : canUseSave ? "status-verified" : "status-error"}>{saveOwner.isLoading || saveBal.isLoading || saveNextRun.isLoading || saveDestinationRead.isLoading || saveDestinationOwner.isLoading || saveDestinationPrincipal.isLoading || saveDestinationPaused.isLoading ? "Verifying schedule…" : canUseSave ? "Verified" : "Schedule or destination not verified."}</small>}
                     </details>
                     {saveDestinationPaused.data === true && <p className="status-warning">The destination vault is paused. OwoSave cannot complete a cycle until deposits are resumed.</p>}
-                    <label className="field-label">Prefund amount (QOR)<input inputMode="decimal" value={savePrefundAmount} onChange={(e) => setSavePrefundAmount(e.target.value)} /></label>
-                    {!savePrefundAmountValid && <small className="status-error amount-error">Enter an amount greater than zero, with up to 18 decimal places.</small>}
+                    <label className="field-label">Prefund amount (QOR)
+                      <input id="save-prefund-amount" inputMode="decimal" value={savePrefundAmount} onChange={(e) => setSavePrefundAmount(e.target.value)} aria-invalid={!savePrefundAmountValid} aria-describedby={!savePrefundAmountValid ? "save-prefund-amount-error" : undefined} />
+                    </label>
+                    {!savePrefundAmountValid && <small id="save-prefund-amount-error" className="status-error amount-error" role="alert">Enter an amount greater than zero, with up to 18 decimal places.</small>}
                     <p className="muted">Fixed amount and destination. Underfunded cycles are skipped, not charged later.</p>
                     <div className="button-row button-row-wrap">
                       <button className="button button-primary" disabled={!canUseSave || !saveAddress || !savePrefundAmountValid || saveWrite.isPending || !!saveCancelled.data} onClick={() => saveWrite.writeContract({ chainId: DIANA_CHAIN_ID, address: saveAddress!, abi: saveAbi.abi, functionName: "prefund", value: savePrefundAmountValue })}>Add prefunding</button>

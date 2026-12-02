@@ -14,7 +14,7 @@ permissions:
 
 concurrency:
   group: owovest-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   verify:
@@ -84,6 +84,7 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/owovest-playwright/node_modules
           OWOVEST_BASE_URL: http://127.0.0.1:4173
+          OWOVEST_SCREENSHOT_DIR: test-results/ui-review
         run: |
           pnpm exec vite preview --host 127.0.0.1 --port 4173 --strictPort > "$RUNNER_TEMP/owovest-preview.log" 2>&1 &
           preview_pid=$!
@@ -99,3 +100,30 @@ jobs:
           fi
           pnpm run e2e:smoke
           pnpm run e2e:wallet
+
+      - name: Run Impeccable UI detector
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          url="https://github.com/pbakaus/impeccable/releases/download/engine-v0.1.5/impeccable-linux-x64"
+          binary="$RUNNER_TEMP/impeccable"
+          curl -fsSL --retry 2 -o "$binary" "$url"
+          curl -fsSL --retry 2 -o "$binary.sha256" "$url.sha256"
+          expected="$(awk '{print $1}' "$binary.sha256")"
+          actual="$(sha256sum "$binary" | awk '{print $1}')"
+          test "$expected" = "$actual"
+          chmod +x "$binary"
+          mkdir -p apps/web/test-results/ui-review
+          scan_status=0
+          "$binary" detect --json apps/web/src > apps/web/test-results/ui-review/impeccable-findings.json || scan_status=$?
+          cat apps/web/test-results/ui-review/impeccable-findings.json
+          if [ "$scan_status" -gt 2 ]; then exit "$scan_status"; fi
+
+      - name: Upload desktop and mobile UI review screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: owovest-ui-review-${{ github.sha }}
+          path: apps/web/test-results/ui-review/
+          if-no-files-found: warn
+          retention-days: 3

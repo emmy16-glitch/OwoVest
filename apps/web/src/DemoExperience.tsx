@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Icon, type IconName } from "./components/Icon";
 
 type DemoProduct = "flex" | "lock" | "goal" | "save";
 type DemoStage = "configure" | "review" | "success";
@@ -9,11 +10,11 @@ const DAY = 24 * 60 * 60 * 1000;
 const STARTING_BALANCE = 250;
 const DEMO_ADDRESS = "0x71A4...D42E";
 
-const productDetails: Record<DemoProduct, { name: string; label: string; description: string; icon: string }> = {
-  flex: { name: "OwoFlex", label: "Flexible savings", description: "Save now and withdraw whenever you need.", icon: "↗" },
-  lock: { name: "OwoLock", label: "Fixed-term savings", description: "Choose a period and keep your money locked until maturity.", icon: "⌑" },
-  goal: { name: "OwoGoals", label: "Target savings", description: "Build towards a target. Unlock when you reach it or the deadline arrives.", icon: "◎" },
-  save: { name: "OwoSave", label: "Recurring savings", description: "Prefund a schedule that moves a fixed amount into your OwoFlex vault.", icon: "↻" },
+const productDetails: Record<DemoProduct, { name: string; label: string; description: string; icon: IconName }> = {
+  flex: { name: "OwoFlex", label: "Flexible savings", description: "Save now and withdraw whenever you need.", icon: "wallet" },
+  lock: { name: "OwoLock", label: "Fixed-term savings", description: "Choose a period and keep your money locked until maturity.", icon: "lock" },
+  goal: { name: "OwoGoals", label: "Target savings", description: "Build towards a target. Unlock when you reach it or the deadline arrives.", icon: "target" },
+  save: { name: "OwoSave", label: "Recurring savings", description: "Prefund a schedule that moves a fixed amount into your OwoFlex vault.", icon: "repeat" },
 };
 
 function formatQor(value: number) {
@@ -299,56 +300,41 @@ export default function DemoExperience() {
     <section className="demo-experience" aria-labelledby="demo-title">
       <div className="demo-page-heading">
         <div>
-          <span className="eyebrow">INTERACTIVE WALKTHROUGH</span>
-          <h1 id="demo-title">Try OwoVest with demo funds.</h1>
-          <p>Connect a sample wallet, choose how you want to save, review the details and see what happens next.</p>
+          <h1 id="demo-title">Try OwoVest</h1>
+          <p>Explore the four savings products with sample QOR.</p>
         </div>
-        <span className="demo-mode-pill"><i /> Simulation mode</span>
       </div>
 
       <div className="demo-safety-banner" role="note">
-        <span className="demo-safety-icon">i</span>
+        <span className="demo-safety-icon"><Icon name="info" size={14} /></span>
         <div>
-          <strong>This is a safe, simulated experience.</strong>
-          <p>No QoreX extension, real wallet, private key or blockchain transaction is used. The sample balance is fictional and resets when you refresh the page.</p>
+          <strong>Demo only</strong>
+          <p>Uses fictional QOR. No wallet or blockchain transaction is involved.</p>
         </div>
       </div>
 
       <div className="demo-wallet-bar">
         <div className="demo-wallet-identity">
-          <span className="demo-wallet-icon">◉</span>
-          <div><span className="eyebrow">SAMPLE WALLET</span><strong>{connected ? "Demo wallet connected" : "Wallet not connected"}</strong><small>{connected ? DEMO_ADDRESS : "Connect the sample wallet to begin"}</small></div>
+          <span className="demo-wallet-icon"><Icon name="wallet" size={22} /></span>
+          <div><strong>{connected ? "Demo wallet connected" : "Not connected"}</strong><small>{connected ? DEMO_ADDRESS : "Start with 250 sample QOR"}</small></div>
         </div>
-        <div className="demo-wallet-balance"><span>AVAILABLE DEMO BALANCE</span><strong>{connected ? `${formatQor(walletBalance)} QOR` : "— QOR"}</strong></div>
+        <div className="demo-wallet-balance"><span>AVAILABLE</span><strong>{connected ? `${formatQor(walletBalance)} QOR` : "— QOR"}</strong></div>
         <button className="button button-primary demo-wallet-button" type="button" onClick={connected ? resetDemo : connectDemoWallet}>
-          {connected ? "Reset demo" : "Connect demo wallet"}
+          {connected ? "Reset demo" : "Start demo"}
         </button>
       </div>
 
-      {!connected ? (
-        <div className="demo-welcome panel">
-          <div className="demo-welcome-art" aria-hidden="true"><span className="demo-orbit demo-orbit-one" /><span className="demo-orbit demo-orbit-two" /><span className="demo-art-coin">Q</span></div>
-          <div className="demo-welcome-copy">
-            <span className="eyebrow">YOUR FIRST SAVE STARTS HERE</span>
-            <h2>See the whole journey before using your real wallet.</h2>
-            <p>We'll give you a sample balance of 250 QOR. You can make deposits, lock funds, reach a savings goal, run a recurring transfer and try withdrawals without spending anything.</p>
-            <button className="button button-primary" type="button" onClick={connectDemoWallet}>Start the demo <span>→</span></button>
-            <small>No signup. No wallet extension. No real funds.</small>
-          </div>
-        </div>
-      ) : (
+      {connected && (
         <>
           <div className="demo-progress">
             <div className="demo-progress-heading">
-              <div><span className="eyebrow">YOUR GUIDED JOURNEY</span><h2>Make your first demo save</h2></div>
               <span className="demo-clock">Demo time · {currentDemoTime}</span>
             </div>
-            <div className="demo-steps" aria-label="Demo progress">
-              <span className="demo-step done"><i>✓</i> Wallet connected</span>
-              <span className={stage === "configure" ? "demo-step active" : "demo-step done"}><i>{stage === "configure" ? "2" : "✓"}</i> Choose savings</span>
-              <span className={stage === "review" ? "demo-step active" : stage === "success" ? "demo-step done" : "demo-step"}><i>{stage === "success" ? "✓" : "3"}</i> Review</span>
-              <span className={stage === "success" ? "demo-step active" : "demo-step"}><i>4</i> Complete</span>
-            </div>
+            <ol className="demo-steps" aria-label="Demo progress">
+              <li className={stage === "configure" ? "demo-step active" : "demo-step done"} aria-current={stage === "configure" ? "step" : undefined}><i>{stage === "configure" ? "1" : <Icon name="check" size={11} />}</i> Choose</li>
+              <li className={stage === "review" ? "demo-step active" : stage === "success" ? "demo-step done" : "demo-step"} aria-current={stage === "review" ? "step" : undefined}><i>{stage === "success" ? <Icon name="check" size={11} /> : "2"}</i> Review</li>
+              <li className={stage === "success" ? "demo-step active" : "demo-step"} aria-current={stage === "success" ? "step" : undefined}><i>3</i> Complete</li>
+            </ol>
           </div>
 
           {error && <p className="status-error demo-global-error" role="alert">{error}</p>}
@@ -356,26 +342,23 @@ export default function DemoExperience() {
             <section className="panel demo-builder">
               {stage === "configure" && (
                 <>
-                  <div className="demo-section-heading">
-                    <div><span className="eyebrow">STEP 02 · CHOOSE YOUR STYLE</span><h2>How would you like to save?</h2></div>
-                    <span className="demo-step-count">01 / 03</span>
-                  </div>
+                  <div className="demo-section-heading"><h2>Choose a product</h2></div>
                   <div className="demo-product-options" role="group" aria-label="Savings product">
                     {(Object.keys(productDetails) as DemoProduct[]).map((key) => {
                       const product = productDetails[key];
                       return (
                         <button className={selectedProduct === key ? "demo-product-option selected" : "demo-product-option"}
                           type="button" key={key} aria-pressed={selectedProduct === key} onClick={() => selectProduct(key)}>
-                          <span className={`demo-product-icon demo-icon-${key}`}>{product.icon}</span>
+                          <span className={`demo-product-icon demo-icon-${key}`}><Icon name={product.icon} size={18} /></span>
                           <span><strong>{product.name}</strong><small>{product.label}</small></span>
-                          <i>{selectedProduct === key ? "✓" : "+"}</i>
+                          <i><Icon name={selectedProduct === key ? "check" : "plus"} size={13} /></i>
                         </button>
                       );
                     })}
                   </div>
 
                   <div className="demo-selected-product">
-                    <div className={`demo-product-icon demo-icon-${selectedProduct}`}>{selectedProductInfo.icon}</div>
+                    <div className={`demo-product-icon demo-icon-${selectedProduct}`}><Icon name={selectedProductInfo.icon} size={20} /></div>
                     <div><strong>{selectedProductInfo.name}</strong><p>{selectedProductInfo.description}</p></div>
                   </div>
 
@@ -383,23 +366,28 @@ export default function DemoExperience() {
                     {selectedProduct !== "save" ? (
                       <label className="field-label">
                         {selectedProduct === "goal" ? "Contribution amount (QOR)" : "Amount to save (QOR)"}
-                        <input aria-label={selectedProduct === "goal" ? "Contribution amount" : "Amount to save"} type="number" min="0.01" step="0.01" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} />
+                        <input id="demo-amount" aria-label={selectedProduct === "goal" ? "Contribution amount" : "Amount to save"} type="number" min="0.01" step="0.01" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} aria-invalid={!amountIsValid || selectedAmount > walletBalance} aria-describedby={!amountIsValid || selectedAmount > walletBalance ? "demo-amount-error" : undefined} />
                       </label>
                     ) : (
                       <label className="field-label">Amount to set aside (QOR)
-                        <input aria-label="Amount to set aside" type="number" min="0.01" step="0.01" inputMode="decimal" value={prefundAmount} onChange={(event) => setPrefundAmount(event.target.value)} />
+                        <input id="demo-amount" aria-label="Amount to set aside" type="number" min="0.01" step="0.01" inputMode="decimal" value={prefundAmount} onChange={(event) => setPrefundAmount(event.target.value)} aria-invalid={!amountIsValid || selectedAmount > walletBalance} aria-describedby={!amountIsValid || selectedAmount > walletBalance ? "demo-amount-error" : undefined} />
                       </label>
                     )}
-                    {selectedProduct === "lock" && <label className="field-label">Lock duration (days)<input aria-label="Lock duration" type="number" min="1" max="3650" step="1" value={lockDays} onChange={(event) => setLockDays(event.target.value)} disabled={lockMaturityAt !== null} /></label>}
+                    {selectedProduct === "lock" && <label className="field-label">Lock duration (days)<input aria-label="Lock duration" type="number" min="1" max="3650" step="1" value={lockDays} onChange={(event) => setLockDays(event.target.value)} disabled={lockMaturityAt !== null} aria-invalid={!lockValid} aria-describedby={!lockValid ? "demo-lock-error" : undefined} /></label>}
                     {selectedProduct === "goal" && <>
-                      <label className="field-label">Savings target (QOR)<input aria-label="Savings target" type="number" min="0.01" step="0.01" value={goalTargetInput} onChange={(event) => setGoalTargetInput(event.target.value)} disabled={goalCreated} /></label>
-                      <label className="field-label">Goal deadline (days)<input aria-label="Goal deadline" type="number" min="1" max="3650" step="1" value={goalDays} onChange={(event) => setGoalDays(event.target.value)} disabled={goalCreated} /></label>
+                      <label className="field-label">Savings target (QOR)<input aria-label="Savings target" type="number" min="0.01" step="0.01" value={goalTargetInput} onChange={(event) => setGoalTargetInput(event.target.value)} disabled={goalCreated} aria-invalid={!goalValid} aria-describedby={!goalValid ? "demo-goal-error" : undefined} /></label>
+                      <label className="field-label">Goal deadline (days)<input aria-label="Goal deadline" type="number" min="1" max="3650" step="1" value={goalDays} onChange={(event) => setGoalDays(event.target.value)} disabled={goalCreated} aria-invalid={!goalValid} aria-describedby={!goalValid ? "demo-goal-error" : undefined} /></label>
                     </>}
                     {selectedProduct === "save" && <>
-                      <label className="field-label">Amount per cycle (QOR)<input aria-label="Amount per cycle" type="number" min="0.01" step="0.01" value={cycleAmount} onChange={(event) => setCycleAmount(event.target.value)} disabled={scheduleCreated && !scheduleCancelled} /></label>
-                      <label className="field-label">Transfer frequency (days)<input aria-label="Transfer frequency" type="number" min="1" max="3650" step="1" value={cycleDays} onChange={(event) => setCycleDays(event.target.value)} disabled={scheduleCreated && !scheduleCancelled} /></label>
+                      <label className="field-label">Amount per cycle (QOR)<input aria-label="Amount per cycle" type="number" min="0.01" step="0.01" value={cycleAmount} onChange={(event) => setCycleAmount(event.target.value)} disabled={scheduleCreated && !scheduleCancelled} aria-invalid={!saveValid} aria-describedby={!saveValid ? "demo-save-error" : undefined} /></label>
+                      <label className="field-label">Transfer frequency (days)<input aria-label="Transfer frequency" type="number" min="1" max="3650" step="1" value={cycleDays} onChange={(event) => setCycleDays(event.target.value)} disabled={scheduleCreated && !scheduleCancelled} aria-invalid={!saveValid} aria-describedby={!saveValid ? "demo-save-error" : undefined} /></label>
                     </>}
                   </div>
+
+                  {(!amountIsValid || selectedAmount > walletBalance) && <p id="demo-amount-error" className="status-error demo-validation-message" role="status" aria-live="polite">{!amountIsValid ? "Enter an amount greater than zero." : `Your sample wallet has ${formatQor(walletBalance)} QOR available.`}</p>}
+                  {selectedProduct === "lock" && !lockValid && <p id="demo-lock-error" className="status-error demo-validation-message" role="status" aria-live="polite">Choose a lock period between 1 and 3,650 days.</p>}
+                  {selectedProduct === "goal" && !goalValid && <p id="demo-goal-error" className="status-error demo-validation-message" role="status" aria-live="polite">Enter a goal target greater than zero and a deadline between 1 and 3,650 days.</p>}
+                  {selectedProduct === "save" && !saveValid && <p id="demo-save-error" className="status-error demo-validation-message" role="status" aria-live="polite">Use a positive cycle amount and a frequency between 1 and 3,650 days. Prefunding must cover at least one cycle.</p>}
 
                   {selectedProduct === "lock" && lockMaturityAt !== null && <p className="demo-inline-note">This demo vault's maturity is fixed at creation. Additional deposits do not extend the lock.</p>}
                   {selectedProduct === "goal" && goalCreated && <p className="demo-inline-note">Your goal is already set to {formatQor(goalTarget)} QOR with a deadline of {formatDate(goalDeadlineAt)}. New saves will add to this goal.</p>}
@@ -408,17 +396,15 @@ export default function DemoExperience() {
 
                   <div className="demo-review-footer">
                     <span>Wallet available after save <strong>{amountIsValid ? `${formatQor(walletBalance - selectedAmount)} QOR` : "—"}</strong></span>
-                    <button className="button button-primary" type="button" disabled={!canReview} onClick={reviewSave}>Review demo save <span>→</span></button>
+                    <button className="button button-primary" type="button" disabled={!canReview} onClick={reviewSave}>Review demo save <Icon name="arrow-right" size={14} className="inline-icon" /></button>
                   </div>
-                  {amountIsValid && selectedAmount > walletBalance && <p className="status-error">Your sample wallet has {formatQor(walletBalance)} QOR available.</p>}
                 </>
               )}
 
               {stage === "review" && (
                 <div className="demo-review-screen">
-                  <span className="eyebrow">STEP 03 · CHECK THE DETAILS</span>
-                  <h2>Review your savings.</h2>
-                  <p>In the live app, this is where you would review the transaction and approve it in QoreX. Here, the confirmation is simulated.</p>
+                  <h2>Review your save</h2>
+                  <p>Check the details before confirming.</p>
                   <div className="demo-review-amount"><span>Amount to save</span><strong>{formatQor(selectedAmount)} <small>QOR</small></strong></div>
                   <div className="demo-review-rows">
                     <div><span>Savings product</span><strong>{selectedProductInfo.name}</strong></div>
@@ -431,32 +417,27 @@ export default function DemoExperience() {
                   </div>
                   <div className="demo-review-actions">
                     <button className="button button-quiet" type="button" onClick={() => setStage("configure")}>Back to edit</button>
-                    <button className="button button-primary" type="button" onClick={confirmDemoSave}>Confirm demo save <span>✓</span></button>
+                    <button className="button button-primary" type="button" onClick={confirmDemoSave}>Confirm demo save <Icon name="check" size={14} className="inline-icon" /></button>
                   </div>
-                  <p className="demo-no-chain-note">This button changes only the sample balances shown in this demo. It does not call QoreX or submit a transaction.</p>
                 </div>
               )}
 
               {stage === "success" && receipt && (
                 <div className="demo-success-screen" role="status">
-                  <div className="demo-success-mark">✓</div>
-                  <span className="eyebrow">DEMO ACTION COMPLETE</span>
+                  <div className="demo-success-mark"><Icon name="check-circle" size={36} /></div>
                   <h2>{receipt.title}</h2>
                   <strong className="demo-success-amount">{formatQor(receipt.amount)} <small>QOR</small></strong>
                   <p>{receipt.detail}</p>
                   <div className="demo-receipt-line"><span>Demo receipt</span><strong>{receipt.id}</strong></div>
-                  <div className="demo-receipt-line"><span>Status</span><strong className="demo-status-success">Simulated successfully</strong></div>
-                  <button className="button button-primary" type="button" onClick={() => { setStage("configure"); setError(""); }}>Make another demo action <span>→</span></button>
-                  <small className="demo-no-chain-note">This is not a blockchain transaction receipt or transaction hash.</small>
+                  <div className="demo-receipt-line"><span>Status</span><strong className="demo-status-success">Completed in demo</strong></div>
+                  <button className="button button-primary" type="button" onClick={() => { setStage("configure"); setError(""); }}>Make another demo action <Icon name="arrow-right" size={14} className="inline-icon" /></button>
                 </div>
               )}
             </section>
 
             <aside className="demo-dashboard">
-              <section className="panel demo-summary-card">
-                <div className="demo-summary-top"><span className="eyebrow">DEMO PORTFOLIO</span><span className="demo-live-dot">● Live simulation</span></div>
-                <strong>{formatQor(flexBalance + lockBalance + goalBalance + scheduleBalance)} <small>QOR</small></strong>
-                <p>Total currently held across your simulated savings products.</p>
+              <section className="panel demo-summary-card" aria-label="Demo balances">
+                <div className="demo-summary-heading"><h2>Demo balances</h2><span className="demo-live-dot">Simulation only</span></div>
                 <div className="demo-summary-breakdown">
                   <div><span>Available in wallet</span><strong>{formatQor(walletBalance)} QOR</strong></div>
                   <div><span>In savings products</span><strong>{formatQor(flexBalance + lockBalance + goalBalance + scheduleBalance)} QOR</strong></div>
@@ -464,7 +445,7 @@ export default function DemoExperience() {
               </section>
 
               <section className="panel demo-vault-card">
-                <div className="demo-vault-heading"><span className="demo-product-icon demo-icon-flex">↗</span><div><span className="eyebrow">FLEXIBLE SAVINGS</span><h3>OwoFlex</h3></div><span className="demo-status-pill">Available</span></div>
+                <div className="demo-vault-heading"><span className="demo-product-icon demo-icon-flex"><Icon name="wallet" size={18} /></span><div><h3>OwoFlex</h3></div><span className="demo-status-pill">Available</span></div>
                 <strong className="demo-vault-amount">{formatQor(flexBalance)} <small>QOR</small></strong>
                 <p>Withdraw any time. OwoSave transfers also arrive here.</p>
                 <div className="demo-withdraw-row">
@@ -474,29 +455,29 @@ export default function DemoExperience() {
               </section>
 
               <section className="panel demo-vault-card">
-                <div className="demo-vault-heading"><span className="demo-product-icon demo-icon-lock">⌑</span><div><span className="eyebrow">FIXED TERM</span><h3>OwoLock</h3></div><span className={lockUnlocked ? "demo-status-pill unlocked" : "demo-status-pill locked"}>{lockBalance <= 0 ? "Empty" : lockUnlocked ? "Unlocked" : "Locked"}</span></div>
+                <div className="demo-vault-heading"><span className="demo-product-icon demo-icon-lock"><Icon name="lock" size={18} /></span><div><h3>OwoLock</h3></div><span className={lockUnlocked ? "demo-status-pill unlocked" : "demo-status-pill locked"}>{lockBalance <= 0 ? "Empty" : lockUnlocked ? "Unlocked" : "Locked"}</span></div>
                 <strong className="demo-vault-amount">{formatQor(lockBalance)} <small>QOR</small></strong>
                 <div className="demo-vault-detail"><span>Maturity date</span><strong>{formatDate(lockMaturityAt)}</strong></div>
                 {lockBalance > 0 && !lockUnlocked && <button className="button button-quiet demo-full-button" type="button" onClick={() => advanceTime(0, "Fast-forwarded to the OwoLock maturity date.", lockMaturityAt ?? undefined)}>Fast-forward to unlock</button>}
                 {lockBalance > 0 && lockUnlocked && <button className="button button-secondary demo-full-button" type="button" onClick={() => withdraw("lock")}>Withdraw from OwoLock</button>}
-                <small className="demo-rule-note">{lockBalance > 0 && !lockUnlocked ? "Withdrawals are blocked until the maturity date." : lockBalance > 0 ? "Matured. You can now withdraw." : "Create an OwoLock demo to see how fixed terms work."}</small>
+                <small className="demo-rule-note">{lockBalance > 0 && !lockUnlocked ? "Withdrawals unlock at maturity." : lockBalance > 0 ? "Matured. Withdrawals are available." : "No OwoLock vault yet."}</small>
               </section>
 
               <section className="panel demo-vault-card">
-                <div className="demo-vault-heading"><span className="demo-product-icon demo-icon-goal">◎</span><div><span className="eyebrow">TARGET SAVINGS</span><h3>OwoGoals</h3></div><span className={goalUnlocked ? "demo-status-pill unlocked" : "demo-status-pill locked"}>{!goalCreated ? "Not started" : goalReached ? "Target reached" : goalUnlocked ? "Deadline reached" : "In progress"}</span></div>
+                <div className="demo-vault-heading"><span className="demo-product-icon demo-icon-goal"><Icon name="target" size={18} /></span><div><h3>OwoGoals</h3></div><span className={goalUnlocked ? "demo-status-pill unlocked" : "demo-status-pill locked"}>{!goalCreated ? "Not started" : goalReached ? "Target reached" : goalUnlocked ? "Deadline reached" : "In progress"}</span></div>
                 <strong className="demo-vault-amount">{formatQor(goalBalance)} <small>QOR</small></strong>
                 {goalCreated && <>
                   <div className="demo-goal-meta"><span>Target <strong>{formatQor(goalTarget)} QOR</strong></span><span>{goalProgress.toFixed(0)}%</span></div>
-                  <div className="demo-goal-track"><span style={{ width: `${goalProgress}%` }} /></div>
+                  <div className="demo-goal-track"><span style={{ transform: `scaleX(${goalProgress / 100})` }} /></div>
                   <div className="demo-vault-detail"><span>Deadline</span><strong>{formatDate(goalDeadlineAt)}</strong></div>
                 </>}
                 {goalCreated && !goalUnlocked && goalDeadlineAt !== null && <button className="button button-quiet demo-full-button" type="button" onClick={() => advanceTime(0, "Fast-forwarded to the OwoGoals deadline.", goalDeadlineAt)}>Fast-forward to deadline</button>}
                 {goalCreated && goalUnlocked && <button className="button button-secondary demo-full-button" type="button" disabled={goalBalance <= 0} onClick={() => withdraw("goal")}>Withdraw from OwoGoals</button>}
-                <small className="demo-rule-note">{!goalCreated ? "Set a target and deadline to start a goal." : goalReached ? "Your target has been reached. The goal is unlocked." : goalUnlocked ? "The deadline has arrived. Your funds are unlocked." : "Reach your target or wait until the deadline to withdraw."}</small>
+                <small className="demo-rule-note">{!goalCreated ? "Set a target and deadline to begin." : goalReached ? "Target reached. Withdrawals are available." : goalUnlocked ? "Deadline reached. Withdrawals are available." : "Unlocks at the target or deadline."}</small>
               </section>
 
               <section className="panel demo-vault-card">
-                <div className="demo-vault-heading"><span className="demo-product-icon demo-icon-save">↻</span><div><span className="eyebrow">RECURRING SAVINGS</span><h3>OwoSave</h3></div><span className={scheduleCancelled ? "demo-status-pill locked" : schedulePaused ? "demo-status-pill locked" : scheduleCreated ? "demo-status-pill unlocked" : "demo-status-pill"}>{scheduleCancelled ? "Cancelled" : schedulePaused ? "Paused" : scheduleCreated ? "Active" : "Not started"}</span></div>
+                <div className="demo-vault-heading"><span className="demo-product-icon demo-icon-save"><Icon name="repeat" size={18} /></span><div><h3>OwoSave</h3></div><span className={scheduleCancelled ? "demo-status-pill locked" : schedulePaused ? "demo-status-pill locked" : scheduleCreated ? "demo-status-pill unlocked" : "demo-status-pill"}>{scheduleCancelled ? "Cancelled" : schedulePaused ? "Paused" : scheduleCreated ? "Active" : "Not started"}</span></div>
                 <strong className="demo-vault-amount">{formatQor(scheduleBalance)} <small>QOR prefunded</small></strong>
                 {scheduleCreated && <>
                   <div className="demo-vault-detail"><span>Per cycle</span><strong>{formatQor(scheduleCycleAmount)} QOR</strong></div>
@@ -510,18 +491,18 @@ export default function DemoExperience() {
                   </div>
                   {scheduleCreated && !scheduleCancelled && !schedulePaused && <button className="button button-quiet demo-full-button" type="button" onClick={() => advanceTime(scheduleIntervalDays, `Advanced the demo clock by ${scheduleIntervalDays} days.`)}>Advance {scheduleIntervalDays} days</button>}
                 </>}
-                <small className="demo-rule-note">{!scheduleCreated ? "Create a recurring schedule to see automated savings in action." : scheduleCancelled ? "The schedule has stopped. Unused prefunding has been returned." : schedulePaused ? "Scheduled transfers are paused." : scheduleDue ? "A cycle is due. Run it to move funds into OwoFlex." : "Your prefunding stays here until a cycle is due."}</small>
+                <small className="demo-rule-note">{!scheduleCreated ? "No recurring schedule yet." : scheduleCancelled ? "Cancelled. Unused funds were returned." : schedulePaused ? "Transfers paused." : scheduleDue ? "A cycle is due." : "Funds stay here until the next cycle."}</small>
               </section>
             </aside>
           </div>
 
           <section className="panel demo-activity-panel">
-            <div className="demo-activity-heading"><div><span className="eyebrow">YOUR DEMO JOURNEY</span><h2>Activity history</h2></div><span>{activity.length} simulated event{activity.length === 1 ? "" : "s"}</span></div>
-            {activity.length === 0 ? <p className="demo-empty-activity">Your demo actions will appear here as you use OwoVest.</p> : (
+            <div className="demo-activity-heading"><div><h2>Recent activity</h2></div><span>{activity.length} event{activity.length === 1 ? "" : "s"}</span></div>
+            {activity.length === 0 ? <p className="demo-empty-activity">Your demo activity will appear here.</p> : (
               <div className="demo-activity-list">
                 {activity.map((item) => (
                   <div className="demo-activity-item" key={item.id}>
-                    <span className="demo-activity-mark">✓</span>
+                    <span className="demo-activity-mark"><Icon name="check" size={15} /></span>
                     <div><strong>{item.title}</strong><small>{item.detail}</small><time>{new Date(item.at).toLocaleString()}</time></div>
                     <span className="demo-activity-amount">{item.amount !== undefined ? `${formatQor(item.amount)} QOR` : "DEMO"}</span>
                   </div>

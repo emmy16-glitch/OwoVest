@@ -1,0 +1,464 @@
+:root {
+  --owv-font-display:"Poppins","Manrope",sans-serif;
+  --owv-font-body:"Inter",ui-sans-serif,system-ui,sans-serif;
+  --owv-font-ui:"DM Sans",ui-sans-serif,system-ui,sans-serif;
+  --owv-purple:#7025c8; --owv-purple-deep:#45108f;
+  --owv-flex:#df0b67; --owv-flex-deep:#9f0749;
+  --owv-lock:#0879bd; --owv-lock-deep:#00518f;
+  --owv-goal:#087b58; --owv-goal-deep:#005b3e;
+  --owv-save:#254be5; --owv-save-deep:#172f9d;
+  --owv-night:#111219; --owv-night-raised:#1b1d27;
+  --owv-copy-muted:#596273; --owv-focus:#7025c8;
+  --muted:var(--owv-copy-muted);
+}
+html,body{font-family:var(--owv-font-body)}
+button,input,textarea,select{font-family:var(--owv-font-ui)}
+h1,h2,h3,.balance-number{font-family:var(--owv-font-display)}
+.app-shell{background-color:var(--owv-night)}
+.topbar{min-height:76px}
+.brand{font-family:var(--owv-font-display)}
+.brand small,.nav-link,.mobile-nav button,.eyebrow{font-family:var(--owv-font-ui)}
+.page-container{width:min(1260px,calc(100% - 56px))}
+.welcome-row h1{font-weight:800}
+.welcome-row p{color:#c1c3cd}
+.topbar-actions .network-indicator{display:flex;color:#d0d2dc}
+.topbar-actions .network-indicator-warning{color:#ffd18c}
+.topbar-actions .wallet-connect-button,.topbar-actions [data-testid="rk-connect-button"]{background:linear-gradient(135deg,#7429ca,#5b1eaa);border-color:transparent;color:#fff}
+.network-indicator-compact{display:none}
+
+/* Trust card: an illustrative wallet preview with floating coin details. */
+.welcome-card{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(150px,.85fr);align-items:center;gap:8px;min-height:282px}
+.welcome-copy{position:relative;z-index:2;min-width:0}
+.welcome-card h3{max-width:310px;font-size:clamp(21px,2.2vw,27px);line-height:1.14}
+.welcome-card p{max-width:330px;color:#c7c9d2;font-size:12px;line-height:1.75}
+.welcome-visual{position:relative;display:grid;min-width:0;min-height:230px;place-items:center;isolation:isolate}
+.welcome-orbit{position:absolute;border:1px solid rgba(198,159,247,.28);border-radius:50%;pointer-events:none}
+.welcome-orbit-one{width:205px;height:205px;transform:rotate(-18deg) scaleY(.72)}
+.welcome-orbit-two{width:158px;height:158px;transform:rotate(24deg) scaleY(.72);border-color:rgba(255,255,255,.15)}
+.welcome-phone{position:relative;z-index:2;width:146px;min-height:196px;padding:13px 12px;border:5px solid #393b49;border-radius:25px;background:linear-gradient(155deg,#fff,#f3effb);color:#202133;box-shadow:0 18px 32px rgba(0,0,0,.34),inset 0 0 0 1px rgba(255,255,255,.8);transform:rotate(7deg)}
+.welcome-phone-top{display:flex;align-items:center;gap:6px;color:#3e3157;font-size:8px;font-weight:800;letter-spacing:.8px}
+.welcome-phone-top>svg{margin-left:auto;color:#7025c8}
+.welcome-phone-mark{display:grid;width:18px;height:18px;place-items:center;border-radius:6px;background:#7025c8;color:#fff;font-size:11px}
+.welcome-phone-balance{display:flex;flex-direction:column;gap:5px;margin-top:17px;padding:12px 10px;border-radius:12px;background:linear-gradient(140deg,#7429ca,#4e168f);color:#fff}
+.welcome-phone-balance small{color:#e9ddfa;font-size:7px;font-weight:700;letter-spacing:.8px}
+.welcome-phone-balance strong{font-family:var(--owv-font-display);font-size:17px;letter-spacing:2px}
+.welcome-phone-balance span{color:#e9ddfa;font-size:7px}
+.welcome-phone-list{display:grid;gap:7px;margin-top:14px}
+.welcome-phone-list i{height:7px;border-radius:9px;background:#e5e0ed}
+.welcome-phone-list i:nth-child(1){width:92%}
+.welcome-phone-list i:nth-child(2){width:72%}
+.welcome-phone-list i:nth-child(3){width:82%}
+.welcome-coin{position:absolute;z-index:3;display:grid;width:43px;height:43px;place-items:center;border:4px solid #282330;border-radius:50%;background:linear-gradient(145deg,#ffe18a,#e8a832);color:#6b3a07;box-shadow:0 9px 20px rgba(0,0,0,.24)}
+.welcome-coin-left{left:2px;bottom:28px}
+.welcome-coin-right{top:20px;right:0;width:38px;height:38px;background:linear-gradient(145deg,#fff,#ded3f2);color:#7025c8}
+
+.owovest-icon{display:inline-block;flex:0 0 auto;vertical-align:middle}
+.inline-icon{margin-left:5px;vertical-align:-3px}
+.product-icon .owovest-icon,.journey-symbol .owovest-icon,.activity-mark .owovest-icon,.demo-product-icon .owovest-icon,.demo-wallet-icon .owovest-icon,.demo-activity-mark .owovest-icon,.demo-success-mark .owovest-icon,.mobile-nav .owovest-icon,.visibility-toggle .owovest-icon,.info-strip>span .owovest-icon{display:block}
+.product-icon .owovest-icon{width:21px;height:21px}
+.journey-symbol .owovest-icon{width:20px;height:20px}
+.activity-mark .owovest-icon{width:18px;height:18px}
+.demo-product-icon .owovest-icon{width:19px;height:19px}
+.demo-wallet-icon .owovest-icon{width:22px;height:22px}
+.demo-activity-mark .owovest-icon{width:15px;height:15px}
+.demo-success-mark .owovest-icon{width:36px;height:36px}
+.mobile-nav .owovest-icon{width:19px;height:19px}
+.visibility-toggle .owovest-icon{width:18px;height:18px}
+.info-strip>span .owovest-icon{width:16px;height:16px}
+.trust-points i .owovest-icon{display:block;width:12px;height:12px}
+
+.stat-card span{color:#535c6d;font-size:10px;font-weight:700}
+.stat-card strong{color:#171b27;font-size:20px}
+.stat-card small{color:#596273;font-size:10px}
+.product-card .product-tag{color:rgba(255,255,255,.98);font-size:9px}
+.product-card h3{font-size:19px}
+.product-card p{color:rgba(255,255,255,.97);font-size:11px;line-height:1.65}
+.product-card>strong{font-size:11px}
+.journey-card p{color:#596273;font-size:11px;line-height:1.7}
+.detail-row>span,.detail-grid span,.vault-balance>span{color:#596273}
+.detail-row>strong,.detail-grid strong{color:#242b39}
+.activity-copy small{color:#596273;font-size:10px}
+.activity-copy strong{color:#202635;font-size:12px}
+.field-label{color:#4b5364;font-size:12px}
+.field-label input,.field-label textarea,.field-label select{font-size:13px}
+.button{min-height:44px;font-size:12px}
+.button-primary{background:linear-gradient(135deg,#7429ca,#5b1eaa)}
+.button-secondary{color:#59209d}
+.pill{font-size:10px}
+.bottom-security-note{color:#c0c3ce}
+.site-footer{color:#b0b3bf}
+.info-strip{color:#d5d8e2}
+.info-strip p{color:#d5d8e2;font-size:11px}
+.info-strip>span,.journey-symbol,.visibility-toggle{display:grid;place-items:center}
+.mobile-nav button{min-height:50px;gap:4px;font-size:10px}
+.mobile-nav button.active{color:#fff;background:linear-gradient(135deg,#7025c8,#4c1694)}
+.demo-live-dot{display:inline-flex;align-items:center;gap:7px}
+.demo-live-dot::before{content:"";width:7px;height:7px;border-radius:50%;background:#25b985;box-shadow:0 0 0 3px rgba(37,185,133,.13)}
+:where(button,a,input,textarea,select,summary):focus-visible{outline:3px solid var(--owv-focus);outline-offset:3px}
+.mobile-nav :focus-visible{outline-color:#c49af6}
+.field-label select:focus-visible{outline:3px solid var(--owv-focus);outline-offset:3px}
+button:disabled{cursor:not-allowed}
+
+@media(max-width:900px){
+ .topbar{padding-inline:14px;gap:8px}
+ .brand{gap:8px;font-size:18px}
+ .brand-mark{width:36px;height:36px}
+ .desktop-nav{gap:0}
+ .nav-link{padding:8px 7px;font-size:10px}
+ .topbar-actions{gap:7px}
+ .topbar-actions .network-indicator{padding-inline:7px;font-size:9px}
+ .topbar-actions .wallet-connect-button,.topbar-actions [data-testid="rk-connect-button"]{max-width:112px;padding-inline:9px;font-size:10px}
+ .page-container{width:min(100% - 40px,760px)}
+ .hero-grid{grid-template-columns:1fr}
+ .welcome-card{grid-template-columns:minmax(0,1fr) 190px}
+}
+@media(max-width:700px){
+ .topbar{min-height:70px;height:auto;padding:10px 16px;gap:10px}
+ .topbar-actions{gap:8px}
+ .topbar-actions .network-indicator{min-height:32px;padding:0 8px;font-size:9px}
+ .topbar-actions .wallet-connect-button,.topbar-actions [data-testid="rk-connect-button"]{min-height:40px;padding:0 12px;font-size:11px}
+ .page-container{width:calc(100% - 32px);padding:25px 0 26px}
+ .welcome-row{align-items:flex-start;flex-direction:column;gap:12px}
+ .welcome-row h1{font-size:clamp(30px,8vw,40px)}
+ .welcome-row p{font-size:12px}
+ .hero-grid{grid-template-columns:1fr;gap:12px}
+ .welcome-card{grid-template-columns:minmax(0,1fr) 145px;min-height:255px;padding:19px}
+ .welcome-visual{min-height:195px}
+ .welcome-phone{transform:scale(.82) rotate(7deg)}
+ .welcome-coin-left{left:-4px;bottom:17px}
+ .welcome-coin-right{right:-4px;top:10px}
+ .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .product-card{min-height:220px;padding:15px}
+ .product-card p{min-height:56px;font-size:10px}
+ .section-heading{align-items:flex-start;flex-direction:column;gap:7px}
+ .section-heading p{text-align:left}
+ .journey-section{padding:19px}
+ .journey-grid{grid-template-columns:1fr}
+ .mobile-nav{padding-bottom:max(9px,env(safe-area-inset-bottom))}
+ .mobile-nav button{min-height:50px}
+ .site-footer{margin-bottom:86px}
+}
+@media(max-width:430px){
+ .topbar{padding-inline:12px;gap:7px}
+ .brand{gap:8px;font-size:18px}
+ .brand-mark{width:38px;height:38px}
+ .brand small{display:none}
+ .topbar-actions{gap:6px}
+ .topbar-actions .network-indicator{gap:5px;padding:0 6px;font-size:9px}
+ .topbar-actions .network-indicator i{width:6px;height:6px}
+ .network-indicator-label{display:none}
+ .network-indicator-compact{display:inline}
+ .topbar-actions .wallet-connect-button,.topbar-actions [data-testid="rk-connect-button"]{max-width:112px;padding-inline:8px;font-size:10px}
+ .page-container{width:calc(100% - 26px)}
+ .welcome-card{grid-template-columns:minmax(0,1fr) 112px;gap:0;padding:16px;min-height:240px}
+ .welcome-card h3{font-size:20px}
+ .welcome-card p{font-size:10px}
+ .welcome-visual{min-height:175px}
+ .welcome-phone{transform:scale(.68) rotate(7deg)}
+ .welcome-coin{width:34px;height:34px;border-width:3px}
+ .welcome-coin-left{left:-5px;bottom:15px}
+ .welcome-coin-right{width:31px;height:31px;right:-5px}
+ .product-card{min-height:216px;padding:13px}
+ .product-card h3{font-size:16px}
+ .mobile-nav button{font-size:9px}
+}
+@media(max-width:360px){
+ .product-grid{grid-template-columns:1fr}
+ .product-card{min-height:185px}
+ .topbar-actions .network-indicator{gap:4px;min-height:28px;padding:0 4px;font-size:9px}
+ .topbar-actions .wallet-connect-button,.topbar-actions [data-testid="rk-connect-button"]{max-width:96px;padding-inline:6px;font-size:9px}
+ .brand{gap:6px;font-size:16px}
+ .brand-mark{width:34px;height:34px}
+}
+
+
+
+/* Final product identity and low-clutter controls. */
+.brand-mark{background:linear-gradient(145deg,var(--owv-purple),var(--owv-purple-deep));box-shadow:0 8px 20px rgba(112,37,200,.28)}
+.icon-flex,.demo-icon-flex{background:color-mix(in srgb,var(--owv-flex) 12%,white);color:var(--owv-flex)}
+.icon-lock,.demo-icon-lock{background:color-mix(in srgb,var(--owv-lock) 12%,white);color:var(--owv-lock)}
+.icon-goal,.demo-icon-goal{background:color-mix(in srgb,var(--owv-goal) 12%,white);color:var(--owv-goal)}
+.icon-save,.demo-icon-save{background:color-mix(in srgb,var(--owv-save) 12%,white);color:var(--owv-save)}
+.demo-safety-icon{display:grid;place-items:center}
+.demo-steps{grid-template-columns:repeat(3,minmax(0,1fr))}
+.demo-step{justify-content:center}
+.vault-settings{margin:12px 0;padding:0 12px;border:1px solid #e8eaf0;border-radius:12px;background:#fafbfe}
+.vault-settings>summary,.security-details>summary{display:flex;align-items:center;justify-content:space-between;min-height:42px;color:#50586a;font-size:11px;font-weight:700;cursor:pointer;list-style:none}
+.vault-settings>summary::-webkit-details-marker,.security-details>summary::-webkit-details-marker{display:none}
+.vault-settings>summary::after,.security-details>summary::after{content:"+";color:var(--owv-purple);font-size:18px;font-weight:500}
+.vault-settings[open]>summary::after,.security-details[open]>summary::after{content:"−"}
+.vault-settings .field-label{margin:8px 0 12px}
+.vault-settings>small{display:block;margin:4px 0 12px}
+.security-details{min-width:0}
+.security-details>summary:focus-visible,.vault-settings>summary:focus-visible{outline:3px solid var(--owv-focus);outline-offset:3px;border-radius:8px}
+.security-details>summary{padding:0 2px}
+.security-details>p{color:#667080;font-size:11px;line-height:1.7}
+.security-details>.text-link{display:inline-flex;margin:5px 0 8px}
+.security-demo-details{grid-column:1/-1;padding:0 18px;border:1px solid #e8eaf0;border-radius:16px;background:#fff}
+.security-demo-details>summary{min-height:52px}
+.security-demo-details>.panel{margin:0 0 16px;box-shadow:none}
+@media(max-width:700px){.demo-steps{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.demo-step{gap:5px;padding:8px 5px;font-size:10px;line-height:1.25}.security-demo-details{padding-inline:14px}}
+@media(max-width:360px){.demo-steps{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+
+/* Progressive disclosure for secondary vault creation. */
+.deploy-panel{padding:0;overflow:hidden}
+.deploy-panel-summary{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 14px;padding:18px 22px;cursor:pointer;list-style:none}
+.deploy-panel-summary::-webkit-details-marker{display:none}
+.deploy-panel-summary:focus-visible{outline:3px solid var(--owv-focus);outline-offset:-3px}
+.deploy-panel-title{color:#1b1e2a;font-size:15px;font-weight:800}
+.deploy-panel-description{grid-column:1;color:#778092;font-size:10px}
+.deploy-panel-toggle{grid-column:2;grid-row:1/span 2;display:grid;place-items:center;width:36px;height:36px;border-radius:12px;background:#f0e8ff;color:var(--owv-purple)}
+.deploy-panel-toggle .owovest-icon{transition:transform .18s ease}
+.deploy-panel[open] .deploy-panel-toggle .owovest-icon{transform:rotate(45deg)}
+.deploy-panel-content{padding:0 22px 22px}
+.deploy-panel-content>.muted{margin:0 0 16px}
+@media(max-width:700px){
+ .deploy-panel-summary{padding:16px}
+ .deploy-panel-content{padding:0 16px 16px}
+}
+
+
+/* Wallet-first empty states and quiet loading placeholders. */
+.workspace-empty-state{display:grid;grid-template-columns:56px minmax(0,1fr);align-items:start;gap:20px;width:100%;max-width:1040px;margin:18px auto;padding:28px}
+.workspace-empty-icon{display:grid;place-items:center;width:54px;height:54px;border-radius:16px;background:rgba(112,37,200,.12);color:var(--owv-purple)}
+.workspace-empty-copy h2{margin:0;color:#171b27;font-size:20px;letter-spacing:-.45px}
+.workspace-empty-copy p{max-width:650px;margin:8px 0 0;color:#596273;font-size:12px;line-height:1.65}
+.workspace-empty-copy .workspace-empty-support{color:#697384}
+.workspace-empty-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.workspace-empty-copy small{display:block;margin-top:12px;color:#697384;font-size:10px;line-height:1.5}
+.activity-loading{display:grid;gap:14px;padding:22px}
+.activity-loading-heading{width:124px;height:16px;border-radius:6px;background:#e9ecf2}
+.activity-loading-row{display:grid;grid-template-columns:40px minmax(0,1fr) 90px;align-items:center;gap:14px;padding:12px 0;border-top:1px solid #eef0f4}
+.activity-loading-icon{width:36px;height:36px;border-radius:11px;background:#f1ebfb}
+.activity-loading-copy{display:grid;gap:7px}
+.activity-loading-copy i{display:block;height:9px;border-radius:6px;background:#edf0f4}
+.activity-loading-copy i:first-child{width:46%}
+.activity-loading-copy i:last-child{width:72%}
+.activity-loading-amount{width:64px;height:11px;border-radius:6px;background:#edf0f4;justify-self:end}
+.amount-error{margin-top:2px}
+.security-grid{align-items:start}
+@media(max-width:700px){
+ .workspace-empty-state{grid-template-columns:1fr;gap:14px;margin:16px 0;padding:18px}
+ .workspace-empty-icon{width:46px;height:46px;border-radius:14px}
+ .workspace-empty-copy h2{font-size:18px}
+ .workspace-empty-actions{gap:8px}
+ .workspace-empty-actions .button{flex:1 1 140px;min-height:44px}
+ .activity-loading{padding:16px}
+ .activity-loading-row{grid-template-columns:32px minmax(0,1fr) 52px;gap:10px}
+ .activity-loading-icon{width:30px;height:30px}
+ .activity-loading-amount{width:46px}
+}
+
+/* Short workspace screens keep the footer at the bottom without fixing it. */
+.app-shell{display:flex;flex-direction:column;min-height:100vh}
+.page-container{flex:1 0 auto}
+.site-footer{margin-top:auto}
+
+/* Equal-height vault cards keep each row and its primary actions aligned. */
+.vault-list{align-items:stretch}
+.vault-panel{display:flex;flex-direction:column;height:100%}
+.vault-panel>.button-row{margin-top:auto}
+.workspace-empty-note{font-size:10px}
+.site-footer{font-size:10px}
+.product-tag{font-size:9px}
+
+
+/* Product discovery is a compact list, with the existing four product colours. */
+.product-list{display:grid;gap:9px}
+.product-row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:14px;width:100%;min-height:76px;padding:13px 18px;border:1px solid rgba(255,255,255,.1);border-radius:15px;background:var(--owv-night-raised);color:#f4f5f9;text-align:left;cursor:pointer;transition:transform .18s cubic-bezier(.16,1,.3,1),background-color .18s ease,border-color .18s ease,box-shadow .18s ease}
+.product-row:hover{transform:translateY(-1px);border-color:rgba(175,130,235,.38);background:#20222d;box-shadow:0 10px 24px rgba(0,0,0,.16)}
+.product-row:focus-visible{outline:3px solid var(--owv-focus);outline-offset:3px}
+.product-row .product-icon{width:42px;height:42px;border-radius:13px}
+.product-row-copy{display:grid;gap:4px;min-width:0}
+.product-row-copy h3{margin:0;color:#f7f6fb;font-size:15px;font-weight:750;letter-spacing:-.02em}
+.product-row-copy p{margin:0;color:#b8bac6;font-size:12px;line-height:1.5;max-width:65ch}
+.product-row-meta{display:flex;align-items:center;gap:12px;color:#d8d5e1;font-size:12px;font-weight:700;white-space:nowrap}
+.product-row-meta .owovest-icon{color:#c49af6}
+.balance-hidden .product-row-meta .balance-value{filter:blur(7px);user-select:none}
+.vault-heading h2{margin:0;color:#202635;font-size:17px;line-height:1.25}
+.vault-panel .vault-heading h2{color:#fff}
+.security-grid .panel>h2,.security-demo-details .panel>h2{margin:12px 0 8px;color:#202635;font-size:18px;line-height:1.25}
+.activity-panel-heading h2,.activity-loading h2{margin:0;color:#202635;font-size:18px;line-height:1.3}
+.deploy-panel-title{margin:0;color:#1b1e2a;font-size:15px;font-weight:800;line-height:1.3}
+.deploy-panel-description{grid-column:1;color:#596273;font-size:11px}
+.deploy-option h3{margin:11px 0 4px;font-size:14px}
+.demo-summary-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:13px}
+.demo-summary-heading h2{margin:0;color:#1b1e2a;font-size:16px;letter-spacing:-.02em}
+.demo-summary-breakdown span{color:#596273;font-size:11px}
+.demo-step{color:#596273;font-size:10px}
+.demo-step i{color:#596273;font-size:10px}
+.demo-step.done{color:#28665d}
+.demo-step.active{color:#6323b1}
+.demo-product-option small{color:#596273;font-size:10px}
+.demo-selected-product p,.demo-review-screen>p,.demo-vault-card>p{color:#596273;font-size:11px}
+.demo-inline-note{color:#4f6663;font-size:10px}
+.demo-review-footer>span{color:#596273;font-size:10px}
+.demo-review-rows span,.demo-receipt-line span{color:#596273}
+.demo-no-chain-note{color:#596273;font-size:10px}
+.demo-wallet-identity small,.demo-wallet-balance span{color:#596273;font-size:10px}
+.demo-wallet-identity strong{font-size:11px}
+.demo-clock{font-size:10px}
+.demo-live-dot{color:#086b64;font-size:10px}
+.demo-status-pill{color:#28665d;font-size:10px}
+.demo-status-pill.locked{color:#75511f}
+.demo-status-pill.unlocked{color:#086b64}
+.demo-vault-amount{color:#086b64}
+.demo-vault-amount small{color:#596273;font-size:10px}
+.demo-withdraw-row label{color:#596273;font-size:10px}
+.demo-vault-detail{font-size:10px}
+.demo-vault-detail span{color:#596273}
+.demo-rule-note{color:#596273;font-size:10px}
+.demo-goal-meta{color:#596273;font-size:10px}
+.demo-activity-heading>span{color:#596273;font-size:10px}
+.demo-empty-activity{color:#596273;font-size:11px}
+.demo-activity-item strong{font-size:10px}
+.demo-activity-item small,.demo-activity-item time{color:#596273;font-size:10px}
+.demo-activity-amount{color:#086b64;font-size:10px}
+.demo-wallet-button{font-size:11px}
+.demo-review-rows>div,.demo-receipt-line{font-size:10px}
+.demo-wallet-balance>span{font-size:10px}
+.button{min-height:44px}
+.nav-link{min-height:44px}
+.topbar-actions .wallet-connect-button,.topbar-actions [data-testid="rk-connect-button"]{min-height:44px}
+.visibility-toggle{width:44px;height:44px;display:grid;place-items:center}
+.vault-settings>summary,.security-details>summary{min-height:48px}
+.field-label input,.field-label select{min-height:44px;padding:11px 12px}
+.demo-withdraw-row input,.demo-withdraw-row .button{min-height:44px}
+.demo-withdraw-row input{font-size:12px}
+.demo-schedule-actions .button{min-height:44px;padding:10px 12px;font-size:11px}
+.demo-steps{list-style:none;margin:0;padding:0}
+.demo-step{min-height:42px}
+.demo-step i{width:22px;height:22px}
+.workspace-empty-copy small{color:#596273;font-size:11px}
+@media(max-width:700px){
+ .product-row{grid-template-columns:42px minmax(0,1fr) auto;gap:12px;padding:13px}
+ .product-row-copy p{font-size:11px}
+ .product-row-meta{font-size:11px}
+ .mobile-nav button{font-size:10px}
+}
+@media(max-width:430px){
+ .topbar-actions .network-indicator{font-size:9px}
+ .product-row{grid-template-columns:38px minmax(0,1fr) auto;gap:10px;padding:12px}
+ .product-row .product-icon{width:36px;height:36px}
+ .product-row-meta{gap:7px;font-size:10px}
+}
+@media(max-width:360px){
+ .product-row{grid-template-columns:36px minmax(0,1fr);gap:9px}
+ .product-row-meta{grid-column:2;justify-content:space-between;width:100%;white-space:normal}
+ .product-row-meta strong{white-space:normal;text-align:left}
+ .product-row-copy p{font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto!important}
+ *,*::before,*::after{animation:none!important;transition:none!important}
+}
+
+
+/* Clear setup state for vaults that have not been verified yet. */
+.vault-settings-help{margin:8px 0 12px;color:var(--owv-copy-muted);font-size:12px;line-height:1.55}
+.vault-setup-hint{display:flex;align-items:flex-start;gap:10px;margin:14px 0 0;padding:12px 14px;border-radius:12px;background:#f4f0fb;color:#4b5364;font-size:12px;line-height:1.55}
+.vault-setup-hint .owovest-icon{flex:0 0 auto;margin-top:1px;color:var(--owv-purple)}
+.vault-settings>summary{color:#50586a;font-size:13px}
+.vault-balance>span,.vault-balance small,.tx-status span,.success-note span{color:var(--owv-copy-muted)}
+
+/* More legible controls and secondary copy across the product. */
+.field-label{color:#4b5364;font-size:13px}
+.field-label input,.field-label textarea,.field-label select{font-size:15px}
+.pill-soft{color:var(--owv-copy-muted)}
+.product-row-copy p{font-size:12px}
+.workspace-empty-copy p{color:var(--owv-copy-muted);font-size:13px}
+.workspace-empty-copy small{color:var(--owv-copy-muted);font-size:11px}
+.demo-selected-product p,.demo-review-screen>p,.demo-vault-card>p{font-size:12px}
+.demo-inline-note,.demo-rule-note{font-size:11px}
+.demo-vault-detail,.demo-goal-meta,.demo-review-footer>span{font-size:11px}
+.demo-product-option small,.demo-step,.demo-step i{font-size:11px}
+.demo-activity-item small,.demo-activity-item time,.demo-activity-amount{font-size:11px}
+.demo-empty-activity{font-size:12px}
+.demo-clock{font-size:11px}
+
+@media(max-width:700px){
+ .field-label input,.field-label textarea,.field-label select,.demo-withdraw-row input{font-size:16px}
+ .field-label{font-size:13px}
+ .welcome-card p{font-size:12px}
+ .product-row-copy p{font-size:12px}
+ .mobile-nav button{font-size:10px}
+ .topbar-actions .network-indicator{font-size:9px}
+}
+@media(max-width:430px){
+ .topbar-actions .network-indicator{font-size:9px}
+ .mobile-nav button{font-size:10px}
+}
+@media(max-width:360px){
+ .topbar-actions .network-indicator{min-height:30px;padding:0 6px;font-size:9px}
+ .mobile-nav button{font-size:10px}
+}
+
+
+/* Keep the wallet's own controls aligned with OwoVest typography. */
+[data-rk],
+[data-rk] button,
+[data-rk] input {
+  font-family: var(--owv-font-ui);
+}
+
+
+/* Shared wallet controls use the same dark surface as the OwoVest top bar. */
+.owovest-wallet-controls{display:flex;align-items:center;gap:8px;min-width:0}
+.wallet-chain-button,.wallet-account-button{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  min-height:40px;
+  min-width:0;
+  padding:0 12px;
+  border:1px solid #343541;
+  border-radius:999px;
+  background:#1b1c25;
+  color:#f4f2fb;
+  font-family:var(--owv-font-ui);
+  font-size:11px;
+  font-weight:700;
+  white-space:nowrap;
+  cursor:pointer;
+  transition:background .18s ease,border-color .18s ease;
+}
+.wallet-chain-button:hover,.wallet-account-button:hover{background:#252633;border-color:#4a4659}
+.wallet-chain-button:focus-visible,.wallet-account-button:focus-visible{outline:2px solid var(--owv-purple);outline-offset:2px}
+.wallet-chain-dot{width:7px;height:7px;flex:0 0 auto;border-radius:50%;background:var(--owv-purple);box-shadow:0 0 0 3px rgba(112,37,200,.18)}
+.wallet-balance{color:#bdb9cb}
+.wallet-address{max-width:90px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.wallet-control-chevron{color:#bdb9cb;font-size:14px;line-height:1}
+
+/* Compact the connected wallet on phones; the Diana status pill remains visible. */
+@media(max-width:700px){
+  .topbar-actions{min-width:0}
+  .topbar-actions .wallet-chain-button{display:none}
+  .topbar-actions .wallet-account-button{
+    width:118px;
+    max-width:118px;
+    min-width:0;
+    flex:0 1 118px;
+    padding:0 8px;
+    font-size:10px;
+  }
+  .topbar-actions .wallet-account-button .wallet-balance{display:none}
+  .topbar-actions .wallet-address{max-width:100%;min-width:0}
+}
+@media(max-width:360px){
+  .topbar-actions .wallet-account-button{
+    width:92px;
+    max-width:92px;
+    flex-basis:92px;
+    padding:0 6px;
+    font-size:9px;
+  }
+}
+
+
+/* On desktop the RainbowKit chain selector already identifies Diana; avoid a duplicate status pill. */
+@media(min-width:701px){
+  .app-shell.wallet-connected .topbar-actions .network-indicator{display:none}
+}

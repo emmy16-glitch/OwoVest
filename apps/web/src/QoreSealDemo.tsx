@@ -7,6 +7,7 @@ import {
   seal,
 } from "@qorechain/qoreseal";
 import { useState } from "react";
+import { Icon } from "./components/Icon";
 import { DIANA_CHAIN_NAME } from "./config";
 
 export default function QoreSealDemo() {
@@ -27,8 +28,8 @@ export default function QoreSealDemo() {
       });
       setEnvelope(envelopeToText(result));
       setDecrypted("");
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+    } catch {
+      setError("The note could not be encrypted in this browser session. Check the text and try again.");
     }
   };
 
@@ -42,25 +43,25 @@ export default function QoreSealDemo() {
         keys: demoKeys,
       });
       setDecrypted(new TextDecoder().decode(plaintext));
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+    } catch {
+      setError("This encrypted note could not be opened. Check that the complete envelope was pasted and try again.");
     }
   };
 
   return (
     <section className="panel">
-      <span className="product-icon icon-save">✧</span>
-      <h3>QoreSeal private note demo</h3>
-      <p className="muted">A temporary ML-KEM-1024 seal/open demonstration in this browser tab.</p>
-      <div className="notice notice-warning">QoreSeal 0.1.0 is experimental and unaudited. Keys are temporary. Do not use sensitive or permanent records.</div>
+      <span className="product-icon icon-save"><Icon name="shield" size={20} /></span>
+      <h2>Private note encryption</h2>
+      <p className="muted">Encrypt and decrypt a note in this browser session.</p>
+      <div className="notice notice-warning">Experimental and unaudited. Keys are temporary. Do not use sensitive or permanent records.</div>
       <label className="field-label">Sample note<textarea rows={3} value={note} onChange={(event) => setNote(event.target.value)} /></label>
       <div className="button-row">
-        <button className="button button-primary" onClick={encrypt}>Encrypt</button>
-        <button className="button button-secondary" disabled={!envelope} onClick={decrypt}>Decrypt</button>
+        <button className="button button-primary" type="button" onClick={encrypt}>Encrypt</button>
+        <button className="button button-secondary" type="button" disabled={!envelope} onClick={decrypt}>Decrypt</button>
       </div>
-      {error && <p className="status-error">{error}</p>}
+      {error && <p className="status-error" role="alert">{error}</p>}
       {envelope && <div className="ciphertext-box"><strong>Encrypted envelope</strong><code>{envelope.slice(0, 150)}…</code><small>{envelope.length} characters · browser session only</small></div>}
-      {decrypted && <div className="success-note"><strong>Decrypted note</strong><span>{decrypted}</span></div>}
+      {decrypted && <div className="success-note" role="status" aria-live="polite"><strong>Decrypted note</strong><span>{decrypted}</span></div>}
     </section>
   );
 }

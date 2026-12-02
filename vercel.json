@@ -19,5 +19,11 @@
       "source": "/lcd-mainnet/:path*",
       "destination": "https://api.qore.host/:path*"
     }
-  ]
+  ],
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": {
+    "deploymentEnabled": {
+      "feat/owovest-ui-refresh": false
+    }
+  }
 }

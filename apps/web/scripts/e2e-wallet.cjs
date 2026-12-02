@@ -217,9 +217,29 @@ async function checkConnectedWalletMobile(browser, createQorexMock) {
       viewport: document.documentElement.clientWidth,
       content: document.documentElement.scrollWidth,
     }));
+    const overflowElements = await page.evaluate(() => {
+      const viewport = document.documentElement.clientWidth;
+      return Array.from(document.querySelectorAll("body *"))
+        .map((element) => {
+          const rect = element.getBoundingClientRect();
+          return {
+            tag: element.tagName.toLowerCase(),
+            className: typeof element.className === "string" ? element.className : "",
+            testId: element.getAttribute("data-testid"),
+            text: (element.textContent || "").trim().slice(0, 70),
+            left: Math.round(rect.left),
+            right: Math.round(rect.right),
+            width: Math.round(rect.width),
+          };
+        })
+        .filter((element) => element.width > 0 && element.right > viewport + 1)
+        .sort((a, b) => b.right - a.right)
+        .slice(0, 12);
+    });
+    await captureUi(page, "mobile-connected-" + width + "-debug");
     assert.ok(
       dimensions.content <= dimensions.viewport + 1,
-      "connected mobile layout overflows at " + width + "px: " + JSON.stringify(dimensions),
+      "connected mobile layout overflows at " + width + "px: " + JSON.stringify({ dimensions, overflowElements }),
     );
 
     if (width === 390) {

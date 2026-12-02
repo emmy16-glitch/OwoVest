@@ -194,6 +194,43 @@ async function checkConnectedWallet(browser, createQorexMock) {
   await context.close();
 }
 
+async function checkConnectedWalletMobile(browser, createQorexMock) {
+  for (const width of [320, 390]) {
+    const context = await browser.newContext({
+      viewport: { width, height: 844 },
+      isMobile: true,
+    });
+    const page = await context.newPage();
+    page.on("pageerror", (error) => pageErrors.push("mobile-wallet: " + error.message));
+    await stubDianaRpc(page);
+    const mock = await installQorexMock(page, createQorexMock);
+
+    await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
+    await page.getByRole("heading", { name: "A clearer way to save." }).waitFor();
+    await connectQorexWallet(page);
+    await page.getByTestId("rk-account-button").waitFor({ timeout: 15_000 });
+    await page.locator(".network-indicator").getByText("Diana", { exact: true }).waitFor({ timeout: 15_000 });
+    assert.equal(await page.locator(".mobile-nav").isVisible(), true);
+
+    const dimensions = await page.evaluate(() => ({
+      viewport: document.documentElement.clientWidth,
+      content: document.documentElement.scrollWidth,
+    }));
+    assert.ok(
+      dimensions.content <= dimensions.viewport + 1,
+      "connected mobile layout overflows at " + width + "px: " + JSON.stringify(dimensions),
+    );
+
+    if (width === 390) {
+      await page.locator(".mobile-nav").getByRole("button", { name: "Savings" }).click();
+      await page.locator(".vault-list").waitFor({ timeout: 15_000 });
+      await captureUi(page, "mobile-connected-savings");
+    }
+
+    await context.close();
+  }
+}
+
 async function checkRejectedConnection(browser, createQorexMock) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const page = await context.newPage();
@@ -210,7 +247,7 @@ async function checkRejectedConnection(browser, createQorexMock) {
   // in OwoVest's status notice rather than returning to a wallet chooser modal.
   const notice = page.locator(".wallet-connection-notice");
   await notice.waitFor({ state: "visible", timeout: 15_000 });
-  assert.ok((await notice.innerText()).trim().length > 0);
+  assert.match(await notice.innerText(), /cancelled the QoreX connection request/i);
   await page.locator(".desktop-nav").getByRole("button", { name: "Security" }).click();
   await page.locator(".detail-row", { hasText: "Connected wallet" }).getByText("Not connected", { exact: true }).waitFor({ timeout: 10_000 });
   await context.close();
@@ -222,9 +259,10 @@ async function checkRejectedConnection(browser, createQorexMock) {
 
   try {
     await checkConnectedWallet(browser, createQorexMock);
+    await checkConnectedWalletMobile(browser, createQorexMock);
     await checkRejectedConnection(browser, createQorexMock);
     assert.deepEqual(pageErrors, [], "browser runtime errors were reported");
-    process.stdout.write("OwoVest QoreX wallet integration checks passed (connect, network, account change, disconnect, rejection).\n");
+    process.stdout.write("OwoVest QoreX wallet integration checks passed (desktop/mobile connect, network, account change, disconnect, rejection).\n");
   } finally {
     await browser.close();
   }

@@ -210,6 +210,16 @@ function WorkspaceEmptyState({
   );
 }
 
+function walletConnectionErrorMessage(error: unknown) {
+  const detail = error instanceof Error ? error.message.toLowerCase() : "";
+
+  if (/user rejected|user denied|rejected the request|request rejected/.test(detail)) {
+    return "You cancelled the QoreX connection request. OwoVest remains disconnected.";
+  }
+
+  return "OwoVest could not connect to QoreX. Unlock your wallet and try again from the QoreX app.";
+}
+
 function transactionErrorMessage(error: Error) {
   const detail = error.message.toLowerCase();
 
@@ -753,9 +763,7 @@ function DeployPanel({
       action(latestBlock.timestamp);
     } catch (error) {
       setKind(null);
-      setPreparationError(
-        error instanceof Error ? error.message : "Could not read the latest Diana block time.",
-      );
+      setPreparationError("Could not read the latest Diana block time. Check your connection and try again.");
     } finally {
       setPreparing(false);
     }
@@ -920,7 +928,7 @@ export function App() {
     }
 
     void connectAsync({ connector: qorexConnector }).catch((error: unknown) => {
-      setWalletConnectionNotice(error instanceof Error ? error.message : "The QoreX connection was not completed.");
+      setWalletConnectionNotice(walletConnectionErrorMessage(error));
     });
   }, [connectAsync, connectors, isConnected]);
 
@@ -942,7 +950,7 @@ export function App() {
     const qorexConnector = connectors.find((connector) => connector.id.toLowerCase().includes("qorex")) ?? connectors[0];
     if (hasQoreXProvider() && qorexConnector) {
       void connectAsync({ connector: qorexConnector }).catch((error: unknown) => {
-        setWalletConnectionNotice(error instanceof Error ? error.message : "The QoreX connection was not completed.");
+        setWalletConnectionNotice(walletConnectionErrorMessage(error));
       });
       return;
     }
@@ -1244,7 +1252,7 @@ export function App() {
     typeof saveEndTime.data === "bigint" &&
     saveEndTime.data > 0n &&
     typeof chainTimestamp === "bigint" &&
-    chainTimestamp > saveEndTime.data;
+    chainTimestamp >= saveEndTime.data;
   const saveCycleDue =
     canUseSave &&
     typeof saveNextRun.data === "bigint" &&
@@ -1587,7 +1595,7 @@ export function App() {
                   </section>
 
                   <section className="panel vault-panel vault-panel-save">
-                    <div className="vault-heading"><span className="product-icon icon-save"><Icon name="repeat" size={20} /></span><div><h2>OwoSave</h2></div><span className={!canUseSave ? "pill pill-soft" : saveCancelled.data ? "pill pill-red" : saveScheduleExpired ? "pill pill-soft" : savePaused.data ? "pill pill-soft" : "pill pill-green"}>{!canUseSave ? "Not verified" : saveCancelled.data ? "Cancelled" : saveScheduleExpired ? "Past end date" : saveScheduleHasEnd && typeof chainTimestamp !== "bigint" ? "Checking status" : savePaused.data ? "Paused" : "Active"}</span></div>
+                    <div className="vault-heading"><span className="product-icon icon-save"><Icon name="repeat" size={20} /></span><div><h2>OwoSave</h2></div><span className={!canUseSave ? "pill pill-soft" : saveCancelled.data ? "pill pill-red" : saveScheduleExpired ? "pill pill-soft" : savePaused.data ? "pill pill-soft" : "pill pill-green"}>{!canUseSave ? "Not verified" : saveCancelled.data ? "Cancelled" : saveScheduleExpired ? "End time reached" : saveScheduleHasEnd && typeof chainTimestamp !== "bigint" ? "Checking status" : savePaused.data ? "Paused" : "Active"}</span></div>
                     <div className="vault-balance"><span>Prefunded balance</span><strong>{canUseSave ? formatQor(saveBal.data) : "—"} <small>QOR</small></strong></div>
                     {canUseSave && (
                       <>
@@ -1617,12 +1625,12 @@ export function App() {
   </label>
   {!savePrefundAmountValid && <small id="save-prefund-amount-error" className="status-error amount-error" role="status" aria-live="polite">Enter an amount greater than zero, with up to 18 decimal places.</small>}
   <p className="muted">Fixed amount and destination. Underfunded cycles are skipped, not charged later.</p>
-  {saveScheduleExpired && <p className="status-warning" role="status">This schedule is past its end date. Cancel it to return any remaining prefunding.</p>}
-  {saveScheduleHasEnd && typeof chainTimestamp !== "bigint" && <p className="muted" role="status">Checking the schedule end date before allowing more prefunding.</p>}
+  {saveScheduleExpired && <p className="status-warning" role="status">This schedule has reached its end time. Cancel it to return any remaining prefunding.</p>}
+  {saveScheduleHasEnd && typeof chainTimestamp !== "bigint" && !chainClock.isError && <p className="muted" role="status">Checking the schedule end date before allowing more prefunding.</p>}
   {!saveScheduleExpired && savePaused.data === true && <p className="muted" role="status">Resume this schedule before a cycle can run.</p>}
   {!saveScheduleExpired && savePaused.data === false && !saveCycleDue && typeof saveNextRun.data === "bigint" && <p className="muted" role="status">The next cycle is due on {formatDate(saveNextRun.data)}.</p>}
   {saveCycleCanExecute && typeof saveBal.data === "bigint" && typeof saveAmountPerCycle.data === "bigint" && saveBal.data < saveAmountPerCycle.data && <p className="status-warning" role="status">This cycle is due but underfunded. Executing it will record a missed cycle; add prefunding first to complete it.</p>}
-  {chainClock.isError && <p className="status-warning" role="alert">Could not verify Diana network time. Refresh before executing a cycle.</p>}
+  {chainClock.isError && <p className="status-warning" role="alert">Could not verify Diana network time. Refresh before adding funds or executing a cycle.</p>}
   <div className="button-row button-row-wrap">
     <button className="button button-primary" disabled={!canUseSave || !saveAddress || !savePrefundAmountValid || saveWrite.isPending || !saveCanPrefund} onClick={() => saveWrite.writeContract({ chainId: DIANA_CHAIN_ID, address: saveAddress!, abi: saveAbi.abi, functionName: "prefund", value: savePrefundAmountValue })}>Add prefunding</button>
     <button className="button button-secondary" disabled={!canUseSave || !saveAddress || saveWrite.isPending || !saveCycleCanExecute} onClick={() => saveWrite.writeContract({ chainId: DIANA_CHAIN_ID, address: saveAddress!, abi: saveAbi.abi, functionName: "executeCycle" })}>Execute due cycle</button>

@@ -28,8 +28,8 @@ export default function QoreSealDemo() {
       });
       setEnvelope(envelopeToText(result));
       setDecrypted("");
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+    } catch {
+      setError("The note could not be encrypted in this browser session. Check the text and try again.");
     }
   };
 
@@ -43,8 +43,8 @@ export default function QoreSealDemo() {
         keys: demoKeys,
       });
       setDecrypted(new TextDecoder().decode(plaintext));
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+    } catch {
+      setError("This encrypted note could not be opened. Check that the complete envelope was pasted and try again.");
     }
   };
 

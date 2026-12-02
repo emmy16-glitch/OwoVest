@@ -402,3 +402,31 @@ button:disabled{cursor:not-allowed}
 [data-rk] input {
   font-family: var(--owv-font-ui);
 }
+
+
+/* Compact the connected wallet controls on phones; the Diana status pill remains visible. */
+@media(max-width:700px){
+  .topbar-actions{min-width:0}
+  .topbar-actions [data-testid="rk-chain-button"]{display:none}
+  .topbar-actions [data-testid="rk-account-button"]{
+    min-height:40px;
+    max-width:118px;
+    padding-inline:8px;
+    font-size:10px;
+    overflow:hidden;
+  }
+  .topbar-actions [data-testid="rk-account-button"] span{
+    min-width:0;
+    max-width:100%;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+  }
+}
+@media(max-width:360px){
+  .topbar-actions [data-testid="rk-account-button"]{
+    max-width:92px;
+    padding-inline:6px;
+    font-size:9px;
+  }
+}

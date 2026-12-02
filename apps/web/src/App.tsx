@@ -266,7 +266,7 @@ function errorDetails(error: unknown) {
 }
 
 function isWalletRequestRejected(detail: string) {
-  return /\b4001\b|action_rejected|request.*reject|reject.*request|user.*reject|reject.*user|user denied|request denied|cancelled|canceled/.test(detail);
+  return /\b4001\b|action_rejected|qorex:\s*(connection|signature) rejected|connection.*reject|signature.*reject|request.*reject|reject.*request|user.*reject|reject.*user|user denied|request denied|cancelled|canceled/.test(detail);
 }
 
 function walletConnectionErrorMessage(error: unknown) {

@@ -44,7 +44,7 @@ The Foundry profile uses Solidity 0.8.24 and optimizer runs 200. The sync script
 
 ## 4. Build and run the web app
 
-~~~bash
+~~~
 cd apps/web
 pnpm install --frozen-lockfile
 pnpm run typecheck
@@ -78,13 +78,13 @@ OwoSave requires a destination vault owned by the same wallet. Create OwoFlex fi
 
 The script deploys a sample set of four contracts to Diana. It checks the chain ID before reading the deployer key. Use a throwaway testnet account only.
 
-~~~bash
+~~~
 cd contracts
 read -rsp "Testnet private key: " DEPLOYER_PRIVATE_KEY
 export DEPLOYER_PRIVATE_KEY
-printf '\n'
-forge script script/Deploy.s.sol \
-  --rpc-url https://evm-testnet.qore.host \
+printf '\\n'
+forge script script/Deploy.s.sol \\
+  --rpc-url https://evm-testnet.qore.host \\
   --broadcast
 unset DEPLOYER_PRIVATE_KEY
 ~~~
@@ -114,6 +114,8 @@ The app build command is <code>pnpm run build</code> and the output directory is
 These rewrites are used for QoreChain REST reads such as EVM authorization-window status. They do not handle wallet signing or replace the EVM JSON-RPC transport.
 
 A Vercel configuration file is not proof that a frontend deployment is live or that the deployed project uses the correct root directory.
+
+**Current deployment guard:** Git-triggered Vercel deployments are explicitly disabled for <code>main</code>, <code>feat/owovest-ui-refresh</code> and <code>docs/owovest-full-documentation</code> in both Vercel configuration files. This prevents a merge to <code>main</code> from being treated as approval to publish the app. Keep this guard in place until the project owner explicitly authorizes hosting. Do not trigger a manual Vercel deployment or deploy contracts as part of this documentation/review workflow.
 
 ## 8. Optional indexer hosting
 

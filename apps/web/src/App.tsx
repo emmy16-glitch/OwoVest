@@ -210,10 +210,39 @@ function WorkspaceEmptyState({
   );
 }
 
-function walletConnectionErrorMessage(error: unknown) {
-  const detail = error instanceof Error ? error.message.toLowerCase() : "";
+function errorDetails(error: unknown) {
+  const queue: unknown[] = [error];
+  const seen = new Set<object>();
+  const details: string[] = [];
 
-  if (/user rejected|user denied|rejected the request|request rejected/.test(detail)) {
+  while (queue.length > 0 && seen.size < 12) {
+    const value = queue.shift();
+    if (typeof value === "string" || typeof value === "number") {
+      details.push(String(value));
+      continue;
+    }
+    if (!value || typeof value !== "object" || seen.has(value)) continue;
+
+    seen.add(value);
+    const record = value as Record<string, unknown>;
+    for (const key of ["name", "message", "shortMessage", "details", "code"]) {
+      const field = record[key];
+      if (typeof field === "string" || typeof field === "number") details.push(String(field));
+    }
+    for (const key of ["cause", "data", "originalError", "error"]) {
+      if (record[key] !== undefined && record[key] !== null) queue.push(record[key]);
+    }
+  }
+
+  return details.join(" ").toLowerCase();
+}
+
+function isWalletRequestRejected(detail: string) {
+  return /\b4001\b|action_rejected|user.*reject|reject.*user|user denied|request denied|cancelled|canceled/.test(detail);
+}
+
+function walletConnectionErrorMessage(error: unknown) {
+  if (isWalletRequestRejected(errorDetails(error))) {
     return "You cancelled the QoreX connection request. OwoVest remains disconnected.";
   }
 
@@ -221,9 +250,9 @@ function walletConnectionErrorMessage(error: unknown) {
 }
 
 function transactionErrorMessage(error: Error) {
-  const detail = error.message.toLowerCase();
+  const detail = errorDetails(error);
 
-  if (/user rejected|user denied|rejected the request|request rejected/.test(detail)) {
+  if (isWalletRequestRejected(detail)) {
     return "You cancelled the request in QoreX. No transaction was submitted. You can try again when ready.";
   }
   if (/insufficientbalance|insufficient balance/.test(detail)) {

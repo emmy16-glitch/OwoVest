@@ -686,7 +686,6 @@ export default function DemoExperience() {
       {!started && (
         <div className="demo-welcome-screen">
           <div className="demo-welcome-copy">
-            <span className="demo-overline">INTERACTIVE WALKTHROUGH</span>
             <h1 id="demo-title">Explore OwoVest</h1>
             <p>Try four ways to save using a sample wallet. Choose a product, make a decision and see what changes.</p>
           </div>
@@ -769,14 +768,14 @@ export default function DemoExperience() {
             <span>4 products</span>
           </div>
 
-          <div className="demo-product-grid">
+          <div className="demo-product-list">
             {productOrder.map((key) => {
               const product = productDetails[key];
               const balance = getProductBalance(key);
               const status = getProductStatus(key);
               return (
                 <button
-                  className={"demo-product-card demo-product-" + key}
+                  className={"demo-product-row demo-product-" + key}
                   type="button"
                   key={key}
                   onClick={() => openProduct(key)}
@@ -785,18 +784,15 @@ export default function DemoExperience() {
                   <span className={"demo-product-icon demo-icon-" + key}>
                     <Icon name={product.icon} size={20} />
                   </span>
-                  <span className={"demo-product-status demo-status-" + key}>{status}</span>
-                  <span className="demo-product-card-copy">
+                  <span className="demo-product-row-copy">
                     <strong>{product.name}</strong>
                     <small>{getProductSummary(key)}</small>
                   </span>
-                  <span className="demo-product-card-balance">
-                    <strong>{formatQor(balance)}</strong>
-                    <small>{key === "save" ? "QOR prefunded" : "QOR saved"}</small>
+                  <span className="demo-product-row-meta">
+                    <strong>{formatQor(balance)} QOR</strong>
+                    <small>{status}</small>
                   </span>
-                  <span className="demo-product-card-action">
-                    Open {product.name} <Icon name="arrow-right" size={15} />
-                  </span>
+                  <span className="demo-product-row-arrow"><Icon name="chevron-right" size={18} /></span>
                 </button>
               );
             })}

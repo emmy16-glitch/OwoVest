@@ -56,7 +56,7 @@ async function checkDemoFlow(page) {
   await page.getByRole("button", { name: /Start with 250 QOR/ }).click();
   await page.getByRole("heading", { name: "Your demo wallet" }).waitFor();
 
-  assert.equal(await page.locator(".demo-product-card").count(), 4, "the demo dashboard should show exactly four product choices");
+  assert.equal(await page.locator(".demo-product-row").count(), 4, "the demo dashboard should show exactly four product choices");
   assert.match(await page.locator(".demo-wallet-primary").innerText(), /250 QOR/);
   assert.match(await page.locator(".demo-wallet-secondary").innerText(), /0 QOR/);
   await captureUi(page, "desktop-demo-dashboard");
@@ -253,10 +253,10 @@ async function checkMobile(browser) {
   await page.getByRole("heading", { name: "Explore OwoVest" }).waitFor();
   await page.getByRole("button", { name: /Start with 250 QOR/ }).click();
   await page.getByRole("heading", { name: "Your demo wallet" }).waitFor();
-  assert.equal(await page.locator(".demo-product-card").count(), 4);
-  const mobileDemoInputSize = await page.locator(".demo-product-card").first().evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
+  assert.equal(await page.locator(".demo-product-row").count(), 4);
+  const mobileDemoInputSize = await page.locator(".demo-product-row").first().evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
   assert.ok(mobileDemoInputSize >= 12, "mobile product choices should remain readable");
-  await page.locator(".demo-product-card").first().click();
+  await page.locator(".demo-product-row").first().click();
   await page.getByRole("heading", { name: "OwoFlex" }).waitFor();
   const mobileAmountSize = await page.getByLabel("Amount to add").evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
   assert.ok(mobileAmountSize >= 16, "mobile demo inputs should use 16px text to avoid browser zoom");

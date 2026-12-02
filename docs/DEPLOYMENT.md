@@ -82,9 +82,9 @@ The script deploys a sample set of four contracts to Diana. It checks the chain 
 cd contracts
 read -rsp "Testnet private key: " DEPLOYER_PRIVATE_KEY
 export DEPLOYER_PRIVATE_KEY
-printf '\\n'
-forge script script/Deploy.s.sol \\
-  --rpc-url https://evm-testnet.qore.host \\
+printf '\n'
+forge script script/Deploy.s.sol \
+  --rpc-url https://evm-testnet.qore.host \
   --broadcast
 unset DEPLOYER_PRIVATE_KEY
 ~~~

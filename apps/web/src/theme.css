@@ -20,8 +20,9 @@ h1,h2,h3,.balance-number,.product-card>strong{font-family:var(--owv-font-display
 .page-container{width:min(1260px,calc(100% - 56px))}
 .welcome-row h1{font-weight:800}
 .welcome-row p{color:#c1c3cd}
-.topbar-actions .network-indicator{color:#d0d2dc}
+.topbar-actions .network-indicator{display:flex;color:#d0d2dc}
 .topbar-actions .network-indicator-warning{color:#ffd18c}
+.topbar-actions .wallet-connect-button,.topbar-actions [data-testid="rk-connect-button"]{background:linear-gradient(135deg,#7429ca,#5b1eaa);border-color:transparent;color:#fff}
 .network-indicator-compact{display:none}
 
 /* Trust card: an illustrative wallet preview with floating coin details. */
